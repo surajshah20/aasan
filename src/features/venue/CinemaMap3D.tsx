@@ -106,40 +106,31 @@ function createFabricBumpTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-// ─── Restrained Neutral Dark Cinematic Gradient Screen Texture ───
+// ─── Restrained Luminous Dusk Gradient Screen Texture (Matches Studio Mockup) ───
 function createCinematicScreenTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
   canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
 
-  // Deep neutral slate-charcoal base
-  const baseGrad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-  baseGrad.addColorStop(0.0, '#090a0d');
-  baseGrad.addColorStop(0.5, '#151820');
-  baseGrad.addColorStop(1.0, '#0a0a0c');
+  // Soft dusk sky-to-horizon cinematic wash (cool slate-blue top -> warm amber-peach bottom)
+  const baseGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  baseGrad.addColorStop(0.0, '#2c3e55');
+  baseGrad.addColorStop(0.45, '#526277');
+  baseGrad.addColorStop(0.78, '#9b887e');
+  baseGrad.addColorStop(1.0, '#c49a76');
   ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Soft center projector luminance wash (warm neutral)
+  // Subtle center projector vignette (brighter center, softer corners)
   const centerGlow = ctx.createRadialGradient(
-    canvas.width * 0.5, canvas.height * 0.48, 20,
-    canvas.width * 0.5, canvas.height * 0.48, 460
+    canvas.width * 0.5, canvas.height * 0.55, 40,
+    canvas.width * 0.5, canvas.height * 0.55, 540
   );
-  centerGlow.addColorStop(0.0, 'rgba(237, 237, 237, 0.22)');
-  centerGlow.addColorStop(0.45, 'rgba(212, 195, 168, 0.08)');
-  centerGlow.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+  centerGlow.addColorStop(0.0, 'rgba(255, 245, 232, 0.22)');
+  centerGlow.addColorStop(0.6, 'rgba(255, 245, 232, 0.04)');
+  centerGlow.addColorStop(1.0, 'rgba(10, 12, 18, 0.35)');
   ctx.fillStyle = centerGlow;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  // Subtle warm edge accent on right
-  const warmWash = ctx.createRadialGradient(
-    canvas.width * 0.72, canvas.height * 0.52, 10,
-    canvas.width * 0.72, canvas.height * 0.52, 300
-  );
-  warmWash.addColorStop(0.0, 'rgba(245, 179, 53, 0.09)');
-  warmWash.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = warmWash;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   // Dithering noise to eliminate banding
@@ -662,13 +653,13 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
       {/* 1. Main Dark Carpeted Auditorium Subfloor */}
       <mesh position={[0, -0.3, 0]} receiveShadow>
         <boxGeometry args={[26, 0.6, 32]} />
-        <meshStandardMaterial map={carpetTexture} roughness={0.94} color="#121215" />
+        <meshStandardMaterial map={carpetTexture} roughness={0.94} color="#1b1c22" />
       </mesh>
 
       {/* Continuous Center Aisle Runner along Subfloor */}
       <mesh position={[0, 0.005, 3.5]}>
         <boxGeometry args={[1.7, 0.01, 26]} />
-        <meshStandardMaterial color="#0b0b0d" roughness={0.96} />
+        <meshStandardMaterial color="#101116" roughness={0.96} />
       </mesh>
 
       {/* 2. 11 Stepped Tier Risers with Subtle Stair-Step Edge Lights */}
@@ -677,19 +668,19 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
           {/* Carpeted riser block */}
           <mesh position={[0, riser.y / 2, riser.z]}>
             <boxGeometry args={[21.5, riser.y, 1.45]} />
-            <meshStandardMaterial map={carpetTexture} roughness={0.94} color="#121215" />
+            <meshStandardMaterial map={carpetTexture} roughness={0.94} color="#1b1c22" />
           </mesh>
 
           {/* Center Aisle Runner */}
           <mesh position={[0, riser.y + 0.003, riser.z]}>
             <boxGeometry args={[1.7, 0.006, 1.45]} />
-            <meshStandardMaterial color="#0b0b0d" roughness={0.96} />
+            <meshStandardMaterial color="#101116" roughness={0.96} />
           </mesh>
 
           {/* Faint stair-step edge light along center aisle step riser */}
           <mesh position={[0, riser.y - 0.01, riser.z - 0.725]}>
-            <boxGeometry args={[1.65, 0.012, 0.015]} />
-            <meshBasicMaterial color="#F5B335" transparent opacity={0.28} />
+            <boxGeometry args={[1.65, 0.014, 0.016]} />
+            <meshBasicMaterial color="#e5e7eb" transparent opacity={0.35} />
           </mesh>
 
           {/* Left & Right Aisle Runners */}
@@ -710,14 +701,14 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
         </group>
       ))}
 
-      {/* 3. Side Walls: Dark Acoustic Panels */}
+      {/* 3. Side Walls: Dark Acoustic Panels with faint warm/cool tint */}
       <mesh position={[-12.8, 5.5, 0]}>
         <boxGeometry args={[0.5, 12, 32]} />
-        <meshStandardMaterial color="#101014" roughness={0.92} />
+        <meshStandardMaterial color="#1f1a1f" roughness={0.9} />
       </mesh>
       <mesh position={[12.8, 5.5, 0]}>
         <boxGeometry args={[0.5, 12, 32]} />
-        <meshStandardMaterial color="#101014" roughness={0.92} />
+        <meshStandardMaterial color="#191b22" roughness={0.9} />
       </mesh>
 
       {/* 4. Vertical Acoustic Slats */}
@@ -727,11 +718,11 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
           <group key={`slat-pair-${i}`}>
             <mesh position={[-12.45, 5.5, z]}>
               <boxGeometry args={[0.07, 10.5, 0.14]} />
-              <meshStandardMaterial color="#181615" roughness={0.55} metalness={0.12} />
+              <meshStandardMaterial color="#252024" roughness={0.55} metalness={0.1} />
             </mesh>
             <mesh position={[12.45, 5.5, z]}>
               <boxGeometry args={[0.07, 10.5, 0.14]} />
-              <meshStandardMaterial color="#181615" roughness={0.55} metalness={0.12} />
+              <meshStandardMaterial color="#20222a" roughness={0.55} metalness={0.1} />
             </mesh>
           </group>
         );
@@ -1132,9 +1123,9 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
     if (onSelectSection) onSelectSection(seat.sectionId);
   };
 
-  // Overview Camera position: Recliner row fully visible with comfortable margin at bottom
-  const overviewPos: [number, number, number] = [0, 13.5, 17.5];
-  const overviewTarget: [number, number, number] = [0, 2.2, -0.6];
+  // Overview Camera position: Studio 3/4 auditorium angle matching mockup
+  const overviewPos: [number, number, number] = [9.5, 8.8, 15.2];
+  const overviewTarget: [number, number, number] = [-0.8, 2.8, -3.6];
 
   const targetPos = activeSeat ? activeSeat.cameraPosition : overviewPos;
   const targetLookAt = activeSeat ? activeSeat.cameraTarget : overviewTarget;

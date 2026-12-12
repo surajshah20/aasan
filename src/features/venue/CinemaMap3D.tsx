@@ -3,19 +3,11 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useDemandRenderManager } from '../../lib/performanceManager';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { Section, SelectedSeat } from '../../types';
 import { useBookingStore } from '../../store/useBookingStore';
-import { useT } from '../../i18n/useT';
 import { formatPrice } from '../../lib/money';
-import { isLowEndDevice } from '../../lib/device';
 import { SeatViewHeadControls } from './SeatViewHeadControls';
-import { ArrowLeft, ChevronRight, Sparkles, Armchair } from 'lucide-react';
-import venuesData from '../../data/venues.json';
-import { Venue } from '../../types';
+import { Pill, Tooltip } from '../../ui';
 
 interface CinemaMap3DProps {
   sections: Section[];
@@ -35,7 +27,7 @@ interface CinemaSeatInstance {
   isAccessible?: boolean;
 }
 
-// ─── Procedural Carpet Floor Texture (Dark Luxury Acoustic Weave) ───
+// ─── Procedural Carpet Floor Texture (Dark Neutral Acoustic Weave) ───
 function createCarpetTexture(): THREE.CanvasTexture {
   const size = 512;
   const canvas = document.createElement('canvas');
@@ -43,13 +35,11 @@ function createCarpetTexture(): THREE.CanvasTexture {
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
-  // Deep charcoal-navy base
-  ctx.fillStyle = '#0a0d13';
+  ctx.fillStyle = '#0d0d10';
   ctx.fillRect(0, 0, size, size);
 
-  // Subtle acoustic cross-weave pattern
-  ctx.strokeStyle = '#121622';
-  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = '#141418';
+  ctx.lineWidth = 1;
   const step = 16;
   for (let i = 0; i <= size; i += step) {
     ctx.beginPath();
@@ -63,12 +53,11 @@ function createCarpetTexture(): THREE.CanvasTexture {
     ctx.stroke();
   }
 
-  // Interwoven subtle acoustic micro-grain
-  for (let i = 0; i < 5000; i++) {
+  for (let i = 0; i < 4000; i++) {
     const x = Math.random() * size;
     const y = Math.random() * size;
-    const v = 8 + Math.random() * 16;
-    ctx.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
+    const v = 10 + Math.random() * 12;
+    ctx.fillStyle = `rgb(${v},${v},${v + 2})`;
     ctx.fillRect(x, y, 1.5, 1.5);
   }
 
@@ -117,140 +106,47 @@ function createFabricBumpTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-// ─── Sharp, High-Contrast Dark Cinematic Still Texture (No Banding, Dithered) ───
+// ─── Restrained Neutral Dark Cinematic Gradient Screen Texture ───
 function createCinematicScreenTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 2048;
-  canvas.height = 1024;
+  canvas.width = 1024;
+  canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
 
-  // 1. High contrast deep space / cinematic night sky
-  ctx.fillStyle = '#020408';
+  // Deep neutral slate-charcoal base
+  const baseGrad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+  baseGrad.addColorStop(0.0, '#090a0d');
+  baseGrad.addColorStop(0.5, '#151820');
+  baseGrad.addColorStop(1.0, '#0a0a0c');
+  ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // 2. Cosmic nebula gradient
-  const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-  grad.addColorStop(0.0, '#040714');
-  grad.addColorStop(0.35, '#071626');
-  grad.addColorStop(0.65, '#131e2e');
-  grad.addColorStop(0.85, '#1e1b22');
-  grad.addColorStop(1.0, '#0a0608');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  // 3. Deep cosmic teal glow with crisp contrasts
-  const nebula = ctx.createRadialGradient(
-    canvas.width * 0.40, canvas.height * 0.44, 30,
-    canvas.width * 0.40, canvas.height * 0.44, 700
+  // Soft center projector luminance wash (warm neutral)
+  const centerGlow = ctx.createRadialGradient(
+    canvas.width * 0.5, canvas.height * 0.48, 20,
+    canvas.width * 0.5, canvas.height * 0.48, 460
   );
-  nebula.addColorStop(0.0, 'rgba(14, 165, 233, 0.45)');
-  nebula.addColorStop(0.35, 'rgba(3, 105, 161, 0.22)');
-  nebula.addColorStop(0.70, 'rgba(15, 23, 42, 0.10)');
-  nebula.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = nebula;
+  centerGlow.addColorStop(0.0, 'rgba(237, 237, 237, 0.22)');
+  centerGlow.addColorStop(0.45, 'rgba(212, 195, 168, 0.08)');
+  centerGlow.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = centerGlow;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // 4. Warm amber atmospheric star glow
-  const warmGlow = ctx.createRadialGradient(
-    canvas.width * 0.72, canvas.height * 0.50, 20,
-    canvas.width * 0.72, canvas.height * 0.50, 560
+  // Subtle warm edge accent on right
+  const warmWash = ctx.createRadialGradient(
+    canvas.width * 0.72, canvas.height * 0.52, 10,
+    canvas.width * 0.72, canvas.height * 0.52, 300
   );
-  warmGlow.addColorStop(0.0, 'rgba(245, 158, 11, 0.42)');
-  warmGlow.addColorStop(0.40, 'rgba(180, 83, 9, 0.18)');
-  warmGlow.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = warmGlow;
+  warmWash.addColorStop(0.0, 'rgba(245, 179, 53, 0.09)');
+  warmWash.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = warmWash;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // 5. Razor-sharp celestial mountain / planetary horizon ridge
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(0, canvas.height * 0.68);
-  const points = [
-    [0.15, 0.62], [0.26, 0.65], [0.38, 0.57], [0.46, 0.59],
-    [0.55, 0.52], [0.63, 0.56], [0.74, 0.50], [0.85, 0.58], [1.0, 0.64]
-  ];
-  points.forEach(([px, py]) => {
-    ctx.lineTo(canvas.width * px, canvas.height * py);
-  });
-  ctx.lineTo(canvas.width, canvas.height);
-  ctx.lineTo(0, canvas.height);
-  ctx.closePath();
-
-  // Part 5: Faint horizon glow in the lower part of the screen so it is never solid black
-  const lowerGrad = ctx.createLinearGradient(0, canvas.height * 0.50, 0, canvas.height);
-  lowerGrad.addColorStop(0.00, '#0f293d'); // Dusky twilight cyan-teal glow at horizon
-  lowerGrad.addColorStop(0.25, '#0c2030'); // Deep atmospheric oceanic glow
-  lowerGrad.addColorStop(0.60, '#0a1724'); // Muted dusk slate
-  lowerGrad.addColorStop(1.00, '#070f1a'); // Soft dark slate base (not pure black)
-  ctx.fillStyle = lowerGrad;
-  ctx.fill();
-
-  // Subtle warm amber atmospheric scattering glow along the lower horizon
-  const horizonScattering = ctx.createRadialGradient(
-    canvas.width * 0.60, canvas.height * 0.58, 30,
-    canvas.width * 0.60, canvas.height * 0.58, 700
-  );
-  horizonScattering.addColorStop(0.0, 'rgba(217, 119, 6, 0.28)'); // Warm amber horizon glow
-  horizonScattering.addColorStop(0.4, 'rgba(180, 83, 9, 0.14)');
-  horizonScattering.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = horizonScattering;
-  ctx.fillRect(0, canvas.height * 0.50, canvas.width, canvas.height * 0.50);
-
-  // Crisp illuminated ridge edge (sharp edge lighting, high contrast)
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 2.5;
-  ctx.shadowColor = '#0ea5e9';
-  ctx.shadowBlur = 10;
-  ctx.stroke();
-  ctx.restore();
-
-  // 6. Razor-sharp horizontal anamorphic lens flare line
-  const flareY = canvas.height * 0.51;
-  const flareGrad = ctx.createLinearGradient(0, flareY, canvas.width, flareY);
-  flareGrad.addColorStop(0.0, 'rgba(56, 189, 248, 0)');
-  flareGrad.addColorStop(0.35, 'rgba(56, 189, 248, 0.45)');
-  flareGrad.addColorStop(0.55, 'rgba(255, 255, 255, 0.95)');
-  flareGrad.addColorStop(0.70, 'rgba(251, 191, 36, 0.5)');
-  flareGrad.addColorStop(1.0, 'rgba(245, 158, 11, 0)');
-  ctx.fillStyle = flareGrad;
-  ctx.fillRect(0, flareY - 1.2, canvas.width, 2.4);
-
-  // Bright anamorphic core sparkle
-  const coreX = canvas.width * 0.55;
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.arc(coreX, flareY, 3.5, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 7. Sharp pinpoint stars
-  for (let i = 0; i < 450; i++) {
-    const sx = Math.random() * canvas.width;
-    const sy = Math.random() * (canvas.height * 0.65);
-    const bright = Math.random();
-    const radius = bright > 0.96 ? 2.0 : bright > 0.85 ? 1.4 : 0.8;
-    ctx.fillStyle = bright > 0.9 ? '#ffffff' : bright > 0.6 ? '#93c5fd' : '#cbd5e1';
-    ctx.beginPath();
-    ctx.arc(sx, sy, radius, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Diffraction spikes on the brightest stars
-    if (bright > 0.97) {
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(sx - 8, sy);
-      ctx.lineTo(sx + 8, sy);
-      ctx.moveTo(sx, sy - 8);
-      ctx.lineTo(sx, sy + 8);
-      ctx.stroke();
-    }
-  }
-
-  // 8. Dithering noise to 100% eliminate banding
+  // Dithering noise to eliminate banding
   const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const data = imgData.data;
   for (let i = 0; i < data.length; i += 4) {
-    const noise = (Math.random() - 0.5) * 6;
+    const noise = (Math.random() - 0.5) * 4;
     data[i] = Math.min(255, Math.max(0, data[i] + noise));
     data[i + 1] = Math.min(255, Math.max(0, data[i + 1] + noise));
     data[i + 2] = Math.min(255, Math.max(0, data[i + 2] + noise));
@@ -262,30 +158,6 @@ function createCinematicScreenTexture(): THREE.CanvasTexture {
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.magFilter = THREE.LinearFilter;
   return texture;
-}
-
-// ─── Small X Cross Geometry for Sold Seats ───
-function buildCrossGeometry(): THREE.BufferGeometry {
-  const bar1 = new THREE.BoxGeometry(0.12, 0.024, 0.008);
-  bar1.rotateZ(Math.PI / 4);
-  const bar2 = new THREE.BoxGeometry(0.12, 0.024, 0.008);
-  bar2.rotateZ(-Math.PI / 4);
-  const cross = mergeGeometries([bar1, bar2], false);
-  return cross;
-}
-
-// ─── Small Checkmark Geometry for Selected Seats (Gold fill with check) ───
-function buildCheckmarkGeometry(): THREE.BufferGeometry {
-  const stem1 = new THREE.BoxGeometry(0.016, 0.045, 0.008);
-  stem1.rotateZ(-Math.PI / 4);
-  stem1.translate(-0.016, -0.012, 0);
-
-  const stem2 = new THREE.BoxGeometry(0.016, 0.095, 0.008);
-  stem2.rotateZ(Math.PI / 4);
-  stem2.translate(0.022, 0.012, 0);
-
-  const check = mergeGeometries([stem1, stem2], false);
-  return check;
 }
 
 // ─── Small Wheelchair Icon Geometry for Accessible Seats ───
@@ -511,25 +383,25 @@ function buildStandardGeometry(): THREE.BufferGeometry {
   return merged;
 }
 
-// ─── Luxury Multiplex Color Palette (Deep Muted Tiers + Consistent States: Hover Soft Gold, Selected Gold Fill, Sold Dimmed Grey) ───
+// ─── Studio Neutral Seat Palette (Differentiated by seat shape & subtle tone, ONE amber accent) ───
 const TIER_COLORS = {
   recliner: {
-    base: new THREE.Color('#881337'),    // Visible rich burgundy leather
-    hover: new THREE.Color('#f59e0b'),   // Soft gold rim glow
-    selected: new THREE.Color('#fbbf24'),// Radiant gold fill (paired with checkmark)
-    sold: new THREE.Color('#475569'),    // Dimmed desaturated slate grey (paired with x mark)
+    base: new THREE.Color('#4a4742'),    // Warm dark charcoal leather
+    hover: new THREE.Color('#d99f2c'),
+    selected: new THREE.Color('#F5B335'),// Warm studio amber
+    sold: new THREE.Color('#18181b'),    // Dark low-contrast sold
   },
   premium: {
-    base: new THREE.Color('#334155'),    // Visible dark charcoal leather
-    hover: new THREE.Color('#f59e0b'),
-    selected: new THREE.Color('#fbbf24'),
-    sold: new THREE.Color('#475569'),
+    base: new THREE.Color('#3f3f46'),    // Neutral mid-charcoal fabric
+    hover: new THREE.Color('#d99f2c'),
+    selected: new THREE.Color('#F5B335'),
+    sold: new THREE.Color('#18181b'),
   },
   standard: {
-    base: new THREE.Color('#22344b'),    // Deeper, muted acoustic blue (not electric blue)
-    hover: new THREE.Color('#f59e0b'),
-    selected: new THREE.Color('#fbbf24'),
-    sold: new THREE.Color('#475569'),
+    base: new THREE.Color('#323238'),    // Deep neutral slate fabric
+    hover: new THREE.Color('#d99f2c'),
+    selected: new THREE.Color('#F5B335'),
+    sold: new THREE.Color('#18181b'),
   },
 };
 
@@ -540,65 +412,29 @@ function getTierKey(tier: string): 'recliner' | 'premium' | 'standard' {
   return 'standard';
 }
 
-// ─── Step 4: Post-Processing Pipeline (High / Medium / Lite) ───
-const CinemaPostProcessing: React.FC<{ quality: 'high' | 'medium' | 'lite' }> = ({ quality }) => {
-  const { gl, scene, camera, size } = useThree();
+// ─── Tone Mapping & WebGL Context Loss Handler (Zero real-time post-processing FBOs) ───
+const CinemaToneAndContext: React.FC = () => {
+  const { gl } = useThree();
 
   useEffect(() => {
     gl.toneMapping = THREE.ACESFilmicToneMapping;
-    gl.toneMappingExposure = 1.1;
-  }, [gl]);
+    gl.toneMappingExposure = 1.15;
 
-  const [composer, setComposer] = useState<EffectComposer | null>(null);
-
-  useEffect(() => {
-    if (quality === 'lite') {
-      setComposer(null);
-      return;
-    }
-
-    const comp = new EffectComposer(gl);
-    comp.setSize(size.width, size.height);
-
-    const renderPass = new RenderPass(scene, camera);
-    comp.addPass(renderPass);
-
-    if (quality === 'high' || quality === 'medium') {
-      const bloomPass = new UnrealBloomPass(
-        new THREE.Vector2(size.width, size.height),
-        quality === 'high' ? 0.38 : 0.22, // strength
-        0.55,                             // radius
-        0.82                              // threshold
-      );
-      comp.addPass(bloomPass);
-    }
-
-    const outputPass = new OutputPass();
-    comp.addPass(outputPass);
-
-    setComposer(comp);
-
-    return () => {
-      comp.passes.forEach((pass: any) => {
-        if (pass.dispose) pass.dispose();
-      });
-      comp.renderTarget1?.dispose();
-      comp.renderTarget2?.dispose();
-      comp.dispose();
+    const canvas = gl.domElement;
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      window.dispatchEvent(new Event('webglcontextlost'));
     };
-  }, [gl, scene, camera, size.width, size.height, quality]);
-
-  useFrame(() => {
-    if (composer && quality !== 'lite') {
-      if (typeof window !== 'undefined' && gl.info) {
-        (window as any).__PRE_COMPOSER_SNAPSHOT__ = {
-          calls: gl.info.render.calls,
-          tris: gl.info.render.triangles,
-        };
-      }
-      composer.render();
-    }
-  }, 1);
+    const onRestored = () => {
+      window.dispatchEvent(new Event('webglcontextrestored'));
+    };
+    canvas.addEventListener('webglcontextlost', onLost);
+    canvas.addEventListener('webglcontextrestored', onRestored);
+    return () => {
+      canvas.removeEventListener('webglcontextlost', onLost);
+      canvas.removeEventListener('webglcontextrestored', onRestored);
+    };
+  }, [gl]);
 
   return null;
 };
@@ -718,34 +554,34 @@ const CinemaAmbienceGlow: React.FC<{ isSeatView: boolean; isLiteMode: boolean }>
         position={[0, 4.3, -12.5]}
         target-position={[0, 1.0, -3.0]}
         angle={0.88}
-        penumbra={0.92}
-        color="#2dd4bf"
+        penumbra={0.95}
+        color="#d6cfc4"
         distance={24}
-        intensity={1.6}
+        intensity={1.3}
       />
       {/* 2. Soft floor ambience wash */}
       <pointLight
         ref={lightRefFloor}
-        position={[0, 0.4, -6.5]}
-        color="#0ea5e9"
+        position={[0, 0.8, -6.5]}
+        color="#cbd5e1"
         distance={16}
-        intensity={1.0}
+        intensity={0.75}
       />
-      {/* 3. Left acoustic panel wash (cosmic cyan/teal) */}
+      {/* 3. Left acoustic panel wash (faint cool tint) */}
       <pointLight
         ref={lightRefLeftPanel}
         position={[-11.2, 3.8, -8.0]}
-        color="#14b8a6"
+        color="#94a3b8"
         distance={15}
-        intensity={1.2}
+        intensity={0.6}
       />
-      {/* 4. Right acoustic panel wash (warm amber from screen right) */}
+      {/* 4. Right acoustic panel wash (faint warm tint) */}
       <pointLight
         ref={lightRefRightPanel}
         position={[11.2, 3.8, -8.0]}
-        color="#f59e0b"
+        color="#e2c08d"
         distance={15}
-        intensity={1.2}
+        intensity={0.65}
       />
     </group>
   );
@@ -821,145 +657,85 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
     });
   }, []);
 
-  const wallSconceZ = [-11, -7, -3, 1, 5, 9, 13];
-
   return (
     <group>
-      {/* 1. Main Carpeted Auditorium Subfloor */}
+      {/* 1. Main Dark Carpeted Auditorium Subfloor */}
       <mesh position={[0, -0.3, 0]} receiveShadow>
         <boxGeometry args={[26, 0.6, 32]} />
-        <meshStandardMaterial map={carpetTexture} roughness={0.88} color="#10131c" />
+        <meshStandardMaterial map={carpetTexture} roughness={0.94} color="#121215" />
       </mesh>
 
       {/* Continuous Center Aisle Runner along Subfloor */}
       <mesh position={[0, 0.005, 3.5]}>
         <boxGeometry args={[1.7, 0.01, 26]} />
-        <meshStandardMaterial color="#07080d" roughness={0.96} />
+        <meshStandardMaterial color="#0b0b0d" roughness={0.96} />
       </mesh>
 
-      {/* 2. Step 2 & Part 5: 11 Stepped Tier Risers with Darker Aisle Runners & Step Lights */}
+      {/* 2. 11 Stepped Tier Risers with Subtle Stair-Step Edge Lights */}
       {rowRisers.map((riser, idx) => (
         <group key={`riser-${idx}`}>
-          {/* Concrete / acoustic riser block with carpet texture */}
+          {/* Carpeted riser block */}
           <mesh position={[0, riser.y / 2, riser.z]}>
             <boxGeometry args={[21.5, riser.y, 1.45]} />
-            <meshStandardMaterial map={carpetTexture} roughness={0.88} color="#10131c" />
+            <meshStandardMaterial map={carpetTexture} roughness={0.94} color="#121215" />
           </mesh>
 
-          {/* Darker Plush Aisle Runner along Center Aisle */}
+          {/* Center Aisle Runner */}
           <mesh position={[0, riser.y + 0.003, riser.z]}>
             <boxGeometry args={[1.7, 0.006, 1.45]} />
-            <meshStandardMaterial color="#06070b" roughness={0.96} />
+            <meshStandardMaterial color="#0b0b0d" roughness={0.96} />
           </mesh>
 
-          {/* Subtle satin bronze border inlays for center runner */}
-          <mesh position={[-0.85, riser.y + 0.004, riser.z]}>
-            <boxGeometry args={[0.02, 0.008, 1.45]} />
-            <meshStandardMaterial color="#2c2824" metalness={0.7} roughness={0.4} />
-          </mesh>
-          <mesh position={[0.85, riser.y + 0.004, riser.z]}>
-            <boxGeometry args={[0.02, 0.008, 1.45]} />
-            <meshStandardMaterial color="#2c2824" metalness={0.7} roughness={0.4} />
+          {/* Faint stair-step edge light along center aisle step riser */}
+          <mesh position={[0, riser.y - 0.01, riser.z - 0.725]}>
+            <boxGeometry args={[1.65, 0.012, 0.015]} />
+            <meshBasicMaterial color="#F5B335" transparent opacity={0.28} />
           </mesh>
 
-          {/* Darker Plush Aisle Runner along Left Aisle */}
+          {/* Left & Right Aisle Runners */}
           <mesh position={[-8.8, riser.y + 0.002, riser.z]}>
             <boxGeometry args={[1.5, 0.005, 1.45]} />
-            <meshStandardMaterial color="#08090e" roughness={0.94} />
+            <meshStandardMaterial color="#0b0b0d" roughness={0.95} />
           </mesh>
-
-          {/* Darker Plush Aisle Runner along Right Aisle */}
           <mesh position={[8.8, riser.y + 0.002, riser.z]}>
             <boxGeometry args={[1.5, 0.005, 1.45]} />
-            <meshStandardMaterial color="#08090e" roughness={0.94} />
+            <meshStandardMaterial color="#0b0b0d" roughness={0.95} />
           </mesh>
 
-          {/* Front riser nose runner strip */}
+          {/* Subtle front riser nose trim */}
           <mesh position={[0, riser.y, riser.z - 0.72]}>
-            <boxGeometry args={[21.5, 0.035, 0.035]} />
-            <meshStandardMaterial color="#1a1f2c" roughness={0.6} />
-          </mesh>
-
-          {/* Part 5: Amber LED Aisle Step Guide Lights (Emissive core) */}
-          <mesh position={[-8.8, riser.y + 0.02, riser.z]}>
-            <boxGeometry args={[0.08, 0.04, 0.16]} />
-            <meshBasicMaterial color="#f59e0b" />
-          </mesh>
-          <mesh position={[8.8, riser.y + 0.02, riser.z]}>
-            <boxGeometry args={[0.08, 0.04, 0.16]} />
-            <meshBasicMaterial color="#f59e0b" />
-          </mesh>
-
-          {/* Row Letter Marker Plate on Wall Risers */}
-          <mesh position={[-10.4, riser.y + 0.12, riser.z]}>
-            <boxGeometry args={[0.02, 0.16, 0.22]} />
-            <meshBasicMaterial color="#fef3c7" opacity={0.65} transparent />
-          </mesh>
-          <mesh position={[10.4, riser.y + 0.12, riser.z]}>
-            <boxGeometry args={[0.02, 0.16, 0.22]} />
-            <meshBasicMaterial color="#fef3c7" opacity={0.65} transparent />
+            <boxGeometry args={[21.5, 0.025, 0.025]} />
+            <meshStandardMaterial color="#18181c" roughness={0.75} />
           </mesh>
         </group>
       ))}
 
-      {/* 3. Side Walls: Refined Acoustic Charcoal Felt Panels */}
+      {/* 3. Side Walls: Dark Acoustic Panels */}
       <mesh position={[-12.8, 5.5, 0]}>
         <boxGeometry args={[0.5, 12, 32]} />
-        <meshStandardMaterial color="#11141c" roughness={0.92} />
+        <meshStandardMaterial color="#101014" roughness={0.92} />
       </mesh>
       <mesh position={[12.8, 5.5, 0]}>
         <boxGeometry args={[0.5, 12, 32]} />
-        <meshStandardMaterial color="#11141c" roughness={0.92} />
+        <meshStandardMaterial color="#101014" roughness={0.92} />
       </mesh>
 
-      {/* 4. Vertical Wood Acoustic Slats (Slimmer, Darker Smoked Walnut with Subtle Satin Sheen) */}
+      {/* 4. Vertical Acoustic Slats */}
       {Array.from({ length: 36 }).map((_, i) => {
         const z = -13.2 + i * 0.76;
         return (
           <group key={`slat-pair-${i}`}>
-            {/* Left Wall Slats */}
             <mesh position={[-12.45, 5.5, z]}>
               <boxGeometry args={[0.07, 10.5, 0.14]} />
-              <meshStandardMaterial color="#211b17" roughness={0.34} metalness={0.16} />
+              <meshStandardMaterial color="#181615" roughness={0.55} metalness={0.12} />
             </mesh>
-            {/* Right Wall Slats */}
             <mesh position={[12.45, 5.5, z]}>
               <boxGeometry args={[0.07, 10.5, 0.14]} />
-              <meshStandardMaterial color="#211b17" roughness={0.34} metalness={0.16} />
+              <meshStandardMaterial color="#181615" roughness={0.55} metalness={0.12} />
             </mesh>
           </group>
         );
       })}
-
-      {/* 5. Recessed Warm Wall Sconces with Up/Down Indirect Light Fans */}
-      {wallSconceZ.map((z, idx) => (
-        <group key={`sconce-group-${idx}`}>
-          {/* Left Sconce Housing */}
-          <group position={[-12.35, 4.8, z]}>
-            <mesh>
-              <cylinderGeometry args={[0.12, 0.14, 0.45, 16]} />
-              <meshStandardMaterial color="#1a1c23" metalness={0.8} roughness={0.3} />
-            </mesh>
-            {/* Warm Emitter Core */}
-            <mesh position={[0.05, 0, 0]}>
-              <boxGeometry args={[0.05, 0.32, 0.12]} />
-              <meshBasicMaterial color="#fef3c7" />
-            </mesh>
-          </group>
-
-          {/* Right Sconce Housing */}
-          <group position={[12.35, 4.8, z]}>
-            <mesh>
-              <cylinderGeometry args={[0.12, 0.14, 0.45, 16]} />
-              <meshStandardMaterial color="#1a1c23" metalness={0.8} roughness={0.3} />
-            </mesh>
-            <mesh position={[-0.05, 0, 0]}>
-              <boxGeometry args={[0.05, 0.32, 0.12]} />
-              <meshBasicMaterial color="#fef3c7" />
-            </mesh>
-          </group>
-        </group>
-      ))}
 
       {/* Part 1: Suspended Acoustic Ceiling with Hidden Architectural Cove Lighting & Downlights (Shown in seat view) */}
       {isSeatView && (
@@ -1064,6 +840,7 @@ interface TierSeatsMeshProps {
   bumpMap: THREE.Texture;
   soldKeys: string[];
   selectedSeats: SelectedSeat[];
+  activeSeatKey?: string | null;
   hoveredInstanceId: number | null;
   onHoverSeat: (seat: CinemaSeatInstance | null) => void;
   onSeatClick: (seat: CinemaSeatInstance) => void;
@@ -1076,11 +853,13 @@ const TierSeatsMesh: React.FC<TierSeatsMeshProps> = ({
   bumpMap,
   soldKeys,
   selectedSeats,
+  activeSeatKey,
   hoveredInstanceId,
   onHoverSeat,
   onSeatClick,
 }) => {
   const meshRef = useRef<THREE.InstancedMesh>(null);
+  const { invalidate } = useThree();
   const colors = TIER_COLORS[tierKey];
 
   useLayoutEffect(() => {
@@ -1091,19 +870,20 @@ const TierSeatsMesh: React.FC<TierSeatsMeshProps> = ({
 
     seatsData.forEach((seat, idx) => {
       dummy.position.set(...seat.position);
-      dummy.rotation.set(0, 0, 0); // Native orientation: backrests at +Z, cushions/footrests facing -Z toward screen
+      dummy.rotation.set(0, 0, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
       mesh.setMatrixAt(idx, dummy.matrix);
 
       const seatKey = `${seat.row}-${seat.number}`;
       const isSold = soldKeys.includes(seatKey);
+      const isActive = activeSeatKey === `${seat.sectionId}:${seatKey}`;
       const isSelected = selectedSeats.some(
         (s) => s.sectionId === seat.sectionId && `${s.row}-${s.number}` === seatKey
       );
       const isHovered = seat.instanceId === hoveredInstanceId;
 
-      if (isSelected) {
+      if (isSelected || isActive) {
         mesh.setColorAt(idx, colors.selected);
       } else if (isHovered) {
         mesh.setColorAt(idx, colors.hover);
@@ -1117,7 +897,8 @@ const TierSeatsMesh: React.FC<TierSeatsMeshProps> = ({
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.computeBoundingSphere();
-  }, [seatsData, selectedSeats, soldKeys, hoveredInstanceId, colors]);
+    invalidate();
+  }, [seatsData, selectedSeats, soldKeys, activeSeatKey, hoveredInstanceId, colors, invalidate]);
 
   const lastCinemaPointerMove = useRef(0);
 
@@ -1149,103 +930,12 @@ const TierSeatsMesh: React.FC<TierSeatsMeshProps> = ({
       }}
     >
       <meshStandardMaterial
-        roughness={tierKey === 'recliner' ? 0.62 : tierKey === 'premium' ? 0.68 : 0.85}
-        metalness={tierKey === 'recliner' ? 0.08 : tierKey === 'premium' ? 0.12 : 0.02}
+        roughness={tierKey === 'recliner' ? 0.65 : tierKey === 'premium' ? 0.72 : 0.86}
+        metalness={tierKey === 'recliner' ? 0.06 : tierKey === 'premium' ? 0.08 : 0.02}
+        envMapIntensity={0.45}
         bumpMap={bumpMap}
-        bumpScale={tierKey === 'standard' ? 0.024 : 0.014}
+        bumpScale={tierKey === 'standard' ? 0.022 : 0.014}
       />
-    </instancedMesh>
-  );
-};
-
-// ─── Small X Mark Instanced Mesh for Sold Seats (Part 4) ───
-const SoldSeatMarks: React.FC<{
-  seatsData: CinemaSeatInstance[];
-  soldKeys: string[];
-}> = ({ seatsData, soldKeys }) => {
-  const soldSeats = useMemo(() => {
-    return seatsData.filter((s) => soldKeys.includes(`${s.row}-${s.number}`));
-  }, [seatsData, soldKeys]);
-
-  const crossGeo = useMemo(() => buildCrossGeometry(), []);
-  const meshRef = useRef<THREE.InstancedMesh>(null);
-
-  useLayoutEffect(() => {
-    const mesh = meshRef.current;
-    if (!mesh || soldSeats.length === 0) return;
-
-    const dummy = new THREE.Object3D();
-    soldSeats.forEach((seat, idx) => {
-      // Centered cleanly on the headrest
-      dummy.position.set(seat.position[0], seat.position[1] + 0.69, seat.position[2] + 0.22);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(idx, dummy.matrix);
-    });
-
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.computeBoundingSphere();
-  }, [soldSeats]);
-
-  if (soldSeats.length === 0) return null;
-
-  return (
-    <instancedMesh
-      ref={meshRef}
-      args={[crossGeo, undefined, soldSeats.length]}
-      count={soldSeats.length}
-      frustumCulled={false}
-    >
-      <meshBasicMaterial color="#e2e8f0" />
-    </instancedMesh>
-  );
-};
-
-// ─── Small Checkmark Instanced Mesh for Selected Seats (Gold fill with check) ───
-const SelectedSeatMarks: React.FC<{
-  seatsData: CinemaSeatInstance[];
-  selectedSeats: SelectedSeat[];
-}> = ({ seatsData, selectedSeats }) => {
-  const matchingSeats = useMemo(() => {
-    return seatsData.filter((s) =>
-      selectedSeats.some(
-        (sel) => sel.sectionId === s.sectionId && `${sel.row}-${sel.number}` === `${s.row}-${s.number}`
-      )
-    );
-  }, [seatsData, selectedSeats]);
-
-  const checkGeo = useMemo(() => buildCheckmarkGeometry(), []);
-  const meshRef = useRef<THREE.InstancedMesh>(null);
-
-  useLayoutEffect(() => {
-    const mesh = meshRef.current;
-    if (!mesh || matchingSeats.length === 0) return;
-
-    const dummy = new THREE.Object3D();
-    matchingSeats.forEach((seat, idx) => {
-      // Centered cleanly on the headrest
-      dummy.position.set(seat.position[0], seat.position[1] + 0.69, seat.position[2] + 0.22);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(idx, dummy.matrix);
-    });
-
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.computeBoundingSphere();
-  }, [matchingSeats]);
-
-  if (matchingSeats.length === 0) return null;
-
-  return (
-    <instancedMesh
-      ref={meshRef}
-      args={[checkGeo, undefined, matchingSeats.length]}
-      count={matchingSeats.length}
-      frustumCulled={false}
-    >
-      <meshBasicMaterial color="#ffffff" />
     </instancedMesh>
   );
 };
@@ -1301,31 +991,28 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
   // Narrow Zustand selectors to prevent unnecessary re-renders of the 3D scene
   const activeSeat = useBookingStore((s) => s.activeSeat);
   const flyToSeat = useBookingStore((s) => s.flyToSeat);
-  const returnToOverview = useBookingStore((s) => s.returnToOverview);
   const cameraMode = useBookingStore((s) => s.cameraMode);
   const setCameraMode = useBookingStore((s) => s.setCameraMode);
   const selectedSeats = useBookingStore((s) => s.selectedSeats);
   const toggleSeat = useBookingStore((s) => s.toggleSeat);
   const getSoldSeatKeys = useBookingStore((s) => s.getSoldSeatKeys);
   const isLiteMode = useBookingStore((s) => s.isLiteMode);
-  const selectedVenueId = useBookingStore((s) => s.selectedVenueId);
-  const setView = useBookingStore((s) => s.setView);
 
-  const { language } = useT();
   const [hoveredSeat, setHoveredSeat] = useState<CinemaSeatInstance | null>(null);
+  const [seatHintVisible, setSeatHintVisible] = useState(true);
 
-  const venues = venuesData as unknown as Venue[];
-  const currentVenue = venues.find((v) => v.id === selectedVenueId) || venues[1];
-  const chainName = currentVenue.chain || 'QFX Cinemas';
-  const hallName = currentVenue.name[language] || currentVenue.name.en;
+  const activeSeatKey = activeSeat
+    ? `${activeSeat.sectionId}:${activeSeat.row}-${activeSeat.number}`
+    : null;
+
+  useEffect(() => {
+    if (!cameraMode || cameraMode !== 'seatview') return;
+    setSeatHintVisible(true);
+    const timer = setTimeout(() => setSeatHintVisible(false), 4000);
+    return () => clearTimeout(timer);
+  }, [cameraMode, activeSeatKey]);
 
   const soldKeys = useMemo(() => getSoldSeatKeys(), [getSoldSeatKeys]);
-
-  // Quality tier: Lite mode disables post-processing; otherwise high or medium based on hardware
-  const qualityLevel = useMemo<'high' | 'medium' | 'lite'>(() => {
-    if (isLiteMode) return 'lite';
-    return isLowEndDevice() ? 'medium' : 'high';
-  }, [isLiteMode]);
 
   // Geometries and procedural textures (compiled once)
   const reclinerGeo = useMemo(() => buildReclinerGeometry(), []);
@@ -1493,88 +1180,35 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
 
   return (
-    <div ref={containerRef} className="w-full h-full relative select-none">
-      {/* ─── CINEMA BREADCRUMB & BEST AVAILABLE CONTROLS ─── */}
-      <div className="absolute top-3 left-14 sm:left-44 right-3 sm:right-6 z-30 pointer-events-none flex items-center justify-between gap-2">
-        {/* Breadcrumb Navigation Pill */}
-        <nav
-          aria-label="Cinema Breadcrumb"
-          className="pointer-events-auto max-w-[calc(100vw-180px)] sm:max-w-[55vw] px-3 py-1.5 rounded-full flex items-center gap-1.5 text-xs text-white/90 shadow-2xl border border-white/15 bg-[#060810]/85 backdrop-blur-xl shrink overflow-x-auto no-scrollbar whitespace-nowrap"
-        >
-          {activeSeat && (
-            <button
-              onClick={returnToOverview}
-              className="p-1 -ml-1 rounded-full hover:bg-white/10 text-white/80 hover:text-white transition-all flex items-center justify-center mr-0.5 cursor-pointer"
-              title="Back to hall overview"
-              aria-label="Back to hall overview"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-            </button>
-          )}
-
-          {/* Level 1: Cinema */}
-          <button
-            onClick={() => setView('landing')}
-            className="font-medium text-white/60 hover:text-white transition-colors cursor-pointer"
-          >
-            {language === 'ne' ? 'सिनेमा' : 'Cinema'}
-          </button>
-
-          <ChevronRight className="w-3.5 h-3.5 text-white/30 shrink-0" />
-
-          {/* Level 2: Chain */}
-          <span className="font-medium text-white/80 max-w-[120px] sm:max-w-[160px] truncate">
-            {chainName}
-          </span>
-
-          <ChevronRight className="w-3.5 h-3.5 text-white/30 shrink-0" />
-
-          {/* Level 3: Hall */}
-          <button
-            onClick={returnToOverview}
-            className={`font-semibold transition-colors hover:text-white cursor-pointer max-w-[140px] sm:max-w-[200px] truncate ${!activeSeat ? 'text-amber-400 font-bold' : 'text-white/70'
-              }`}
-          >
-            {hallName}
-          </button>
-
-          {/* Level 4: Seat */}
-          {activeSeat && (
-            <>
-              <ChevronRight className="w-3.5 h-3.5 text-white/30 shrink-0" />
-              <span className="font-bold text-amber-400 flex items-center gap-1 shrink-0">
-                <Armchair className="w-3 h-3 text-amber-400" />
-                Row {activeSeat.row} · Seat {activeSeat.number}
-              </span>
-            </>
-          )}
-        </nav>
-
-        {/* Best Available Quick Picker (1 to 8 seats) */}
-        {!activeSeat && (
-          <div className="pointer-events-auto hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#060810]/85 border border-white/15 backdrop-blur-xl text-xs text-white shadow-xl">
-            <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-            <span className="text-white/70">
-              {language === 'ne' ? 'उत्कृष्ट सिट:' : 'Best available:'}
-            </span>
+    <div
+      ref={containerRef}
+      className="w-full h-full relative select-none"
+      onPointerDown={() => setSeatHintVisible(false)}
+    >
+      {/* Top-right Best Available Pill (Overview only) */}
+      {!activeSeat && (
+        <div className="absolute top-3.5 right-4 z-30 pointer-events-auto hidden sm:block">
+          <Pill className="py-1 px-2.5 gap-2">
+            <span className="text-[#8A8A90]">Best available</span>
             <div className="flex items-center gap-1">
               {[1, 2, 4].map((count) => (
                 <button
                   key={count}
+                  type="button"
                   onClick={() => handleBestAvailable(count)}
-                  className="px-2 py-0.5 rounded text-[11px] font-bold bg-white/10 hover:bg-amber-500 hover:text-slate-950 text-white transition-colors cursor-pointer"
-                  title={`Select ${count} best adjacent seat(s)`}
+                  className="px-2 py-0.5 rounded-[6px] text-[11px] font-medium bg-[#17171A] hover:bg-[#F5B335] hover:text-[#0A0A0B] text-[#EDEDED] transition-colors duration-150 cursor-pointer tabular-nums"
                 >
-                  {count} {count === 1 ? 'seat' : 'seats'}
+                  {count}
                 </button>
               ))}
             </div>
-          </div>
-        )}
-      </div>
+          </Pill>
+        </div>
+      )}
 
       <Canvas
         frameloop="demand"
+        dpr={[1, 1.5]}
         camera={{ position: overviewPos, fov: 46 }}
         className={`w-full h-full ${isSeatView ? 'cursor-grab active:cursor-grabbing' : ''}`}
         gl={{
@@ -1583,35 +1217,34 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
           powerPreference: 'high-performance',
         }}
       >
-        {/* Demand rendering and tab visibility coordinator */}
+        {/* Demand rendering and tab visibility coordinator (idle when camera settles) */}
         <CinemaDemandLoopCoordinator
-          isContinuousAnimationActive={!isSeatView}
+          isContinuousAnimationActive={cameraMode === 'flying'}
           domElementRef={containerRef}
         />
 
-        <color attach="background" args={['#07080e']} />
-        <fogExp2 attach="fog" args={['#07080e', 0.014]} />
+        <color attach="background" args={['#09090b']} />
+        <fogExp2 attach="fog" args={['#09090b', 0.015]} />
 
         {/* Automatic Resource Disposal on Unmount */}
         <CinemaSceneDisposer />
 
-        {/* Ambience Screen Glow (Front rows, acoustic side panels, floor with <5% slow sine variation) */}
+        {/* Ambience Screen Glow */}
         <CinemaAmbienceGlow isSeatView={isSeatView} isLiteMode={isLiteMode} />
 
-        {/* Ambient & General Illumination (Part 4: Enhanced visibility of all tiers) */}
-        <ambientLight intensity={1.28} color="#cbd5e1" />
-        <directionalLight position={[0, 24, 10]} intensity={1.6} color="#f8fafc" />
-
-        {/* Part 2 & 4: Directional Screen Rim Spill: illuminates top contours of headrests and armrests */}
+        {/* Soft Studio Illumination */}
+        <hemisphereLight args={['#d6cfc4', '#09090b', 0.55]} />
+        <ambientLight intensity={0.95} color="#cbd5e1" />
+        <directionalLight position={[0, 22, 10]} intensity={1.35} color="#f1f5f9" />
         <directionalLight
           position={[0, 4.3, -13.5]}
-          intensity={isSeatView ? 2.5 : 1.3}
-          color="#2dd4bf"
+          intensity={isSeatView ? 1.8 : 1.0}
+          color="#cbd5e1"
         />
         <directionalLight
           position={[0, 1.2, -12.0]}
-          intensity={isSeatView ? 1.6 : 0.8}
-          color="#f59e0b"
+          intensity={isSeatView ? 1.2 : 0.65}
+          color="#e2c08d"
         />
 
         {/* Dynamic Camera Animation Rig */}
@@ -1626,7 +1259,7 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
           }}
         />
 
-        {/* Step 5: Head Look-Around with organic breathing sway */}
+        {/* Head Look-Around with organic breathing sway */}
         {activeSeat && (
           <SeatViewHeadControls
             enabled={isSeatView}
@@ -1635,26 +1268,26 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
           />
         )}
 
-        {/* Step 2: High-End Multiplex Hall Architecture */}
+        {/* High-End Multiplex Hall Architecture */}
         <ModernMultiplexHall carpetTexture={carpetTexture} isSeatView={isSeatView} />
 
-        {/* Step 3: Pure Clean Movie Screen (No text, pure film art) */}
+        {/* Clean Movie Screen */}
         <CleanCinematicScreen />
 
-        {/* Projector Booth Port on Back Wall */}
+        {/* Subtle Projector Port on Back Wall */}
         <group position={[0, 7.8, 15.8]}>
           <mesh>
             <boxGeometry args={[1.2, 0.6, 0.1]} />
-            <meshStandardMaterial color="#0f172a" roughness={0.8} />
+            <meshStandardMaterial color="#111114" roughness={0.85} />
           </mesh>
           <mesh position={[0, 0, -0.06]}>
-            <boxGeometry args={[0.5, 0.25, 0.05]} />
-            <meshBasicMaterial color="#38bdf8" />
+            <boxGeometry args={[0.45, 0.2, 0.05]} />
+            <meshBasicMaterial color="#cbd5e1" transparent opacity={0.45} />
           </mesh>
-          <pointLight position={[0, 0, -0.5]} intensity={3.0} distance={28} color="#bae6fd" />
+          <pointLight position={[0, 0, -0.5]} intensity={1.6} distance={26} color="#e2e8f0" />
         </group>
 
-        {/* ── STEP 1: INSTANCED SEATS ── */}
+        {/* Instanced Seats */}
         <TierSeatsMesh
           seatsData={reclinerSeats}
           tierKey="recliner"
@@ -1662,6 +1295,7 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
           bumpMap={fabricBump}
           soldKeys={soldKeys}
           selectedSeats={selectedSeats}
+          activeSeatKey={activeSeatKey}
           hoveredInstanceId={hoveredSeat && getTierKey(hoveredSeat.tier) === 'recliner' ? hoveredSeat.instanceId : null}
           onHoverSeat={setHoveredSeat}
           onSeatClick={handleSeatClick}
@@ -1674,6 +1308,7 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
           bumpMap={fabricBump}
           soldKeys={soldKeys}
           selectedSeats={selectedSeats}
+          activeSeatKey={activeSeatKey}
           hoveredInstanceId={hoveredSeat && getTierKey(hoveredSeat.tier) === 'premium' ? hoveredSeat.instanceId : null}
           onHoverSeat={setHoveredSeat}
           onSeatClick={handleSeatClick}
@@ -1686,83 +1321,39 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
           bumpMap={fabricBump}
           soldKeys={soldKeys}
           selectedSeats={selectedSeats}
+          activeSeatKey={activeSeatKey}
           hoveredInstanceId={hoveredSeat && getTierKey(hoveredSeat.tier) === 'standard' ? hoveredSeat.instanceId : null}
           onHoverSeat={setHoveredSeat}
           onSeatClick={handleSeatClick}
         />
 
-        {/* Part 4: Small X Mark for Sold Seats */}
-        <SoldSeatMarks seatsData={seatsData} soldKeys={soldKeys} />
-
-        {/* Selected Seats Gold Fill with Checkmark */}
-        <SelectedSeatMarks seatsData={seatsData} selectedSeats={selectedSeats} />
-
-        {/* Distinct Wheelchair Icon Badge for Accessible Seats */}
+        {/* Subtle Wheelchair Icon Badge for Accessible Seats */}
         <AccessibleSeatMarks seatsData={seatsData} soldKeys={soldKeys} />
 
-        {/* Step 4: Post-Processing Pipeline (Bloom, ACES, Tone Mapping) */}
-        <CinemaPostProcessing quality={qualityLevel} />
+        {/* Tone Mapping & Context Loss Handler */}
+        <CinemaToneAndContext />
       </Canvas>
 
-      {/* Seat View Look-Around Guidance Hint */}
+      {/* Seat View Look-Around Guidance Hint (fades after 4s or first interaction) */}
       {isSeatView && (
-        <div className="absolute top-14 sm:top-14 left-1/2 -translate-x-1/2 z-20 pointer-events-none animate-fadeIn">
-          <div className="px-3.5 py-1.5 rounded-full flex items-center gap-2 text-[11px] text-white/80 bg-black/60 backdrop-blur-md border border-white/10 shadow-lg whitespace-nowrap">
-            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
-            <span>Glide cursor or drag to look around · Double-click to re-center</span>
-          </div>
+        <div
+          className={`absolute top-3.5 left-1/2 -translate-x-1/2 z-20 pointer-events-none transition-opacity duration-300 ease-studio ${
+            seatHintVisible ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          <Pill className="text-[11px] text-[#8A8A90] whitespace-nowrap">
+            Drag to look around · Double-click to re-center
+          </Pill>
         </div>
       )}
 
-      {/* Step 6: Refined Floating Seat Hover Card in Overview */}
+      {/* Single-line Hover Tooltip with Amber Price Pill */}
       {hoveredSeat && !activeSeat && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-30 pointer-events-none animate-fadeIn">
-          <div className="px-5 py-3 rounded-2xl flex items-center gap-3.5 text-xs shadow-2xl border border-amber-500/25 bg-[#090c15]/90 backdrop-blur-2xl">
-            <div
-              className="w-3.5 h-3.5 rounded-full shrink-0 shadow-md ring-2 ring-white/20"
-              style={{
-                backgroundColor: `#${hoveredSeat.baseColor.getHexString()}`,
-              }}
-            />
-            <div>
-              <div className="flex items-center gap-2">
-                <p className="font-bold text-white text-xs sm:text-sm tracking-wide">
-                  {hoveredSeat.sectionName}
-                </p>
-                <span className="text-[10px] uppercase font-semibold px-2 py-0.5 rounded-full bg-white/10 text-amber-300">
-                  {hoveredSeat.tier}
-                </span>
-              </div>
-              <p className="text-[11px] text-muted mt-0.5">
-                Row <span className="text-white font-bold">{hoveredSeat.row}</span> • Seat #{hoveredSeat.number}
-              </p>
-            </div>
-            <div className="h-7 w-px bg-white/10" />
-            <div className="text-right">
-              <span className="text-amber-400 font-bold text-xs sm:text-sm">
-                {formatPrice(hoveredSeat.priceNPR, language)}
-              </span>
-              <p className="text-[9px] text-amber-300/80 uppercase tracking-wider font-semibold">
-                Click to view sightline
-              </p>
-            </div>
-            {/* Sightline Perspective Preview */}
-            <div className="hidden sm:flex flex-col items-center pl-2 border-l border-white/10 shrink-0">
-              <div className="relative w-24 h-12 rounded-md overflow-hidden bg-[#04060a] border border-white/20 shadow-inner flex items-center justify-center">
-                {/* Curved screen glow simulation */}
-                <div
-                  className="absolute top-1 w-20 h-4 rounded-t-full border-t-2 border-cyan-400 bg-gradient-to-b from-teal-500/40 to-transparent shadow-[0_0_8px_rgba(45,212,191,0.6)]"
-                  style={{
-                    transform: `perspective(60px) rotateX(15deg) translateX(${-(hoveredSeat.position[0] * 2.8)}px)`,
-                  }}
-                />
-                <div className="absolute bottom-1 w-6 h-1.5 rounded bg-amber-500/80 shadow-sm" />
-              </div>
-              <span className="text-[8px] text-white/50 mt-0.5 uppercase font-mono">
-                Sightline View
-              </span>
-            </div>
-          </div>
+        <div className="absolute top-14 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+          <Tooltip
+            label={`${hoveredSeat.sectionName} · Row ${hoveredSeat.row} · Seat ${hoveredSeat.number}`}
+            price={formatPrice(hoveredSeat.priceNPR, 'en')}
+          />
         </div>
       )}
     </div>

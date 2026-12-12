@@ -3,13 +3,20 @@
 @tailwind utilities;
 
 :root {
-  --bg: #0a0b10;
-  --surface: #12141c;
-  --surface-elevated: #181b26;
-  --text: #f4f1ea;
-  --muted: #9aa0ad;
-  --crimson: #dc143c;
-  --blue: #003893;
+  --bg: #0A0A0B;
+  --surface: #111113;
+  --raised: #17171A;
+  --hairline: rgba(255, 255, 255, 0.08);
+  --text: #EDEDED;
+  --muted: #8A8A90;
+  --accent: #F5B335;
+  --ease-studio: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+html {
+  background-color: var(--bg);
+  color: var(--text);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
 body {
@@ -19,49 +26,71 @@ body {
   touch-action: pan-y;
 }
 
-/* Scope touch-action: none strictly to 3D WebGL canvases so OrbitControls function smoothly
-   without hijacking vertical page scrolling on mobile (390 px) across landing and venue pages */
+/* Devanagari readable line-height */
+[lang="ne"], .ne-text {
+  line-height: 1.6;
+}
+
+/* Scope touch-action: none strictly to 3D WebGL canvases */
 canvas {
   touch-action: none;
 }
 
-#root, main, .landing-container {
+#root, main {
   touch-action: pan-y;
 }
 
-/* Custom scrollbar */
+/* Subtle scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0a0b10;
+  background: #0A0A0B;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #232838;
+  background: rgba(255, 255, 255, 0.12);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #dc143c;
+  background: rgba(255, 255, 255, 0.24);
 }
 
-/* Subtle backdrop blur utilities */
-.glass-panel {
-  background: rgba(18, 20, 28, 0.75);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+.no-scrollbar::-webkit-scrollbar,
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar,
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
-.glass-panel-glow {
-  background: rgba(18, 20, 28, 0.85);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(220, 20, 60, 0.3);
-  box-shadow: 0 0 30px rgba(220, 20, 60, 0.15);
+/* Studio transitions (transitions.dev-inspired) */
+@keyframes studioFadeIn {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.animate-fadeIn {
+  animation: studioFadeIn 200ms var(--ease-studio) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Print Utilities */
@@ -69,7 +98,6 @@ canvas {
   display: none;
 }
 
-/* Fallback Print Stylesheet (@media print) */
 @media print {
   @page {
     size: A4 portrait;
@@ -86,14 +114,10 @@ canvas {
   body {
     background-color: #ffffff !important;
     color: #111111 !important;
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+    font-family: system-ui, -apple-system, sans-serif !important;
   }
 
-  header,
-  footer,
-  nav,
-  button,
-  .no-print {
+  header, footer, nav, button, .no-print {
     display: none !important;
   }
 
@@ -106,17 +130,10 @@ canvas {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
     margin-bottom: 12mm !important;
-    border: 1.5px solid #cbd5e1 !important;
-    border-radius: 12px !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 10px !important;
     background: #ffffff !important;
     overflow: hidden !important;
-    position: relative !important;
-  }
-
-  .print-ticket-crimson-bar {
-    height: 4px !important;
-    background-color: #dc143c !important;
-    width: 100% !important;
   }
 
   .print-ticket-body {
@@ -128,7 +145,7 @@ canvas {
   .print-ticket-main {
     flex: 1 !important;
     padding-right: 20px !important;
-    border-right: 1.5px dashed #cbd5e1 !important;
+    border-right: 1px dashed #cbd5e1 !important;
   }
 
   .print-ticket-stub {
@@ -139,71 +156,5 @@ canvas {
     justify-content: center !important;
     padding-left: 16px !important;
     text-align: center !important;
-  }
-
-  .print-badge {
-    font-size: 8px !important;
-    font-weight: 800 !important;
-    letter-spacing: 0.1em !important;
-    color: #dc143c !important;
-    text-transform: uppercase !important;
-  }
-
-  .print-title {
-    font-size: 16px !important;
-    font-weight: 800 !important;
-    margin: 4px 0 2px 0 !important;
-    color: #0f172a !important;
-  }
-
-  .print-venue, .print-date {
-    font-size: 10px !important;
-    color: #475569 !important;
-    margin: 1px 0 !important;
-  }
-
-  .print-seat-box {
-    margin: 12px 0 !important;
-    padding: 8px 12px !important;
-    border: 1px solid #e2e8f0 !important;
-    border-left: 4px solid #dc143c !important;
-    border-radius: 6px !important;
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    color: #0f172a !important;
-  }
-
-  .print-meta-row {
-    display: flex !important;
-    gap: 16px !important;
-    font-size: 9px !important;
-    color: #64748b !important;
-  }
-
-  .print-stub-badge {
-    font-size: 9px !important;
-    font-weight: 800 !important;
-    color: #dc143c !important;
-    margin-bottom: 4px !important;
-  }
-
-  .print-stub-seat {
-    font-size: 11px !important;
-    font-weight: 700 !important;
-    margin-bottom: 8px !important;
-  }
-
-  .print-stub-id {
-    font-size: 8px !important;
-    font-family: monospace !important;
-    margin-top: 6px !important;
-    color: #64748b !important;
-  }
-
-  .print-disclaimer {
-    text-align: center !important;
-    font-size: 8px !important;
-    color: #94a3b8 !important;
-    margin-top: 8mm !important;
   }
 }

@@ -5,7 +5,7 @@ import venuesData from '../../data/venues.json';
 import eventsData from '../../data/events.json';
 import { Venue } from '../../types';
 import { HeroStadiumBackground } from './HeroStadiumBackground';
-import { Search, ArrowRight, Calendar, MapPin } from 'lucide-react';
+import { Button, Input, Tabs, Row } from '../../ui';
 
 export const LandingHero: React.FC = () => {
   const { language } = useT();
@@ -17,547 +17,348 @@ export const LandingHero: React.FC = () => {
   const venues = venuesData as unknown as Venue[];
   const stadiumVenue = venues.find((v) => v.type === 'stadium') || venues[0];
   const cinemaVenues = useMemo(() => venues.filter((v) => v.type === 'cinema'), [venues]);
-
-  // Upcoming stadium events
   const stadiumEvents = eventsData.filter((e) => e.venueId === stadiumVenue.id);
 
-  // Chains list for filter
-  const chains = useMemo(() => {
-    return Array.from(new Set(cinemaVenues.map((c) => c.chain).filter(Boolean))) as string[];
-  }, [cinemaVenues]);
+  const chainOptions = useMemo(() => {
+    const unique = Array.from(new Set(cinemaVenues.map((c) => c.chain).filter(Boolean))) as string[];
+    return [
+      { value: 'all', label: language === 'ne' ? 'सबै' : 'All' },
+      ...unique.map((c) => ({
+        value: c,
+        label: c.replace(/\s*Cinemas?/i, '').trim(),
+      })),
+    ];
+  }, [cinemaVenues, language]);
 
-  // Filtered cinemas table data
   const filteredCinemas = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
     return cinemaVenues.filter((venue) => {
       const matchesChain = chainFilter === 'all' || venue.chain === chainFilter;
-      const q = searchQuery.toLowerCase().trim();
       if (!q) return matchesChain;
-      const matchesText =
-        venue.name[language]?.toLowerCase().includes(q) ||
+      const matchesQuery =
         venue.name.en.toLowerCase().includes(q) ||
-        venue.chain?.toLowerCase().includes(q) ||
-        venue.city?.toLowerCase().includes(q) ||
-        venue.location?.toLowerCase().includes(q);
-      return matchesChain && matchesText;
+        venue.name.ne.toLowerCase().includes(q) ||
+        (venue.chain?.toLowerCase().includes(q) ?? false) ||
+        (venue.location?.toLowerCase().includes(q) ?? false);
+      return matchesChain && matchesQuery;
     });
-  }, [cinemaVenues, chainFilter, searchQuery, language]);
+  }, [cinemaVenues, chainFilter, searchQuery]);
 
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
 
   return (
-    <div className="bg-[#0a0b10] text-[#f1f5f9] select-none">
-      {/* ────────────────────────────────────────────────────────── */}
-      {/* 1. HERO (Exact Viewport Fit: 100vh - 56px, min 640px) */}
-      {/* ────────────────────────────────────────────────────────── */}
-      <section className="relative w-full h-[calc(100vh-56px)] min-h-[640px] max-h-[1080px] flex flex-col justify-center overflow-hidden">
-        {/* Live auto-orbiting background with brightened, uncropped stadium */}
+    <div className="bg-[#0A0A0B] text-[#EDEDED] select-none">
+      {/* 1. HERO */}
+      <section className="relative w-full h-[calc(100vh-0px)] min-h-[600px] max-h-[920px] flex flex-col justify-center overflow-hidden pt-14">
         <HeroStadiumBackground />
 
-        {/* Content Container (Left-aligned, vertically centered) */}
         <div className="relative z-10 w-full max-w-[1200px] mx-auto px-4 sm:px-6 my-auto">
-          <div className="max-w-[580px]">
-            {/* Headline with loosened letter-spacing */}
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-display font-bold tracking-[-0.01em] text-[#f1f5f9] leading-[1.12] mb-5">
-              {language === 'ne' ? 'बुकिङ गर्नुअघि आफ्नो सिट प्रत्यक्ष हेर्नुहोस्।' : 'See your seat before you book.'}
+          <div className="max-w-[540px]">
+            <h1 className="text-[36px] sm:text-[56px] font-semibold tracking-[-0.02em] text-[#EDEDED] leading-[1.08] mb-5">
+              {language === 'ne'
+                ? 'सिट छान्नुअघि प्रत्यक्ष दृश्य हेर्नुहोस्।'
+                : 'See your seat before you book.'}
             </h1>
 
-            <p className="text-base sm:text-lg text-slate-300 font-normal leading-relaxed mb-8 max-w-[500px]">
+            <p className="text-base sm:text-[18px] text-[#8A8A90] font-normal leading-relaxed mb-8 max-w-[440px]">
               {language === 'ne'
-                ? 'टिकट काट्नुअघि नै रंगशालाको मैदान वा सिनेमाको पर्दा आफ्नै आँखाको कोणबाट ३D मा हेर्नुहोस्।'
+                ? 'रंगशालाको मैदान वा सिनेमाको पर्दा आफ्नै सिटको आँखाबाट ३D मा हेर्नुहोस्।'
                 : 'Preview the pitch or cinema screen from your exact seat in 3D before paying.'}
             </p>
 
-            {/* Buttons: stacked on mobile (390px), row on desktop */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
-              <button
+            <div className="flex flex-wrap items-center gap-5">
+              <Button
+                variant="accent"
+                size="lg"
                 onClick={() => scrollToSection('stadium-section')}
-                className="w-full sm:w-auto text-center px-6 py-3 rounded-lg bg-[#dc143c] hover:bg-[#b01030] text-white text-sm font-semibold transition-colors cursor-pointer"
               >
                 {language === 'ne' ? 'खेल रोज्नुहोस्' : 'Choose a match'}
-              </button>
+              </Button>
 
               <button
-                onClick={() => scrollToSection('cinemas-section')}
-                className="w-full sm:w-auto text-center px-6 py-3 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-[#f1f5f9] text-sm font-semibold transition-colors cursor-pointer"
+                type="button"
+                onClick={() => scrollToSection('cinemas-table')}
+                className="text-sm font-medium text-[#EDEDED] hover:text-[#F5B335] transition-colors duration-150 cursor-pointer"
               >
-                {language === 'ne' ? 'चलचित्र रोज्नुहोस्' : 'Choose a movie'}
+                {language === 'ne' ? 'सिनेमा हल हेर्नुहोस् →' : 'Browse cinemas →'}
               </button>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ────────────────────────────────────────────────────────── */}
-      {/* 2. HOW IT WORKS (Aligned Baselines & Equal Image Heights) */}
-      {/* ────────────────────────────────────────────────────────── */}
-      <section id="how-it-works" className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 py-20 sm:py-24">
-        <div className="mb-10">
-          <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-[-0.01em] text-[#f1f5f9] mb-2">
+      {/* 2. PRODUCT SHOT: 3D CINEMA VIEW */}
+      <section className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 py-16 sm:py-24">
+        <div
+          onClick={() => selectVenue('qfx_civil_audi1', 'event_qfx_movie_1')}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              selectVenue('qfx_civil_audi1', 'event_qfx_movie_1');
+            }
+          }}
+          className="group relative w-full aspect-[16/9] sm:aspect-[21/9] rounded-[14px] border border-white/[0.08] overflow-hidden bg-[#111113] cursor-pointer"
+        >
+          <img
+            src="/landing/cinema-card-bg.jpg"
+            alt={language === 'ne' ? '३D सिनेमा सिट दृश्य' : '3D Cinema auditorium seat preview'}
+            className="w-full h-full object-cover transition-transform duration-300 ease-studio group-hover:scale-[1.015]"
+            loading="lazy"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0B]/90 via-transparent to-transparent" />
+          <div className="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 flex items-end justify-between gap-4">
+            <div>
+              <p className="text-xs text-[#8A8A90] mb-1">
+                {language === 'ne' ? 'अहिले प्रदर्शनमा · QFX सिभिल मल' : 'Now Showing · QFX Civil Mall, Audi 1'}
+              </p>
+              <p className="text-base sm:text-xl font-medium text-[#EDEDED]">
+                {language === 'ne' ? 'ललित माया — ३D हल दृश्य खोल्नुहोस्' : 'Lalit Maya — Enter 3D Auditorium'}
+              </p>
+            </div>
+            <span className="text-xs sm:text-sm text-[#F5B335] font-medium shrink-0">
+              {language === 'ne' ? 'हेर्नुहोस् →' : 'Preview →'}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. HOW IT WORKS (3 numbered steps, no icons) */}
+      <section id="how-it-works" className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 py-20 sm:py-28 border-t border-white/[0.08]">
+        <div className="mb-12">
+          <h2 className="text-2xl sm:text-[32px] font-semibold tracking-[-0.02em] text-[#EDEDED]">
             {language === 'ne' ? 'कसरी काम गर्छ' : 'How it works'}
           </h2>
-          <p className="text-sm text-slate-400">
-            {language === 'ne' ? 'तीन चरणमा आफ्नो दृश्य रोज्नुहोस्।' : 'Select your exact view in three clear steps.'}
-          </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Step 1 */}
-          <div className="rounded-xl border border-white/10 bg-[#12141c]/50 p-4 flex flex-col h-full">
-            <div className="h-44 sm:h-48 w-full rounded-lg overflow-hidden bg-black/40 mb-4 border border-white/5 shrink-0">
-              <picture>
-                <source srcSet="/landing/step-1-stand.avif" type="image/avif" />
-                <source srcSet="/landing/step-1-stand.webp" type="image/webp" />
-                <img
-                  src="/landing/step-1-stand.jpg"
-                  alt="Step 1: Pick a stand"
-                  width="480"
-                  height="270"
-                  className="w-full h-full object-cover"
-                  loading="lazy"
-                  decoding="async"
-                />
-              </picture>
-            </div>
-            <div className="flex items-center gap-2 mb-1.5 shrink-0">
-              <span className="text-xs font-mono font-bold text-[#dc143c]">01</span>
-              <h3 className="text-base font-semibold text-[#f1f5f9]">
-                {language === 'ne' ? 'स्ट्यान्ड रोज्नुहोस्' : 'Pick a stand'}
-              </h3>
-            </div>
-            <p className="text-xs text-slate-400 leading-relaxed flex-grow">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-10 sm:gap-12">
+          <div>
+            <p className="text-xs font-mono text-[#8A8A90] tabular-nums mb-3">01</p>
+            <h3 className="text-base font-medium text-[#EDEDED] mb-2">
+              {language === 'ne' ? 'खेल वा हल रोज्नुहोस्' : 'Pick a venue'}
+            </h3>
+            <p className="text-sm text-[#8A8A90] leading-relaxed">
               {language === 'ne'
-                ? 'मैदानको चारैतिर रहेका स्ट्यान्ड, उचाइ र मूल्यको तुलना गर्नुहोस्।'
-                : 'North Canopy, East, or Pavilion Stand with elevation and tier details.'}
+                ? 'टि.यु. क्रिकेट मैदानका स्ट्यान्ड वा काठमाडौं उपत्यकाका सिनेमा हलहरू छान्नुहोस्।'
+                : 'Choose an upcoming match at TU Cricket Ground or a screening across Kathmandu Valley.'}
             </p>
           </div>
 
-          {/* Step 2 */}
-          <div className="rounded-xl border border-white/10 bg-[#12141c]/50 p-4 flex flex-col h-full">
-            <div className="h-44 sm:h-48 w-full rounded-lg overflow-hidden bg-black/40 mb-4 border border-white/5 shrink-0">
-              <picture>
-                <source srcSet="/landing/step-2-block.avif" type="image/avif" />
-                <source srcSet="/landing/step-2-block.webp" type="image/webp" />
-                <img
-                  src="/landing/step-2-block.jpg"
-                  alt="Step 2: Choose your block"
-                  width="480"
-                  height="270"
-                  className="w-full h-full object-cover"
-                  loading="lazy"
-                  decoding="async"
-                />
-              </picture>
-            </div>
-            <div className="flex items-center gap-2 mb-1.5 shrink-0">
-              <span className="text-xs font-mono font-bold text-[#dc143c]">02</span>
-              <h3 className="text-base font-semibold text-[#f1f5f9]">
-                {language === 'ne' ? 'ब्लक छान्नुहोस्' : 'Choose your block'}
-              </h3>
-            </div>
-            <p className="text-xs text-slate-400 leading-relaxed flex-grow">
+          <div>
+            <p className="text-xs font-mono text-[#8A8A90] tabular-nums mb-3">02</p>
+            <h3 className="text-base font-medium text-[#EDEDED] mb-2">
+              {language === 'ne' ? 'सिटको दृश्य जाँच्नुहोस्' : 'Sit in the seat'}
+            </h3>
+            <p className="text-sm text-[#8A8A90] leading-relaxed">
               {language === 'ne'
-                ? 'कुन ब्लकबाट पिच कस्तो देखिन्छ र कति सिट उपलब्ध छन् हेर्नुहोस्।'
-                : 'Drill down into individual blocks (P1, E1–E4) to inspect row availability.'}
+                ? 'कुनै पनि सिटमा क्लिक गरी त्यहाँबाट देखिने मैदान वा पर्दाको कोण ३D मा हेर्नुहोस्।'
+                : 'Click any seat to fly to eye level and inspect the exact sightline before committing.'}
             </p>
           </div>
 
-          {/* Step 3 */}
-          <div className="rounded-xl border border-white/10 bg-[#12141c]/50 p-4 flex flex-col h-full">
-            <div className="h-44 sm:h-48 w-full rounded-lg overflow-hidden bg-black/40 mb-4 border border-white/5 shrink-0">
-              <picture>
-                <source srcSet="/landing/step-3-seat.avif" type="image/avif" />
-                <source srcSet="/landing/step-3-seat.webp" type="image/webp" />
-                <img
-                  src="/landing/step-3-seat.jpg"
-                  alt="Step 3: Sit in your seat"
-                  width="480"
-                  height="270"
-                  className="w-full h-full object-cover"
-                  loading="lazy"
-                  decoding="async"
-                />
-              </picture>
-            </div>
-            <div className="flex items-center gap-2 mb-1.5 shrink-0">
-              <span className="text-xs font-mono font-bold text-[#dc143c]">03</span>
-              <h3 className="text-base font-semibold text-[#f1f5f9]">
-                {language === 'ne' ? 'सिटमा बस्नुहोस्' : 'Sit in your seat'}
-              </h3>
-            </div>
-            <p className="text-xs text-slate-400 leading-relaxed flex-grow">
+          <div>
+            <p className="text-xs font-mono text-[#8A8A90] tabular-nums mb-3">03</p>
+            <h3 className="text-base font-medium text-[#EDEDED] mb-2">
+              {language === 'ne' ? 'तुरुन्त पास प्राप्त गर्नुहोस्' : 'Get your pass'}
+            </h3>
+            <p className="text-sm text-[#8A8A90] leading-relaxed">
               {language === 'ne'
-                ? 'मुख्य प्याभिलियन — तल्लो · ब्लक P1 · पङ्क्ति A · सिट १ · रु १,२०० (भीआईपी)'
-                : 'Grand Pavilion — Lower · Block P1 · Row A · Seat 1 · NPR 1,200 (VIP)'}
+                ? 'eSewa, Khalti, Fonepay वा IME Pay मार्फत डेमो भुक्तानी पूरा गरी QR टिकट डाउनलोड गर्नुहोस्।'
+                : 'Complete the mock wallet flow and download your QR pass as PDF or image.'}
             </p>
           </div>
         </div>
       </section>
 
-      {/* ────────────────────────────────────────────────────────── */}
-      {/* 3. TWO VENUE ENTRIES (Stadium & Cinemas: Tightened Layout) */}
-      {/* ────────────────────────────────────────────────────────── */}
-      <section className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 py-10">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Entry 1: Stadium */}
-          <div
-            id="stadium-section"
-            className="relative rounded-xl border border-white/10 overflow-hidden bg-[#12141c] p-4 sm:p-8 flex flex-col gap-6"
-          >
-            {/* Background 3D screenshot evenly darkened, with no UI chrome */}
-            <div className="absolute inset-0 pointer-events-none">
-              <picture>
-                <source srcSet="/landing/stadium-card-bg.avif" type="image/avif" />
-                <source srcSet="/landing/stadium-card-bg.webp" type="image/webp" />
-                <img
-                  src="/landing/stadium-card-bg.jpg"
-                  alt="TU Cricket Ground 3D Canvas"
-                  width="600"
-                  height="450"
-                  className="w-full h-full object-cover"
-                  loading="lazy"
-                  decoding="async"
-                />
-              </picture>
-              <div className="absolute inset-0 bg-[#0a0b10]/85" />
-            </div>
-
-            {/* Header info */}
-            <div className="relative z-10">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#dc143c]">
-                  {language === 'ne' ? 'क्रिकेट मैदान' : 'Cricket Stadium'}
-                </span>
-                <span className="text-white/20">•</span>
-                <span className="text-xs text-slate-400">Kirtipur, Kathmandu</span>
-              </div>
-
-              <h3 className="text-2xl sm:text-3xl font-display font-bold text-[#f1f5f9] mb-4">
-                {stadiumVenue.name[language]}
-              </h3>
-
-              {/* Upcoming events rows */}
-              <div className="space-y-2.5">
-                {stadiumEvents.map((evt) => (
-                  <div
-                    key={evt.id}
-                    onClick={() => selectVenue(stadiumVenue.id, evt.id)}
-                    className="p-3.5 rounded-lg border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] transition-colors cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                  >
-                    <div>
-                      <p className="text-sm font-semibold text-[#f1f5f9]">
-                        {evt.title[language]}
-                      </p>
-                      <div className="flex items-center gap-2 text-xs text-slate-400 mt-0.5">
-                        <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                        <span>{evt.dateISO} • {evt.time}</span>
-                      </div>
-                    </div>
-                    <div className="text-left sm:text-right shrink-0">
-                      <span className="text-xs text-slate-400">from </span>
-                      <span className="text-xs font-semibold text-amber-400">NPR 450</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* CTA Button directly below event rows without empty gap */}
-            <div className="relative z-10 pt-2 border-t border-white/10">
-              <button
-                onClick={() => selectVenue(stadiumVenue.id, stadiumEvents[0]?.id)}
-                className="w-full sm:w-auto px-6 py-3 rounded-lg bg-[#dc143c] hover:bg-[#b01030] text-white text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>{language === 'ne' ? 'रंगशाला सिट हेर्नुहोस्' : 'Explore TU Stadium'}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
+      {/* 4. UPCOMING MATCHES (TU Cricket Ground) */}
+      <section id="stadium-section" className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 py-20 sm:py-24 border-t border-white/[0.08]">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+          <div>
+            <h2 className="text-2xl sm:text-[32px] font-semibold tracking-[-0.02em] text-[#EDEDED] mb-1">
+              {stadiumVenue.name[language]}
+            </h2>
+            <p className="text-sm text-[#8A8A90]">
+              Kirtipur, Kathmandu · {language === 'ne' ? 'आगामी खेलहरू' : 'Upcoming matches'}
+            </p>
           </div>
-
-          {/* Entry 2: Cinemas */}
-          <div
-            id="cinemas-section"
-            className="relative rounded-xl border border-white/10 overflow-hidden bg-[#12141c] p-4 sm:p-8 flex flex-col gap-6"
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => selectVenue(stadiumVenue.id, stadiumEvents[0]?.id)}
           >
-            {/* Background 3D screenshot evenly darkened, with no UI chrome */}
-            <div className="absolute inset-0 pointer-events-none">
-              <picture>
-                <source srcSet="/landing/cinema-card-bg.avif" type="image/avif" />
-                <source srcSet="/landing/cinema-card-bg.webp" type="image/webp" />
-                <img
-                  src="/landing/cinema-card-bg.jpg"
-                  alt="Cinema 3D Auditorium Canvas"
-                  width="600"
-                  height="450"
-                  className="w-full h-full object-cover"
-                  loading="lazy"
-                  decoding="async"
-                />
-              </picture>
-              <div className="absolute inset-0 bg-[#0a0b10]/85" />
-            </div>
-
-            {/* Header info */}
-            <div className="relative z-10">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#dc143c]">
-                  {language === 'ne' ? 'अहिले प्रदर्शनमा' : 'Now Showing'}
-                </span>
-                <span className="text-white/20">•</span>
-                <span className="text-xs text-slate-400">Kathmandu, Lalitpur & Banepa</span>
-              </div>
-
-              <h3 className="text-2xl sm:text-3xl font-display font-bold text-[#f1f5f9] mb-4">
-                {language === 'ne' ? 'सिनेमा हलहरू' : 'Premier Cinema Chains'}
-              </h3>
-
-              {/* Now showing card with abstract geometric poster tile (NO real posters/stock photos) */}
-              <div className="p-4 rounded-lg border border-white/10 bg-white/[0.04] flex items-center gap-4">
-                {/* Abstract geometric poster tile */}
-                <div className="w-20 h-28 rounded-lg bg-gradient-to-b from-[#181a24] to-[#0a0b10] border border-white/15 p-2 flex flex-col justify-between shrink-0 select-none">
-                  <div className="w-full h-1 bg-[#dc143c] rounded" />
-                  <div className="text-center">
-                    <div className="w-6 h-6 mx-auto rounded-full border border-white/20 flex items-center justify-center text-[10px] text-slate-300 mb-1">
-                      4K
-                    </div>
-                    <span className="text-[9px] font-bold text-slate-300 tracking-tighter block uppercase">
-                      LALIT
-                    </span>
-                    <span className="text-[8px] text-[#dc143c] font-medium block">
-                      MAYA
-                    </span>
-                  </div>
-                  <div className="text-[7px] text-slate-500 text-center tracking-widest uppercase">
-                    ATMOS
-                  </div>
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <h4 className="text-base font-bold text-[#f1f5f9] leading-snug break-words">
-                    Lalit Maya (ललित माया)
-                  </h4>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Romantic Drama • 2h 24m • 4K Dolby Atmos
-                  </p>
-                  <p className="text-xs text-slate-400 mt-1">
-                    QFX Civil Mall (Audi 1) • Today 06:30 PM
-                  </p>
-                  <div className="mt-2 flex items-center gap-1.5 text-xs">
-                    <span className="text-slate-400">from</span>
-                    <span className="font-semibold text-amber-400">NPR 360</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* CTA Button directly below event rows without empty gap */}
-            <div className="relative z-10 pt-2 border-t border-white/10">
-              <button
-                onClick={() => scrollToSection('cinemas-table')}
-                className="w-full sm:w-auto px-6 py-3 rounded-lg bg-[#dc143c] hover:bg-[#b01030] text-white text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>{language === 'ne' ? 'सिनेमा हलहरू हेर्नुहोस्' : 'Browse cinemas'}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ────────────────────────────────────────────────────────── */}
-      {/* 4. CINEMAS COMPACT LIST / TABLE */}
-      {/* ────────────────────────────────────────────────────────── */}
-      <section id="cinemas-table" className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 py-20 sm:py-24">
-        <div className="mb-8">
-          <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-[-0.01em] text-[#f1f5f9] mb-2">
-            {language === 'ne' ? 'सिनेमा हल तालिका' : 'Cinemas & Screens'}
-          </h2>
-          <p className="text-sm text-slate-400">
-            {language === 'ne'
-              ? 'आफ्नो नजिकको हल र पर्दा छानेर ३D सिट पूर्वावलोकन गर्नुहोस्।'
-              : 'Compare screens, halls, and pricing across Kathmandu Valley.'}
-          </p>
+            {language === 'ne' ? '३D मैदान खोल्नुहोस्' : 'Open 3D stadium'}
+          </Button>
         </div>
 
-        {/* Filter & Search Bar */}
-        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 mb-6">
-          {/* Chain filter pills */}
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 md:pb-0">
-            <button
-              onClick={() => setChainFilter('all')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                chainFilter === 'all'
-                  ? 'bg-white text-black font-semibold'
-                  : 'bg-white/5 hover:bg-white/10 text-slate-300'
-              }`}
+        <div className="border-t border-white/[0.08]">
+          {stadiumEvents.map((evt) => (
+            <Row
+              key={evt.id}
+              interactive
+              role="button"
+              tabIndex={0}
+              onClick={() => selectVenue(stadiumVenue.id, evt.id)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  selectVenue(stadiumVenue.id, evt.id);
+                }
+              }}
+              className="py-4 px-2 sm:px-3"
             >
-              {language === 'ne' ? 'सबै चेनहरू' : 'All Chains'}
-            </button>
-            {chains.map((chain) => (
-              <button
-                key={chain}
-                onClick={() => setChainFilter(chain)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                  chainFilter === chain
-                    ? 'bg-white text-black font-semibold'
-                    : 'bg-white/5 hover:bg-white/10 text-slate-300'
-                }`}
-              >
-                {chain}
-              </button>
-            ))}
-          </div>
+              <div className="min-w-0">
+                <p className="text-sm sm:text-[15px] font-medium text-[#EDEDED] truncate">
+                  {evt.title[language]}
+                </p>
+                <p className="text-xs text-[#8A8A90] mt-0.5 tabular-nums">
+                  {evt.dateISO} · {evt.time}
+                </p>
+              </div>
+              <div className="flex items-center gap-6 shrink-0">
+                <span className="text-sm text-[#EDEDED] tabular-nums">
+                  {language === 'ne' ? 'रू ४५० बाट' : 'from NPR 450'}
+                </span>
+                <span className="hidden sm:inline text-xs text-[#8A8A90]">
+                  {language === 'ne' ? 'उपलब्ध' : 'Available'}
+                </span>
+              </div>
+            </Row>
+          ))}
+        </div>
+      </section>
 
-          {/* Search Field */}
-          <div className="relative min-w-[240px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <input
+      {/* 5. CINEMAS TABLE */}
+      <section id="cinemas-table" className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 py-20 sm:py-28 border-t border-white/[0.08]">
+        <div className="mb-8">
+          <h2 className="text-2xl sm:text-[32px] font-semibold tracking-[-0.02em] text-[#EDEDED] mb-1">
+            {language === 'ne' ? 'सिनेमा हलहरू' : 'Cinemas & Screens'}
+          </h2>
+          <p className="text-sm text-[#8A8A90]">
+            {language === 'ne'
+              ? 'पङ्क्तिमा क्लिक गरी ३D हल दृश्य हेर्नुहोस्।'
+              : 'Select any hall to inspect seat sightlines in 3D.'}
+          </p>
+        </div>
+
+        {/* Quiet segmented control + larger search input */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+          <Tabs options={chainOptions} value={chainFilter} onChange={setChainFilter} />
+
+          <div className="w-full md:w-72">
+            <Input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={language === 'ne' ? 'हल वा स्थान खोज्नुहोस्...' : 'Search hall or area...'}
-              className="w-full pl-9 pr-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-white/30"
+              placeholder={
+                language === 'ne' ? 'हल वा स्थान खोज्नुहोस्...' : 'Search cinema, hall, or city...'
+              }
+              aria-label={language === 'ne' ? 'सिनेमा खोज्नुहोस्' : 'Search cinemas'}
             />
           </div>
         </div>
 
-        {/* Mobile Cards Layout (< sm) */}
-        <div className="sm:hidden space-y-3">
-          {filteredCinemas.length === 0 ? (
-            <div className="py-8 text-center text-slate-500 text-xs bg-[#12141c]/40 rounded-xl border border-white/10">
-              {language === 'ne' ? 'कुनै हल भेटिएन।' : 'No cinemas match your search.'}
-            </div>
-          ) : (
-            filteredCinemas.map((cinema) => {
-              const minPrice = Math.min(...cinema.sections.map((s) => s.priceNPR));
-              const matchedEvent = eventsData.find((e) => e.venueId === cinema.id) || eventsData[0];
+        {/* Minimal table (Desktop) & Clean rows (Mobile) */}
+        <div className="border-t border-white/[0.08]">
+          {/* Desktop Table */}
+          <table className="hidden sm:table w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-white/[0.08] text-xs text-[#8A8A90] font-normal">
+                <th className="py-3 px-3 font-normal">{language === 'ne' ? 'हल / चेन' : 'Hall'}</th>
+                <th className="py-3 px-3 font-normal">{language === 'ne' ? 'स्थान' : 'City'}</th>
+                <th className="py-3 px-3 font-normal">{language === 'ne' ? 'स्थिति' : 'Availability'}</th>
+                <th className="py-3 px-3 font-normal text-right">
+                  {language === 'ne' ? 'न्यूनतम मूल्य' : 'From'}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/[0.08]">
+              {filteredCinemas.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="py-10 text-center text-sm text-[#8A8A90]">
+                    {language === 'ne' ? 'कुनै हल भेटिएन।' : 'No cinemas match your search.'}
+                  </td>
+                </tr>
+              ) : (
+                filteredCinemas.map((cinema) => {
+                  const minPrice = Math.min(...cinema.sections.map((s) => s.priceNPR));
+                  const matchedEvent =
+                    eventsData.find((e) => e.venueId === cinema.id) || eventsData[0];
 
-              return (
-                <div
-                  key={cinema.id}
-                  className="p-4 rounded-xl border border-white/10 bg-[#12141c]/60 backdrop-blur-sm flex flex-col gap-3"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex-1 min-w-0">
-                      <span className="inline-block px-2 py-0.5 rounded text-[10px] font-semibold bg-white/10 text-slate-300 uppercase tracking-wider mb-1">
-                        {cinema.chain || 'Independent'}
-                      </span>
-                      <h3 className="text-sm font-semibold text-[#f1f5f9] leading-snug">
+                  return (
+                    <tr
+                      key={cinema.id}
+                      onClick={() => selectVenue(cinema.id, matchedEvent.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          selectVenue(cinema.id, matchedEvent.id);
+                        }
+                      }}
+                      tabIndex={0}
+                      role="button"
+                      className="h-14 text-sm text-[#EDEDED] hover:bg-[#17171A] transition-colors duration-150 ease-studio cursor-pointer"
+                    >
+                      <td className="px-3 font-medium">
                         {cinema.name[language]}
-                      </h3>
-                      <p className="text-xs text-slate-400 mt-1 flex items-center gap-1.5">
-                        <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                        <span className="truncate">{cinema.location}</span>
+                      </td>
+                      <td className="px-3 text-[#8A8A90]">
+                        {cinema.location}
+                      </td>
+                      <td className="px-3 text-[#8A8A90] text-xs">
+                        {language === 'ne' ? 'उपलब्ध' : 'Available'}
+                      </td>
+                      <td className="px-3 text-right text-[#EDEDED] tabular-nums">
+                        NPR {minPrice}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+
+          {/* Mobile Clean Rows (< sm) */}
+          <div className="sm:hidden divide-y divide-white/[0.08]">
+            {filteredCinemas.length === 0 ? (
+              <div className="py-10 text-center text-sm text-[#8A8A90]">
+                {language === 'ne' ? 'कुनै हल भेटिएन।' : 'No cinemas match your search.'}
+              </div>
+            ) : (
+              filteredCinemas.map((cinema) => {
+                const minPrice = Math.min(...cinema.sections.map((s) => s.priceNPR));
+                const matchedEvent =
+                  eventsData.find((e) => e.venueId === cinema.id) || eventsData[0];
+
+                return (
+                  <div
+                    key={cinema.id}
+                    onClick={() => selectVenue(cinema.id, matchedEvent.id)}
+                    role="button"
+                    tabIndex={0}
+                    className="py-3.5 px-1 flex items-center justify-between gap-3 active:bg-[#17171A] cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-[#EDEDED] truncate">
+                        {cinema.name[language]}
+                      </p>
+                      <p className="text-xs text-[#8A8A90] truncate mt-0.5">
+                        {cinema.location}
                       </p>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="text-[10px] uppercase tracking-wider text-slate-500">from</div>
-                      <div className="text-sm font-bold text-amber-400 font-mono">
-                        NPR {minPrice}
-                      </div>
+                      <p className="text-sm text-[#EDEDED] tabular-nums">NPR {minPrice}</p>
+                      <p className="text-[11px] text-[#8A8A90]">
+                        {language === 'ne' ? 'उपलब्ध' : 'Available'}
+                      </p>
                     </div>
                   </div>
-
-                  <button
-                    onClick={() => selectVenue(cinema.id, matchedEvent.id)}
-                    className="w-full py-2.5 px-4 rounded-lg bg-[#dc143c] hover:bg-[#b01030] text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <span>{language === 'ne' ? 'सिट हेर्नुहोस्' : 'View seats'}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              );
-            })
-          )}
-        </div>
-
-        {/* Desktop Table (>= sm) */}
-        <div className="hidden sm:block rounded-xl border border-white/10 overflow-hidden bg-[#12141c]/40">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs min-w-[560px] sm:min-w-full">
-              <thead>
-                <tr className="border-b border-white/10 bg-white/[0.02] text-slate-400 uppercase tracking-wider text-[11px]">
-                  <th className="py-3 px-4 font-semibold">Chain</th>
-                  <th className="py-3 px-4 font-semibold">Hall / Screen</th>
-                  <th className="py-3 px-4 font-semibold">Area / City</th>
-                  <th className="py-3 px-4 font-semibold text-right">from NPR</th>
-                  <th className="py-3 px-4 font-semibold text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {filteredCinemas.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="py-8 text-center text-slate-500 text-xs">
-                      {language === 'ne' ? 'कुनै हल भेटिएन।' : 'No cinemas match your search.'}
-                    </td>
-                  </tr>
-                ) : (
-                  filteredCinemas.map((cinema) => {
-                    const minPrice = Math.min(...cinema.sections.map((s) => s.priceNPR));
-                    const matchedEvent = eventsData.find((e) => e.venueId === cinema.id) || eventsData[0];
-
-                    return (
-                      <tr
-                        key={cinema.id}
-                        className="hover:bg-white/[0.03] transition-colors"
-                      >
-                        <td className="py-3.5 px-4 font-medium text-[#f1f5f9] whitespace-nowrap">
-                          {cinema.chain || 'Independent'}
-                        </td>
-                        <td className="py-3.5 px-4 text-slate-300">
-                          {cinema.name[language]}
-                        </td>
-                        <td className="py-3.5 px-4 text-slate-400 whitespace-nowrap">
-                          {cinema.location}
-                        </td>
-                        <td className="py-3.5 px-4 text-right font-semibold text-amber-400 whitespace-nowrap">
-                          NPR {minPrice}
-                        </td>
-                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                          <button
-                            onClick={() => selectVenue(cinema.id, matchedEvent.id)}
-                            className="text-xs text-[#dc143c] hover:text-[#ff4d6d] font-semibold transition-colors cursor-pointer"
-                          >
-                            {language === 'ne' ? 'सिट हेर्नुहोस् →' : 'View seats →'}
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      {/* ────────────────────────────────────────────────────────── */}
-      {/* 5. CLOSING CTA SECTION (Before Footer) */}
-      {/* ────────────────────────────────────────────────────────── */}
-      <section className="w-full border-t border-white/10 bg-[#0d0f17]">
-        <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 py-16 sm:py-20 flex flex-col items-center text-center">
-          <p className="text-xl sm:text-2xl font-display font-semibold text-[#f1f5f9] mb-6 tracking-[-0.01em]">
-            {language === 'ne' ? 'भुक्तानी गर्नुअघि आफ्नो सिट छान्नुहोस्।' : 'Pick your seat before you pay.'}
-          </p>
-
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
-            <button
-              onClick={() => scrollToSection('stadium-section')}
-              className="w-full sm:w-auto text-center px-6 py-3 rounded-lg bg-[#dc143c] hover:bg-[#b01030] text-white text-sm font-semibold transition-colors cursor-pointer"
-            >
-              {language === 'ne' ? 'खेल रोज्नुहोस्' : 'Choose a match'}
-            </button>
-
-            <button
-              onClick={() => scrollToSection('cinemas-section')}
-              className="w-full sm:w-auto text-center px-6 py-3 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-[#f1f5f9] text-sm font-semibold transition-colors cursor-pointer"
-            >
-              {language === 'ne' ? 'चलचित्र रोज्नुहोस्' : 'Choose a movie'}
-            </button>
+                );
+              })
+            )}
           </div>
         </div>
       </section>

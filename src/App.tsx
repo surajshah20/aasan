@@ -23,14 +23,14 @@ export const App: React.FC = () => {
     <div className={`${currentView === 'venue' ? 'h-screen overflow-hidden' : 'min-h-screen'} flex flex-col bg-bg text-text font-sans selection:bg-crimson selection:text-white`}>
       <Header />
 
-      {/* Toast Notification Banner (Used for unavailable/sold seat fallback and URL alerts) */}
+      {/* Toast Notification Banner */}
       {toastMessage && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-[#12141c]/95 border border-amber-500/40 text-amber-200 text-xs font-semibold shadow-2xl backdrop-blur-xl animate-fadeIn">
-          <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-4 py-2 rounded-full bg-[#17171A]/95 border border-white/[0.1] text-[#EDEDED] text-xs backdrop-blur-md animate-fadeIn">
+          <AlertCircle className="w-3.5 h-3.5 text-[#F5B335] shrink-0" />
           <span>{toastMessage}</span>
           <button
             onClick={() => setToastMessage(null)}
-            className="text-amber-400/70 hover:text-amber-200 p-0.5 rounded-full hover:bg-white/10 ml-1 transition-colors"
+            className="text-[#8A8A90] hover:text-[#EDEDED] p-0.5 rounded transition-colors cursor-pointer"
             aria-label="Dismiss message"
           >
             <X className="w-3.5 h-3.5" />

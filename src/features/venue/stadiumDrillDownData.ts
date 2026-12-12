@@ -24,14 +24,14 @@ export const STADIUM_AISLE_ANGLES = [0, 1, 2, 3, 4, 5, 6, 7].map(
 );
 
 export const BAYS_CONFIG = [
-  { prefix: 'E', nameEn: 'East Stand', nameNe: 'पूर्व प्यारापेट', baseColor: '#facc15', sectionId: 'tu_north_east', hasOrangeCenter: true },
-  { prefix: 'SE', nameEn: 'South-East Stand', nameNe: 'दक्षिण-पूर्व स्ट्यान्ड', baseColor: '#dc2626', sectionId: 'tu_pavilion_end', hasOrangeCenter: false },
-  { prefix: 'P', nameEn: 'Grand Pavilion', nameNe: 'मुख्य प्याभिलियन', baseColor: '#dc143c', sectionId: 'tu_pavilion_end', hasOrangeCenter: false },
-  { prefix: 'SW', nameEn: 'South-West Hill', nameNe: 'दक्षिण-पश्चिम चउर', baseColor: '#dc2626', sectionId: 'tu_south_west', hasOrangeCenter: false },
-  { prefix: 'W', nameEn: 'West Stand', nameNe: 'पश्चिम प्यारापेट', baseColor: '#facc15', sectionId: 'tu_west_stand', hasOrangeCenter: false },
-  { prefix: 'NW', nameEn: 'North-West Stand', nameNe: 'उत्तर-पश्चिम प्यारापेट', baseColor: '#ea580c', sectionId: 'tu_north_west', hasOrangeCenter: false },
-  { prefix: 'V', nameEn: 'North VIP Canopy', nameNe: 'उत्तर भीआईपी क्यानोपी', baseColor: '#facc15', sectionId: 'tu_north_canopy', hasOrangeCenter: false },
-  { prefix: 'NE', nameEn: 'North-East Stand', nameNe: 'उत्तर-पूर्व प्यारापेट', baseColor: '#dc2626', sectionId: 'tu_north_east', hasOrangeCenter: false },
+  { prefix: 'E', nameEn: 'East Stand', nameNe: 'पूर्व प्यारापेट', baseColor: '#3f3f46', sectionId: 'tu_north_east', hasOrangeCenter: true },
+  { prefix: 'SE', nameEn: 'South-East Stand', nameNe: 'दक्षिण-पूर्व स्ट्यान्ड', baseColor: '#45454d', sectionId: 'tu_pavilion_end', hasOrangeCenter: false },
+  { prefix: 'P', nameEn: 'Grand Pavilion', nameNe: 'मुख्य प्याभिलियन', baseColor: '#524e46', sectionId: 'tu_pavilion_end', hasOrangeCenter: false },
+  { prefix: 'SW', nameEn: 'South-West Hill', nameNe: 'दक्षिण-पश्चिम चउर', baseColor: '#3a3a40', sectionId: 'tu_south_west', hasOrangeCenter: false },
+  { prefix: 'W', nameEn: 'West Stand', nameNe: 'पश्चिम प्यारापेट', baseColor: '#3f3f46', sectionId: 'tu_west_stand', hasOrangeCenter: false },
+  { prefix: 'NW', nameEn: 'North-West Stand', nameNe: 'उत्तर-पश्चिम प्यारापेट', baseColor: '#3a3a40', sectionId: 'tu_north_west', hasOrangeCenter: false },
+  { prefix: 'V', nameEn: 'North VIP Canopy', nameNe: 'उत्तर भीआईपी क्यानोपी', baseColor: '#4e4b44', sectionId: 'tu_north_canopy', hasOrangeCenter: false },
+  { prefix: 'NE', nameEn: 'North-East Stand', nameNe: 'उत्तर-पूर्व प्यारापेट', baseColor: '#45454d', sectionId: 'tu_north_east', hasOrangeCenter: false },
 ];
 
 export function getStadiumStandTier(prefix: string, tierType: 'lower' | 'upper'): string {
@@ -53,8 +53,8 @@ export function buildStadiumDrillDownData(sections: Section[], soldKeys: string[
   let currentLowerId = 0;
   let currentUpperId = 0;
 
-  const colorOrange = new THREE.Color('#ea580c');
-  const colorWhite = new THREE.Color('#f8fafc');
+  const colorOrange = new THREE.Color('#524e46');
+  const colorWhite = new THREE.Color('#6b6b73');
 
   // Initialize the 16 stands (8 bays x 2 tiers)
   BAYS_CONFIG.forEach((bay, bayIdx) => {

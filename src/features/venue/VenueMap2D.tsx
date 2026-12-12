@@ -2,8 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { Section, VenueType } from '../../types';
 import { useBookingStore, getSeatId } from '../../store/useBookingStore';
 import { useT } from '../../i18n/useT';
-import { Tv, ChevronRight, ArrowLeft, Check, X, Sparkles } from 'lucide-react';
+import { ChevronRight, ArrowLeft, Check, X } from 'lucide-react';
 import { buildStadiumDrillDownData } from './stadiumDrillDownData';
+import { Button, Panel, Row } from '../../ui';
 
 interface VenueMap2DProps {
   type: VenueType;
@@ -34,7 +35,6 @@ export const VenueMap2D: React.FC<VenueMap2DProps> = ({
   } = useBookingStore();
 
   const [announcement, setAnnouncement] = useState<string>('');
-
   const soldKeys = useMemo(() => getSoldSeatKeys(), [getSoldSeatKeys]);
 
   const { stands, standsMap, blocksMap, lowerSeatsData, upperSeatsData } = useMemo(() => {
@@ -48,61 +48,51 @@ export const VenueMap2D: React.FC<VenueMap2DProps> = ({
   if (type === 'cinema') {
     return (
       <div className="w-full h-full flex flex-col items-center justify-center p-4 select-none">
-        {/* Curved Screen Indicator */}
+        {/* Minimal Screen Indicator */}
         <div className="w-full max-w-md mb-8 flex flex-col items-center">
-          <div className="relative w-4/5 h-6 mb-2">
-            <svg viewBox="0 0 400 40" className="w-full h-full overflow-visible">
-              <path
-                d="M 20 30 Q 200 5 380 30"
-                fill="none"
-                stroke="#38bdf8"
-                strokeWidth="6"
-                strokeLinecap="round"
-                className="filter drop-shadow-[0_0_12px_rgba(56,189,248,0.8)]"
-              />
-            </svg>
-          </div>
-          <div className="flex items-center gap-1.5 text-xs text-sky-400 font-bold tracking-widest uppercase">
-            <Tv className="w-3.5 h-3.5" />
-            <span>{t('screen_this_way')}</span>
-          </div>
+          <div className="w-4/5 h-[2px] bg-white/25 rounded-full mb-2" />
+          <span className="text-[11px] text-[#8A8A90] tracking-wider uppercase">
+            {t('screen_this_way')}
+          </span>
         </div>
 
         {/* 2D Cinema Tiers */}
-        <div className="w-full max-w-lg space-y-4">
+        <div className="w-full max-w-lg space-y-3">
           {sections.map((section) => {
             const isSelected = activeSectionId === section.id;
             const isHovered = hoveredSectionId === section.id;
 
             return (
-              <div
+              <Panel
                 key={section.id}
+                role="button"
+                tabIndex={0}
                 onClick={() => onSelectSection(section.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectSection(section.id);
+                  }
+                }}
                 onMouseEnter={() => setHoveredSection(section.id)}
                 onMouseLeave={() => setHoveredSection(null)}
-                className={`relative p-5 rounded-2xl cursor-pointer border transition-all duration-300 ${
+                className={`p-4 cursor-pointer transition-colors duration-150 ${
                   isSelected
-                    ? 'bg-crimson/20 border-crimson shadow-glow-crimson'
+                    ? 'bg-[#17171A] border-[#F5B335]/60'
                     : isHovered
-                    ? 'bg-white/10 border-sky-400 shadow-[0_0_20px_rgba(56,189,248,0.25)]'
-                    : 'bg-surface-elevated/80 border-white/10 hover:border-white/30'
+                    ? 'bg-[#17171A] border-white/20'
+                    : 'hover:bg-[#17171A]'
                 }`}
               >
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
-                    <span
-                      className="w-3 h-3 rounded-full"
-                      style={{ backgroundColor: section.color || '#3b82f6' }}
-                    />
-                    <span className="font-bold text-sm sm:text-base text-white">
+                    <span className="font-medium text-sm text-[#EDEDED]">
                       {section.name[language]}
                     </span>
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-muted">
-                      {section.tier}
-                    </span>
+                    <span className="text-xs text-[#8A8A90]">{section.tier}</span>
                   </div>
-                  <span className="text-sm font-semibold text-emerald-400">
-                    रू {section.priceNPR}
+                  <span className="text-sm font-medium text-[#EDEDED] tabular-nums">
+                    NPR {section.priceNPR}
                   </span>
                 </div>
 
@@ -112,14 +102,12 @@ export const VenueMap2D: React.FC<VenueMap2DProps> = ({
                       {Array.from({ length: 14 }).map((_, sIdx) => (
                         <div
                           key={sIdx}
-                          className={`w-3 h-2 rounded-t-sm ${
-                            sIdx === 7 ? 'mr-3' : ''
-                          } ${
+                          className={`w-3 h-2 rounded-t-[2px] ${sIdx === 7 ? 'mr-3' : ''} ${
                             isSelected
-                              ? 'bg-crimson'
+                              ? 'bg-[#F5B335]'
                               : isHovered
-                              ? 'bg-sky-400'
-                              : 'bg-white/20'
+                              ? 'bg-[#EDEDED]/50'
+                              : 'bg-[#3A3A40]'
                           }`}
                         />
                       ))}
@@ -127,11 +115,13 @@ export const VenueMap2D: React.FC<VenueMap2DProps> = ({
                   ))}
                 </div>
 
-                <div className="mt-3 flex items-center justify-between text-[11px] text-muted">
-                  <span>{section.rows} rows • {section.seatsPerRow} seats/row</span>
-                  <span className="text-sky-400 font-medium">Click to pick seats &rarr;</span>
+                <div className="mt-3 flex items-center justify-between text-[11px] text-[#8A8A90]">
+                  <span>
+                    {section.rows} rows · {section.seatsPerRow} seats/row
+                  </span>
+                  <span>Select seats →</span>
                 </div>
-              </div>
+              </Panel>
             );
           })}
         </div>
@@ -139,18 +129,19 @@ export const VenueMap2D: React.FC<VenueMap2DProps> = ({
     );
   }
 
-  // ─── STADIUM 2D / LITE MODE WITH DRILL-DOWN HIERARCHY ───
+  // ─── STADIUM 2D / ACCESSIBLE MODE ───
   const currentStand = selectedStandId ? standsMap.get(selectedStandId) : null;
   const currentBlock = selectedBlockId ? blocksMap.get(selectedBlockId) : null;
 
   return (
-    <div className="w-full max-w-4xl mx-auto p-4 select-none">
-      {/* 2D Breadcrumb Bar */}
-      <nav aria-label="Stadium Breadcrumb" className="mb-4 flex items-center gap-1.5 text-xs text-white/90">
+    <div className="w-full max-w-[1200px] mx-auto p-4 select-none">
+      {/* Breadcrumb */}
+      <nav aria-label="Stadium Breadcrumb" className="mb-5 flex items-center gap-1.5 text-xs">
         {stadiumLevel !== 'overview' && (
           <button
+            type="button"
             onClick={drillBack}
-            className="p-1 rounded-full bg-white/10 hover:bg-white/20 text-white transition-all mr-1"
+            className="p-1 rounded-[8px] text-[#8A8A90] hover:text-[#EDEDED] hover:bg-[#17171A] transition-colors mr-1 cursor-pointer"
             title="Go back"
             aria-label="Go back"
           >
@@ -158,20 +149,22 @@ export const VenueMap2D: React.FC<VenueMap2DProps> = ({
           </button>
         )}
         <button
+          type="button"
           onClick={() => selectStand(null)}
-          className={`font-semibold hover:text-white ${
-            stadiumLevel === 'overview' ? 'text-primary font-bold' : 'text-white/60'
+          className={`transition-colors cursor-pointer ${
+            stadiumLevel === 'overview' ? 'text-[#EDEDED] font-medium' : 'text-[#8A8A90] hover:text-[#EDEDED]'
           }`}
         >
           Stadium
         </button>
         {currentStand && (
           <>
-            <ChevronRight className="w-3.5 h-3.5 text-white/30" />
+            <ChevronRight className="w-3.5 h-3.5 text-white/20" />
             <button
+              type="button"
               onClick={() => selectBlock(null)}
-              className={`font-semibold hover:text-white ${
-                stadiumLevel === 'stand' ? 'text-primary font-bold' : 'text-white/60'
+              className={`transition-colors cursor-pointer ${
+                stadiumLevel === 'stand' ? 'text-[#EDEDED] font-medium' : 'text-[#8A8A90] hover:text-[#EDEDED]'
               }`}
             >
               {currentStand.nameEn}
@@ -180,42 +173,39 @@ export const VenueMap2D: React.FC<VenueMap2DProps> = ({
         )}
         {currentBlock && (
           <>
-            <ChevronRight className="w-3.5 h-3.5 text-white/30" />
-            <span className="text-amber-400 font-bold">
-              Block {currentBlock.label}
-            </span>
+            <ChevronRight className="w-3.5 h-3.5 text-white/20" />
+            <span className="text-[#EDEDED] font-medium">Block {currentBlock.label}</span>
           </>
         )}
       </nav>
 
-      {/* LEVEL 1 (Overview): 16 Clickable Stands */}
+      {/* LEVEL 1 (Overview): Clean Stand Rows */}
       {stadiumLevel === 'overview' && (
         <div>
-          <h2 className="text-base font-bold text-white mb-2">Select a Stand / Tier</h2>
-          <p className="text-xs text-muted mb-4">Choose from the 16 stadium sections around the pitch.</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <h2 className="text-base font-medium text-[#EDEDED] mb-1">Select a stand</h2>
+          <p className="text-xs text-[#8A8A90] mb-4">
+            16 stadium sections around TU Cricket Ground.
+          </p>
+          <div className="border-t border-white/[0.08]">
             {stands.map((st) => (
-              <div
+              <button
                 key={st.id}
-                role="button"
-                tabIndex={0}
+                type="button"
                 onClick={() => selectStand(st.id)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') selectStand(st.id);
-                }}
-                className="p-3.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 hover:border-primary/50 transition-all cursor-pointer group"
+                className="w-full text-left"
               >
-                <div className="flex items-center gap-2 mb-1.5">
-                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: st.color }} />
-                  <span className="font-bold text-xs sm:text-sm text-white group-hover:text-primary transition-colors">
-                    {st.nameEn}
+                <Row interactive className="py-3.5 px-2">
+                  <div>
+                    <p className="text-sm font-medium text-[#EDEDED]">{st.nameEn}</p>
+                    <p className="text-xs text-[#8A8A90] mt-0.5">
+                      {st.blocks.length} blocks · {st.tierType}
+                    </p>
+                  </div>
+                  <span className="text-sm text-[#EDEDED] tabular-nums shrink-0">
+                    NPR {st.priceNPR}
                   </span>
-                </div>
-                <div className="flex items-center justify-between text-[11px] text-muted">
-                  <span>{st.blocks.length} Blocks • {st.tierType.toUpperCase()}</span>
-                  <span className="font-bold text-emerald-400">NPR {st.priceNPR}</span>
-                </div>
-              </div>
+                </Row>
+              </button>
             ))}
           </div>
         </div>
@@ -226,40 +216,36 @@ export const VenueMap2D: React.FC<VenueMap2DProps> = ({
         <div>
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="text-base font-bold text-white">{currentStand.nameEn}</h2>
-              <p className="text-xs text-muted">Select a block to pick your seats (NPR {currentStand.priceNPR})</p>
+              <h2 className="text-base font-medium text-[#EDEDED]">{currentStand.nameEn}</h2>
+              <p className="text-xs text-[#8A8A90]">
+                Select a block · NPR {currentStand.priceNPR} · {currentStand.tierType}
+              </p>
             </div>
-            <span className="text-xs px-2.5 py-1 rounded-full bg-primary/20 border border-primary/40 text-primary font-semibold">
-              {currentStand.tierType.toUpperCase()} TIER
-            </span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {currentStand.blocks.map((blk) => {
               const ratio = blk.availableSeats / (blk.totalSeats || 1);
-              const statusText = ratio <= 0.1 ? 'Sold out' : ratio <= 0.4 ? 'Few left' : 'Plenty';
-              const statusColor = ratio <= 0.1 ? 'bg-slate-700 text-slate-400' : ratio <= 0.4 ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500/20 text-emerald-400';
+              const statusText = ratio <= 0.1 ? 'Sold out' : ratio <= 0.4 ? 'Few left' : 'Available';
 
               return (
-                <div
+                <button
                   key={blk.id}
-                  role="button"
-                  tabIndex={0}
+                  type="button"
                   onClick={() => selectBlock(blk.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') selectBlock(blk.id);
-                  }}
-                  className="p-3.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 hover:border-amber-400/50 transition-all cursor-pointer"
+                  className="text-left p-3.5 rounded-[14px] border border-white/[0.08] bg-[#111113] hover:bg-[#17171A] transition-colors cursor-pointer"
                 >
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-bold text-white">Block {blk.label}</span>
-                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${statusColor}`}>
-                      {statusText}
-                    </span>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="text-sm font-medium text-[#EDEDED]">Block {blk.label}</span>
+                    <span className="text-[11px] text-[#8A8A90]">{statusText}</span>
                   </div>
-                  <p className="text-[11px] text-muted">Rows {blk.rowStart}–{blk.rowEnd}</p>
-                  <p className="text-[11px] text-white/80 mt-1">{blk.availableSeats} / {blk.totalSeats} seats</p>
-                </div>
+                  <p className="text-xs text-[#8A8A90] tabular-nums">
+                    Rows {blk.rowStart}–{blk.rowEnd}
+                  </p>
+                  <p className="text-xs text-[#EDEDED] tabular-nums mt-1">
+                    {blk.availableSeats} / {blk.totalSeats} seats
+                  </p>
+                </button>
               );
             })}
           </div>
@@ -269,26 +255,23 @@ export const VenueMap2D: React.FC<VenueMap2DProps> = ({
       {/* LEVEL 3 (Block View): Tappable Accessible Seats Grid */}
       {stadiumLevel === 'block' && currentBlock && (
         <div role="region" aria-label={`Block ${currentBlock.label} Seats`}>
-          {/* Live announcement region for Screen Readers */}
           <div className="sr-only" aria-live="polite" aria-atomic="true">
             {announcement}
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
             <div>
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <span>Block {currentBlock.label} — {currentBlock.standName}</span>
-                <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30">
-                  NPR {currentBlock.priceNPR}
-                </span>
+              <h2 className="text-base font-medium text-[#EDEDED]">
+                Block {currentBlock.label} · {currentBlock.standName}
               </h2>
-              <p className="text-xs text-muted">
-                Rows {currentBlock.rowStart} to {currentBlock.rowEnd} • Max {maxSeats} seats
+              <p className="text-xs text-[#8A8A90] tabular-nums mt-0.5">
+                NPR {currentBlock.priceNPR} · Rows {currentBlock.rowStart}–{currentBlock.rowEnd} · Up to {maxSeats} seats
               </p>
             </div>
 
-            {/* "Best Available (2 seats)" quick picker */}
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => {
                 const availableInBlock = allSeats.filter(
                   (s) => s.blockId === currentBlock.id && !soldKeys.includes(`${s.row}-${s.number}`)
@@ -314,36 +297,33 @@ export const VenueMap2D: React.FC<VenueMap2DProps> = ({
                   setAnnouncement(`Selected ${toPick.length} best available seats in Block ${currentBlock.label}.`);
                 }
               }}
-              className="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold text-white flex items-center gap-1.5 transition-all self-start sm:self-auto cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              <span>{language === 'ne' ? 'उत्कृष्ट २ सिट छान्नुहोस्' : 'Best Available (2 Seats)'}</span>
-            </button>
+              {language === 'ne' ? 'उत्कृष्ट २ सिट' : 'Best available (2)'}
+            </Button>
           </div>
 
-          {/* Accessible Legend without color alone */}
-          <div className="flex flex-wrap items-center gap-4 text-xs text-slate-300 mb-3 p-2.5 rounded-xl bg-white/[0.03] border border-white/10">
-            <span className="text-muted font-bold text-[11px]">LEGEND:</span>
+          {/* Legend */}
+          <div className="flex flex-wrap items-center gap-4 text-xs text-[#8A8A90] mb-4">
             <div className="flex items-center gap-1.5">
-              <div className="w-5 h-5 rounded bg-white/10 border border-white/30 flex items-center justify-center text-[10px] font-bold text-white">1</div>
+              <div className="w-4 h-4 rounded-[4px] bg-[#3A3A40] border border-white/[0.08]" />
               <span>Available</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <div className="w-5 h-5 rounded bg-[#dc143c] border-2 border-white flex items-center justify-center text-white"><Check className="w-3 h-3" /></div>
-              <span>Selected</span>
+              <div className="w-4 h-4 rounded-[4px] bg-[#F5B335] text-[#0A0A0B] flex items-center justify-center">
+                <Check className="w-3 h-3" />
+              </div>
+              <span className="text-[#EDEDED]">Selected</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <div className="w-5 h-5 rounded bg-slate-900 border border-slate-700 flex items-center justify-center text-slate-500"><X className="w-2.5 h-2.5" /></div>
-              <span>Sold out</span>
+              <div className="w-4 h-4 rounded-[4px] bg-[#1A1A1E] border border-white/[0.06] flex items-center justify-center">
+                <X className="w-2.5 h-2.5 text-[#8A8A90]/40" />
+              </div>
+              <span>Sold</span>
             </div>
           </div>
 
-          {/* Seat Grid with full ARIA & keyboard focus */}
-          <div 
-            role="grid" 
-            aria-label={`Block ${currentBlock.label} Seats Grid`} 
-            className="p-4 rounded-2xl bg-[#080c16] border border-white/10 space-y-3"
-          >
+          {/* Seat Grid */}
+          <Panel role="grid" aria-label={`Block ${currentBlock.label} Seats Grid`} className="p-4 space-y-2.5">
             {['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'P']
               .filter((r) => r >= currentBlock.rowStart && r <= currentBlock.rowEnd)
               .map((rowLetter) => {
@@ -354,10 +334,7 @@ export const VenueMap2D: React.FC<VenueMap2DProps> = ({
 
                 return (
                   <div key={rowLetter} role="row" className="flex items-center gap-2">
-                    <span 
-                      className="w-8 text-xs font-bold text-muted text-right select-none"
-                      aria-label={`Row ${rowLetter}`}
-                    >
+                    <span className="w-6 text-xs text-[#8A8A90] text-right tabular-nums select-none">
                       {rowLetter}
                     </span>
                     <div className="flex flex-wrap items-center gap-1.5 flex-1">
@@ -367,12 +344,14 @@ export const VenueMap2D: React.FC<VenueMap2DProps> = ({
                         const isSelected = selectedSeats.some(
                           (sel) => getSeatId(sel) === getSeatId(seat)
                         );
-
-                        const ariaLabel = `Row ${seat.row}, seat ${seat.number}, ${isSold ? 'sold' : isSelected ? 'selected' : 'available'}, NPR ${seat.priceNPR}`;
+                        const ariaLabel = `Row ${seat.row}, seat ${seat.number}, ${
+                          isSold ? 'sold' : isSelected ? 'selected' : 'available'
+                        }, NPR ${seat.priceNPR}`;
 
                         return (
                           <button
                             key={seat.instanceId}
+                            type="button"
                             role="gridcell"
                             tabIndex={isSold ? -1 : 0}
                             disabled={isSold}
@@ -398,19 +377,19 @@ export const VenueMap2D: React.FC<VenueMap2DProps> = ({
                                   : `Seat limit of ${maxSeats} reached.`
                               );
                             }}
-                            className={`w-7 h-7 rounded-lg text-[10px] font-bold transition-all flex items-center justify-center cursor-pointer focus:ring-2 focus:ring-amber-400 focus:outline-none ${
+                            className={`w-7 h-7 rounded-[6px] text-[10px] tabular-nums transition-colors flex items-center justify-center cursor-pointer focus:ring-1 focus:ring-[#F5B335] focus:outline-none ${
                               isSelected
-                                ? 'bg-[#dc143c] text-white border-2 border-white font-black shadow-glow-crimson scale-105'
+                                ? 'bg-[#F5B335] text-[#0A0A0B] font-medium'
                                 : isSold
-                                ? 'bg-slate-900 border border-slate-700/60 text-slate-500 cursor-not-allowed line-through'
-                                : 'bg-white/10 hover:bg-white/20 text-white/90 border border-white/25 active:scale-95'
+                                ? 'bg-[#1A1A1E] border border-white/[0.04] text-[#8A8A90]/30 cursor-not-allowed'
+                                : 'bg-[#3A3A40] hover:bg-[#52525B] text-[#EDEDED] border border-white/[0.08]'
                             }`}
                             title={ariaLabel}
                           >
                             {isSelected ? (
-                              <Check className="w-3.5 h-3.5 stroke-[3]" />
+                              <Check className="w-3.5 h-3.5 stroke-[2.5]" />
                             ) : isSold ? (
-                              <X className="w-2.5 h-2.5 text-slate-500" />
+                              <X className="w-2.5 h-2.5" />
                             ) : (
                               seat.number
                             )}
@@ -421,7 +400,7 @@ export const VenueMap2D: React.FC<VenueMap2DProps> = ({
                   </div>
                 );
               })}
-          </div>
+          </Panel>
         </div>
       )}
     </div>

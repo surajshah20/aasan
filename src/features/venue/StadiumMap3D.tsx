@@ -4,10 +4,6 @@ import { useDemandRenderManager } from '../../lib/performanceManager';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { Section, StadiumDrillLevel } from '../../types';
 import { useBookingStore } from '../../store/useBookingStore';
 import { SeatViewHeadControls } from './SeatViewHeadControls';
@@ -23,11 +19,10 @@ import {
   Moon,
   ChevronRight,
   ArrowLeft,
-  Zap,
   Filter,
   Check,
-  Sparkles,
 } from 'lucide-react';
+import { Pill, Panel, Tooltip } from '../../ui';
 
 interface StadiumMap3DProps {
   sections: Section[];
@@ -631,10 +626,11 @@ const ProceduralCricketField: React.FC<{ isEvening: boolean }> = ({ isEvening })
     //    anisotropy & mipmaps to prevent stretching or smearing near screen edges.
     const size = 2048;
     const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
+    canvas.width = 1024;
+    canvas.height = 1024;
     const ctx = canvas.getContext('2d');
     if (ctx) {
+      ctx.scale(0.5, 0.5);
       const cx = size / 2;
       const cy = size / 2;
       // 1 meter in 3D scene = 1024px / 340m = 3.0117px
@@ -930,13 +926,13 @@ const ProceduralCricketField: React.FC<{ isEvening: boolean }> = ({ isEvening })
     canvas.height = 1024;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      // Saturated warm night grass base under floodlights (matching real TU ground photo)
-      ctx.fillStyle = isEvening ? '#246e34' : '#22783c';
+      // Desaturated natural grass turf (studio-graded, never neon)
+      ctx.fillStyle = isEvening ? '#1f3624' : '#26442c';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       const stripeH = 32;
       for (let y = 0; y < canvas.height; y += stripeH * 2) {
-        ctx.fillStyle = isEvening ? '#2c7f3e' : '#2aa04e';
+        ctx.fillStyle = isEvening ? '#253f2a' : '#2d4f34';
         ctx.fillRect(0, y, canvas.width, stripeH);
       }
 
@@ -1055,10 +1051,11 @@ const ProceduralSponsorBoards: React.FC<{ isLiteMode: boolean; isEvening: boolea
 }) => {
   const atlasTexture = useMemo(() => {
     const canvas = document.createElement('canvas');
-    canvas.width = 2048;
-    canvas.height = 1536;
+    canvas.width = 1024;
+    canvas.height = 768;
     const ctx = canvas.getContext('2d');
     if (!ctx) return new THREE.CanvasTexture(canvas);
+    ctx.scale(0.5, 0.5);
 
     const slotH = 256;
     const w = 2048;
@@ -1585,10 +1582,11 @@ const ProceduralStadiumDetails: React.FC<{
 }> = ({ isEvening, stadiumLevel, showBeamAxes, isLiteMode }) => {
   const scoreboardTex = useMemo(() => {
     const canvas = document.createElement('canvas');
-    canvas.width = 2048;
-    canvas.height = 1024;
+    canvas.width = 1024;
+    canvas.height = 512;
     const ctx = canvas.getContext('2d');
     if (ctx) {
+      ctx.scale(0.5, 0.5);
       // High contrast deep stadium black display background
       ctx.fillStyle = '#05070d';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -2113,7 +2111,7 @@ const SingleFloodlightTower: React.FC<{
 }> = ({
   tower,
   isEvening,
-  isLiteMode,
+  isLiteMode: _isLiteMode,
   stadiumLevel: _stadiumLevel,
   showBeamAxes,
   starFlareTexture,
@@ -2358,9 +2356,7 @@ const SingleFloodlightTower: React.FC<{
             penumbra={0.92}
             distance={180}
             decay={1.0}
-            castShadow={!isLiteMode && isEvening && (tower.id.includes('nw') || tower.id.includes('se') || tower.id.includes('west'))}
-            shadow-mapSize={[1024, 1024]}
-            shadow-bias={-0.0003}
+            castShadow={false}
           />
 
           {/* Debug Axis Line and Target Disc on Pitch (enabled via ?debug=1 or toggle button) */}
@@ -2706,10 +2702,10 @@ const StadiumSeatsMesh: React.FC<{
       );
     }
 
-    const colSelected = new THREE.Color('#f59e0b');
-    const colActive = new THREE.Color('#fbbf24');
-    const colHover = new THREE.Color('#38bdf8');
-    const colSold = new THREE.Color('#334155');
+    const colSelected = new THREE.Color('#F5B335');
+    const colActive = new THREE.Color('#F5B335');
+    const colHover = new THREE.Color('#d99f2c');
+    const colSold = new THREE.Color('#18181b');
 
     const selectedKeys = new Set(
       selectedSeats.map((s) => `${s.row}-${s.number}`)
@@ -2770,7 +2766,7 @@ const _cBgDay = new THREE.Color('#8fc0e8');
 const _cFogNight = new THREE.Color('#010206');
 const _cFogDay = new THREE.Color('#a8cde8');
 
-const StadiumLighting: React.FC<{ isEvening: boolean; isLiteMode: boolean }> = ({ isEvening, isLiteMode }) => {
+const StadiumLighting: React.FC<{ isEvening: boolean; isLiteMode: boolean }> = ({ isEvening, isLiteMode: _isLiteMode }) => {
   const pitchTarget = useMemo(() => {
     const obj = new THREE.Object3D();
     obj.position.set(0, 0, 0);
@@ -2835,16 +2831,16 @@ const StadiumLighting: React.FC<{ isEvening: boolean; isLiteMode: boolean }> = (
         args={[isEvening ? '#243248' : '#b8daf5', isEvening ? '#080a10' : '#888072', isEvening ? 0.45 : 1.42]}
       />
 
-      {/* Sun Directional Light: soft shadow edges (radius 14.0), 28-32% shadow opacity, single direction (no black pool) */}
+      {/* Sun Directional Light: shadow map 1024px in seat view only */}
       <directionalLight
         ref={sunRef}
         position={[85, 125, 60]}
         intensity={isEvening ? 0 : 0.72}
         color="#fffbf0"
-        castShadow={!isLiteMode}
-        shadow-mapSize={[2048, 2048]}
+        castShadow={false}
+        shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0003}
-        shadow-radius={14.0}
+        shadow-radius={10.0}
         shadow-camera-left={-130}
         shadow-camera-right={130}
         shadow-camera-top={130}
@@ -2881,71 +2877,29 @@ const StadiumLighting: React.FC<{ isEvening: boolean; isLiteMode: boolean }> = (
   );
 };
 
-// ─── 6c. Photorealistic Night Stadium Bloom & Tone Mapping ───
-const StadiumPostProcessing: React.FC<{ isEvening: boolean; isLiteMode: boolean }> = ({ isEvening, isLiteMode }) => {
-  const { gl, scene, camera, size } = useThree();
-
-  const [composer, setComposer] = useState<EffectComposer | null>(null);
+// ─── 6c. Tone Mapping & WebGL Context Loss Handler (Zero real-time post-processing FBOs) ───
+const StadiumPostProcessing: React.FC<{ isEvening: boolean; isLiteMode: boolean }> = ({ isEvening }) => {
+  const { gl } = useThree();
 
   useEffect(() => {
-    if (isLiteMode || !isEvening) {
-      setComposer(null);
-      return;
-    }
+    gl.toneMapping = THREE.ACESFilmicToneMapping;
+    gl.toneMappingExposure = isEvening ? 1.05 : 1.05;
 
-    const renderTarget = new THREE.WebGLRenderTarget(size.width, size.height, {
-      type: THREE.HalfFloatType,
-      samples: 4,
-    });
-
-    const comp = new EffectComposer(gl, renderTarget);
-    const renderPass = new RenderPass(scene, camera);
-    comp.addPass(renderPass);
-
-    const bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(size.width, size.height),
-      0.28,
-      0.10,
-      0.98
-    );
-    comp.addPass(bloomPass);
-
-    const outputPass = new OutputPass();
-    comp.addPass(outputPass);
-
-    setComposer(comp);
-
-    return () => {
-      comp.passes.forEach((pass: any) => {
-        if (pass.dispose) pass.dispose();
-      });
-      comp.renderTarget1?.dispose();
-      comp.renderTarget2?.dispose();
-      renderTarget.dispose();
-      comp.dispose();
+    const canvas = gl.domElement;
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      window.dispatchEvent(new Event('webglcontextlost'));
     };
-  }, [gl, scene, camera, size.width, size.height, isEvening, isLiteMode]);
-
-  useEffect(() => {
-    if (composer) {
-      composer.setSize(size.width, size.height);
-    }
-  }, [composer, size.width, size.height]);
-
-  useFrame((state) => {
-    if (composer && isEvening && !isLiteMode) {
-      // Capture pre-composer draw calls and triangles for ?perf=1 overlay
-      if (typeof window !== 'undefined' && gl.info) {
-        (window as any).__PRE_COMPOSER_SNAPSHOT__ = {
-          calls: gl.info.render.calls,
-          tris: gl.info.render.triangles,
-        };
-      }
-      composer.render();
-    } else {
-      state.gl.render(state.scene, state.camera);
-    }
-  }, 1);
+    const onRestored = () => {
+      window.dispatchEvent(new Event('webglcontextrestored'));
+    };
+    canvas.addEventListener('webglcontextlost', onLost);
+    canvas.addEventListener('webglcontextrestored', onRestored);
+    return () => {
+      canvas.removeEventListener('webglcontextlost', onLost);
+      canvas.removeEventListener('webglcontextrestored', onRestored);
+    };
+  }, [gl, isEvening]);
 
   return null;
 };
@@ -3326,15 +3280,16 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
       )}
       <Canvas
         frameloop="demand"
+        dpr={[1, 1.5]}
         camera={{ position: [70, 56, 96], fov: 46, near: 0.5, far: 2000 }}
         className={`w-full h-full ${stadiumLevel === 'seat' ? 'cursor-grab active:cursor-grabbing' : ''}`}
         gl={{
           antialias: true,
           alpha: false,
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: isEvening ? 1.02 : 1.05,
+          toneMappingExposure: isEvening ? 1.05 : 1.05,
         }}
-        shadows={!isLiteMode}
+        shadows={stadiumLevel === 'seat' && !isLiteMode}
       >
         {/* Demand rendering and tab visibility coordinator */}
         <StadiumDemandLoopCoordinator
@@ -3479,103 +3434,95 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
         </div>
       )}
 
-      {/* ─── BREADCRUMB & TOP CONTROLS ─── */}
-      <div className="absolute top-3 left-[56px] sm:left-[176px] right-2 sm:right-5 z-30 pointer-events-none flex items-center justify-between gap-1.5 sm:gap-2">
-        {/* Breadcrumb Navigation Pill */}
-        <nav
-          aria-label="Breadcrumb"
-          className="pointer-events-auto glass-panel px-2.5 sm:px-3 py-1.5 rounded-full flex items-center gap-1 sm:gap-1.5 text-xs text-white/90 shadow-2xl border border-white/15 backdrop-blur-xl shrink overflow-x-auto no-scrollbar whitespace-nowrap max-w-[60%] sm:max-w-none"
-        >
-          {stadiumLevel !== 'overview' && (
-            <button
-              onClick={drillBack}
-              className="p-1 -ml-0.5 rounded-full hover:bg-white/10 text-white/80 hover:text-white transition-all flex items-center justify-center mr-0.5 sm:mr-1"
-              title="Go back one level"
-              aria-label="Go back one level"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-            </button>
-          )}
-
-          {/* Level 1: Stadium */}
-          <button
-            onClick={() => {
-              selectStand(null);
-              setStadiumLevel('overview');
-            }}
-            className={`font-semibold transition-colors hover:text-white ${stadiumLevel === 'overview' ? 'text-primary font-bold' : 'text-white/60'
-              }`}
+      {/* ─── BREADCRUMB & TOP CONTROLS (Hidden in Seat View) ─── */}
+      {stadiumLevel !== 'seat' && (
+        <div className="absolute top-3.5 left-[54px] sm:left-[156px] right-3 sm:right-4 z-30 pointer-events-none flex items-center justify-between gap-2">
+          {/* Compact Breadcrumb Pill */}
+          <nav
+            aria-label="Breadcrumb"
+            className="pointer-events-auto bg-[#111113]/90 backdrop-blur-md px-3 py-1.5 rounded-full flex items-center gap-1.5 text-xs text-[#EDEDED] border border-white/[0.08] shrink overflow-x-auto no-scrollbar whitespace-nowrap max-w-[56%] sm:max-w-none"
           >
-            Stadium
-          </button>
-
-          {/* Level 2: Stand */}
-          {currentStand && (
-            <>
-              <ChevronRight className="w-3.5 h-3.5 text-white/30 shrink-0" />
+            {stadiumLevel !== 'overview' && (
               <button
-                onClick={() => {
-                  selectBlock(null);
-                  setStadiumLevel('stand');
-                }}
-                title={currentStand.nameEn}
-                className={`font-semibold transition-colors hover:text-white whitespace-nowrap ${stadiumLevel === 'stand' ? 'text-primary font-bold' : 'text-white/60'
-                  }`}
+                type="button"
+                onClick={drillBack}
+                className="p-0.5 -ml-0.5 rounded-full hover:bg-white/[0.08] text-[#8A8A90] hover:text-[#EDEDED] transition-colors flex items-center justify-center cursor-pointer"
+                title="Go back one level"
+                aria-label="Go back one level"
               >
-                {currentStand.nameEn}
+                <ArrowLeft className="w-3.5 h-3.5" />
               </button>
-            </>
-          )}
+            )}
 
-          {/* Level 3: Block */}
-          {currentBlock && (
-            <>
-              <ChevronRight className="w-3.5 h-3.5 text-white/30 shrink-0" />
-              <button
-                onClick={() => {
-                  setStadiumLevel('block');
-                }}
-                className={`font-semibold transition-colors hover:text-white ${stadiumLevel === 'block' ? 'text-primary font-bold' : 'text-white/60'
-                  }`}
-              >
-                Block {currentBlock.label}
-              </button>
-            </>
-          )}
-
-          {/* Level 4: Seat */}
-          {stadiumLevel === 'seat' && activeSeat && (
-            <>
-              <ChevronRight className="w-3.5 h-3.5 text-white/30 shrink-0" />
-              <span className="text-amber-400 font-bold whitespace-nowrap">
-                Row {activeSeat.row} #{activeSeat.number}
-              </span>
-            </>
-          )}
-        </nav>
-
-        {/* Right Toolbar: Hidden in Seat View so top-right seat info pill is completely unobstructed */}
-        {stadiumLevel !== 'seat' && (
-          <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* "Best Available" Quick Pick Button */}
             <button
+              type="button"
+              onClick={() => {
+                selectStand(null);
+                setStadiumLevel('overview');
+              }}
+              className={`transition-colors hover:text-[#EDEDED] cursor-pointer ${
+                stadiumLevel === 'overview' ? 'text-[#EDEDED] font-medium' : 'text-[#8A8A90]'
+              }`}
+            >
+              Stadium
+            </button>
+
+            {currentStand && (
+              <>
+                <ChevronRight className="w-3 h-3 text-white/25 shrink-0" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    selectBlock(null);
+                    setStadiumLevel('stand');
+                  }}
+                  title={currentStand.nameEn}
+                  className={`transition-colors hover:text-[#EDEDED] whitespace-nowrap cursor-pointer ${
+                    stadiumLevel === 'stand' ? 'text-[#EDEDED] font-medium' : 'text-[#8A8A90]'
+                  }`}
+                >
+                  {currentStand.nameEn}
+                </button>
+              </>
+            )}
+
+            {currentBlock && (
+              <>
+                <ChevronRight className="w-3 h-3 text-white/25 shrink-0" />
+                <button
+                  type="button"
+                  onClick={() => setStadiumLevel('block')}
+                  className={`transition-colors hover:text-[#EDEDED] cursor-pointer ${
+                    stadiumLevel === 'block' ? 'text-[#EDEDED] font-medium' : 'text-[#8A8A90]'
+                  }`}
+                >
+                  Block {currentBlock.label}
+                </button>
+              </>
+            )}
+          </nav>
+
+          {/* Right Toolbar */}
+          <div className="pointer-events-auto flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
               onClick={handleBestAvailable}
-              className="px-2.5 sm:px-3.5 py-1.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 text-xs font-bold shadow-lg shadow-amber-500/20 transition-all active:scale-95 flex items-center gap-1 sm:gap-1.5"
+              className="px-3 py-1.5 rounded-full bg-[#F5B335] hover:bg-[#f7be52] text-[#0A0A0B] text-xs font-medium transition-colors duration-150 cursor-pointer"
               title="Automatically pick best available seats"
             >
-              <Zap className="w-3.5 h-3.5 fill-current" />
               <span className="hidden sm:inline">Best available</span>
-              <span className="sm:hidden text-[11px]">Best</span>
+              <span className="sm:hidden">Best</span>
             </button>
 
-            {/* Filter Popover Toggle */}
             <div className="relative">
               <button
+                type="button"
                 onClick={() => setShowFilterPopover(!showFilterPopover)}
-                className={`p-2 rounded-full border backdrop-blur-xl transition-all shadow-lg active:scale-95 flex items-center justify-center ${filterMaxPrice
-                  ? 'bg-primary text-white border-primary shadow-primary/30'
-                  : 'bg-[#060810]/70 hover:bg-[#060810]/95 text-white/70 hover:text-white border-white/15'
-                  }`}
+                className={`p-1.5 rounded-full border backdrop-blur-md transition-colors duration-150 flex items-center justify-center cursor-pointer ${
+                  filterMaxPrice
+                    ? 'bg-[#F5B335] text-[#0A0A0B] border-[#F5B335]'
+                    : 'bg-[#111113]/90 hover:bg-[#17171A] text-[#8A8A90] hover:text-[#EDEDED] border-white/[0.08]'
+                }`}
                 title="Price & Quantity Filter"
                 aria-label="Filter seats"
               >
@@ -3583,193 +3530,137 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
               </button>
 
               {showFilterPopover && (
-                <div
-                  className="absolute right-0 top-10 w-64 p-3.5 rounded-2xl bg-[#060810]/95 backdrop-blur-2xl border border-white/20 shadow-2xl text-xs text-white z-50 animate-fadeIn"
+                <Panel
+                  raised
+                  className="absolute right-0 top-10 w-60 p-3.5 text-xs text-[#EDEDED] z-50 animate-fadeIn"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <p className="font-bold mb-2 flex items-center justify-between text-white/90">
-                    <span>Filter Seats</span>
+                  <div className="font-medium mb-3 flex items-center justify-between">
+                    <span>Filter seats</span>
                     <button
+                      type="button"
                       onClick={() => {
                         setFilterMaxPrice(undefined);
                         setFilterCount(2);
                       }}
-                      className="text-[10px] text-muted hover:text-white"
+                      className="text-[11px] text-[#8A8A90] hover:text-[#EDEDED] cursor-pointer"
                     >
                       Reset
                     </button>
-                  </p>
+                  </div>
 
-                  {/* Seats Count */}
                   <div className="mb-3">
-                    <label className="text-[11px] text-muted block mb-1">Seats Quantity</label>
+                    <label className="text-[11px] text-[#8A8A90] block mb-1.5">Quantity</label>
                     <div className="grid grid-cols-4 gap-1">
                       {[1, 2, 3, 4].map((cnt) => (
                         <button
+                          type="button"
                           key={cnt}
                           onClick={() => setFilterCount(cnt)}
-                          className={`py-1 rounded-lg text-xs font-semibold border transition-all ${filterCount === cnt
-                            ? 'bg-primary border-primary text-white'
-                            : 'bg-white/5 border-white/10 text-white/70 hover:bg-white/10'
-                            }`}
+                          className={`py-1 rounded-[8px] text-xs tabular-nums border transition-colors cursor-pointer ${
+                            filterCount === cnt
+                              ? 'bg-[#F5B335] border-[#F5B335] text-[#0A0A0B] font-medium'
+                              : 'bg-[#111113] border-white/[0.08] text-[#8A8A90] hover:text-[#EDEDED]'
+                          }`}
                         >
-                          {cnt} {cnt === 1 ? 'seat' : 'seats'}
+                          {cnt}
                         </button>
                       ))}
                     </div>
                   </div>
 
-                  {/* Max Price */}
                   <div>
-                    <label className="text-[11px] text-muted block mb-1">Max Price (NPR)</label>
+                    <label className="text-[11px] text-[#8A8A90] block mb-1.5">Max price</label>
                     <div className="space-y-1">
                       {[
-                        { label: 'All Prices', val: undefined },
+                        { label: 'All prices', val: undefined },
                         { label: 'Under NPR 700', val: 700 },
                         { label: 'Under NPR 1,200', val: 1200 },
                         { label: 'Under NPR 1,500', val: 1500 },
                       ].map((opt) => (
                         <button
+                          type="button"
                           key={opt.label}
                           onClick={() => {
                             setFilterMaxPrice(opt.val);
                             setShowFilterPopover(false);
                           }}
-                          className={`w-full py-1.5 px-2.5 rounded-lg text-left text-xs flex items-center justify-between border transition-all ${filterMaxPrice === opt.val
-                            ? 'bg-primary/20 border-primary text-white font-semibold'
-                            : 'bg-white/5 border-white/10 text-white/70 hover:bg-white/10'
-                            }`}
+                          className={`w-full py-1.5 px-2.5 rounded-[8px] text-left text-xs flex items-center justify-between border transition-colors cursor-pointer ${
+                            filterMaxPrice === opt.val
+                              ? 'bg-[#111113] border-[#F5B335]/60 text-[#EDEDED]'
+                              : 'bg-[#111113] border-white/[0.08] text-[#8A8A90] hover:text-[#EDEDED]'
+                          }`}
                         >
                           <span>{opt.label}</span>
-                          {filterMaxPrice === opt.val && <Check className="w-3.5 h-3.5 text-primary" />}
+                          {filterMaxPrice === opt.val && <Check className="w-3.5 h-3.5 text-[#F5B335]" />}
                         </button>
                       ))}
                     </div>
                   </div>
-                </div>
+                </Panel>
               )}
             </div>
 
-            {/* Toggle for Floodlight Beam Axes - only visible when ?debug=1 is in URL */}
             {isDebugUrl && (
               <button
+                type="button"
                 onClick={() => setShowBeamAxes(!showBeamAxes)}
-                className={`p-2 rounded-full border backdrop-blur-xl transition-all shadow-lg active:scale-95 flex items-center justify-center ${showBeamAxes
-                  ? 'bg-sky-500 text-white border-sky-400 shadow-sky-500/30'
-                  : 'bg-[#060810]/70 hover:bg-[#060810]/95 text-white/70 hover:text-white border-white/15'
-                  }`}
-                title="Floodlight beam guide axes (visual alignment)"
-                aria-label="Floodlight beam guide axes"
+                className={`px-2.5 py-1 rounded-full border text-[11px] transition-colors cursor-pointer ${
+                  showBeamAxes
+                    ? 'bg-[#F5B335] text-[#0A0A0B] border-[#F5B335]'
+                    : 'bg-[#111113]/90 text-[#8A8A90] border-white/[0.08]'
+                }`}
               >
-                <Sparkles className="w-3.5 h-3.5" />
+                Beams
               </button>
             )}
 
-            {/* Day / Evening Mode Toggle */}
             <button
+              type="button"
               onClick={() => setLightingMode(isEvening ? 'day' : 'evening')}
-              className="p-2 rounded-full bg-[#060810]/70 hover:bg-[#060810]/95 backdrop-blur-xl border border-white/15 text-white/70 hover:text-white transition-all shadow-lg active:scale-95 flex items-center justify-center"
+              className="p-1.5 rounded-full bg-[#111113]/90 hover:bg-[#17171A] backdrop-blur-md border border-white/[0.08] text-[#8A8A90] hover:text-[#EDEDED] transition-colors duration-150 flex items-center justify-center cursor-pointer"
               title="Toggle Day / Evening Lighting"
               aria-label="Toggle Lighting"
             >
-              {isEvening ? <Moon className="w-3.5 h-3.5 text-amber-300" /> : <Sun className="w-3.5 h-3.5 text-amber-400" />}
+              {isEvening ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
             </button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
-      {/* ─── LEVEL 1 HOVER TOOLTIP (Overview Aerial: Stand info) ─── */}
+      {/* ─── SINGLE-LINE HOVER TOOLTIPS ─── */}
       {stadiumLevel === 'overview' && hoveredStand && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-30 pointer-events-none animate-fadeIn">
-          <div className="glass-panel-glow px-4 py-2.5 rounded-2xl flex items-center gap-3 text-xs shadow-2xl border border-sky-400/30">
-            <div
-              className="w-3.5 h-3.5 rounded-full shrink-0 shadow-md border border-white/20"
-              style={{ backgroundColor: hoveredStand.color }}
-            />
-            <div>
-              <p className="font-bold text-white text-xs sm:text-sm">
-                {hoveredStand.nameEn}
-              </p>
-              <p className="text-[11px] text-muted">
-                {hoveredStand.blocks.length} Blocks • {hoveredStand.tierType.toUpperCase()} TIER
-              </p>
-            </div>
-            <div className="h-6 w-px bg-white/10" />
-            <div className="text-right">
-              <span className="text-emerald-400 font-bold text-xs sm:text-sm">
-                NPR {hoveredStand.priceNPR}
-              </span>
-              <p className="text-[10px] text-sky-400 uppercase tracking-wider font-semibold">
-                Click to explore stand
-              </p>
-            </div>
-          </div>
+        <div className="absolute top-14 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+          <Tooltip
+            label={`${hoveredStand.nameEn} · ${hoveredStand.tierType.toUpperCase()}`}
+            price={`NPR ${hoveredStand.priceNPR}`}
+          />
         </div>
       )}
 
-      {/* ─── LEVEL 2 HOVER TOOLTIP (Stand View: Block info) ─── */}
       {stadiumLevel === 'stand' && hoveredBlock && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-30 pointer-events-none animate-fadeIn">
-          <div className="glass-panel-glow px-4 py-2.5 rounded-2xl flex items-center gap-3 text-xs shadow-2xl border border-amber-400/40">
-            <div className="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-500/50 flex items-center justify-center text-amber-400 font-bold text-xs">
-              {hoveredBlock.label}
-            </div>
-            <div>
-              <p className="font-bold text-white text-xs sm:text-sm">
-                Block {hoveredBlock.label}
-              </p>
-              <p className="text-[11px] text-muted">
-                Rows {hoveredBlock.rowStart}–{hoveredBlock.rowEnd} • {hoveredBlock.availableSeats} / {hoveredBlock.totalSeats} seats left
-              </p>
-            </div>
-            <div className="h-6 w-px bg-white/10" />
-            <div className="text-right">
-              <span className="text-emerald-400 font-bold text-xs sm:text-sm">
-                NPR {hoveredBlock.priceNPR}
-              </span>
-              <p className="text-[10px] text-amber-400 uppercase tracking-wider font-semibold">
-                Click to view seats
-              </p>
-            </div>
-          </div>
+        <div className="absolute top-14 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+          <Tooltip
+            label={`Block ${hoveredBlock.label} · Rows ${hoveredBlock.rowStart}–${hoveredBlock.rowEnd}`}
+            price={`NPR ${hoveredBlock.priceNPR}`}
+          />
         </div>
       )}
 
-      {/* ─── LEVEL 3 HOVER TOOLTIP (Block View: Seat info) ─── */}
       {stadiumLevel === 'block' && hoveredSeat && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-30 pointer-events-none animate-fadeIn">
-          <div className="glass-panel-glow px-4 py-2.5 rounded-2xl flex items-center gap-3 text-xs shadow-2xl border border-primary/40">
-            <div
-              className="w-3.5 h-3.5 rounded-full shrink-0 shadow-md border border-white/20"
-              style={{ backgroundColor: `#${hoveredSeat.baseColor.getHexString()}` }}
-            />
-            <div>
-              <p className="font-bold text-white text-xs sm:text-sm">
-                Row {hoveredSeat.row} · Seat #{hoveredSeat.number}
-              </p>
-              <p className="text-[11px] text-muted">
-                Block {hoveredSeat.blockLabel} • {hoveredSeat.standName}
-              </p>
-            </div>
-            <div className="h-6 w-px bg-white/10" />
-            <div className="text-right">
-              <span className="text-emerald-400 font-bold text-xs sm:text-sm">
-                NPR {hoveredSeat.priceNPR}
-              </span>
-              <p className="text-[9px] text-sky-400 uppercase tracking-wider font-semibold">
-                Click to view pitch perspective
-              </p>
-            </div>
-          </div>
+        <div className="absolute top-14 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+          <Tooltip
+            label={`Block ${hoveredSeat.blockLabel} · Row ${hoveredSeat.row} · Seat ${hoveredSeat.number}`}
+            price={`NPR ${hoveredSeat.priceNPR}`}
+          />
         </div>
       )}
 
-      {/* ─── LEVEL 3 ON-SCREEN GUIDE IN BLOCK VIEW ─── */}
       {stadiumLevel === 'block' && currentBlock && (
-        <div className="absolute bottom-20 left-1/2 -translate-x-1/2 z-20 pointer-events-none text-center">
-          <div className="px-3.5 py-1 rounded-full bg-[#060810]/75 backdrop-blur-md border border-white/15 text-[11px] text-white/80 shadow-md">
-            Facing Block <strong className="text-amber-400">{currentBlock.label}</strong> • Click any seat to see pitch view & book
-          </div>
+        <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 pointer-events-none text-center">
+          <Pill className="text-[11px] text-[#8A8A90]">
+            Block {currentBlock.label} · Click any seat to preview pitch view
+          </Pill>
         </div>
       )}
     </div>

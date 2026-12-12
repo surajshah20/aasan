@@ -7,32 +7,37 @@ export default {
   theme: {
     extend: {
       colors: {
-        bg: '#0a0b10',
-        surface: '#12141c',
-        'surface-elevated': '#181b26',
-        'surface-border': '#252a3b',
+        bg: '#0A0A0B',
+        canvas: '#0A0A0B',
+        surface: '#111113',
+        raised: '#17171A',
+        'surface-elevated': '#17171A',
+        'surface-border': 'rgba(255, 255, 255, 0.08)',
+        hairline: 'rgba(255, 255, 255, 0.08)',
+        text: '#EDEDED',
+        muted: '#8A8A90',
+        accent: '#F5B335',
         crimson: '#dc143c',
-        'crimson-dark': '#9b0b28',
-        'crimson-glow': 'rgba(220, 20, 60, 0.4)',
-        nepalblue: '#003893',
-        'nepalblue-glow': 'rgba(0, 56, 147, 0.4)',
-        text: '#f4f1ea',
-        muted: '#9aa0ad',
       },
       fontFamily: {
-        sans: ['"Noto Sans Devanagari"', 'Inter', 'system-ui', 'sans-serif'],
-        display: ['Outfit', '"Noto Sans Devanagari"', 'system-ui', 'sans-serif'],
-      },
-      boxShadow: {
-        'glow-crimson': '0 0 24px rgba(220, 20, 60, 0.35)',
-        'glow-blue': '0 0 24px rgba(0, 56, 147, 0.35)',
-        'glow-subtle': '0 0 30px rgba(255, 255, 255, 0.05)',
+        sans: ['Inter', '"Noto Sans Devanagari"', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['Inter', '"Noto Sans Devanagari"', 'system-ui', '-apple-system', 'sans-serif'],
+        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
       },
       borderRadius: {
-        'card': '16px',
-        'pill': '9999px',
-      }
+        control: '8px',
+        panel: '14px',
+        card: '14px',
+        pill: '9999px',
+      },
+      transitionTimingFunction: {
+        studio: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+      },
+      transitionDuration: {
+        fast: '150ms',
+        base: '220ms',
+      },
     },
   },
   plugins: [],
-}
+};

@@ -24,14 +24,14 @@ export const STADIUM_AISLE_ANGLES = [0, 1, 2, 3, 4, 5, 6, 7].map(
 );
 
 export const BAYS_CONFIG = [
-  { prefix: 'E', nameEn: 'East Stand', nameNe: 'पूर्व प्यारापेट', baseColor: '#3F5560', sectionId: 'tu_north_east', hasOrangeCenter: false },
-  { prefix: 'SE', nameEn: 'South-East Stand', nameNe: 'दक्षिण-पूर्व स्ट्यान्ड', baseColor: '#3A4A6B', sectionId: 'tu_pavilion_end', hasOrangeCenter: false },
-  { prefix: 'P', nameEn: 'Grand Pavilion', nameNe: 'मुख्य प्याभिलियन', baseColor: '#27324F', sectionId: 'tu_pavilion_end', hasOrangeCenter: false },
-  { prefix: 'SW', nameEn: 'South-West Hill', nameNe: 'दक्षिण-पश्चिम चउर', baseColor: '#5A5F66', sectionId: 'tu_south_west', hasOrangeCenter: false },
-  { prefix: 'W', nameEn: 'West Stand', nameNe: 'पश्चिम प्यारापेट', baseColor: '#3F5560', sectionId: 'tu_west_stand', hasOrangeCenter: false },
-  { prefix: 'NW', nameEn: 'North-West Stand', nameNe: 'उत्तर-पश्चिम प्यारापेट', baseColor: '#5A5F66', sectionId: 'tu_north_west', hasOrangeCenter: false },
-  { prefix: 'V', nameEn: 'North VIP Canopy', nameNe: 'उत्तर भीआईपी क्यानोपी', baseColor: '#27324F', sectionId: 'tu_north_canopy', hasOrangeCenter: false },
-  { prefix: 'NE', nameEn: 'North-East Stand', nameNe: 'उत्तर-पूर्व प्यारापेट', baseColor: '#3A4A6B', sectionId: 'tu_north_east', hasOrangeCenter: false },
+  { prefix: 'E', nameEn: 'East Stand', nameNe: 'पूर्व प्यारापेट', baseColor: '#A3212C', sectionId: 'tu_north_east', hasOrangeCenter: false },
+  { prefix: 'SE', nameEn: 'South-East Stand', nameNe: 'दक्षिण-पूर्व स्ट्यान्ड', baseColor: '#A3212C', sectionId: 'tu_pavilion_end', hasOrangeCenter: false },
+  { prefix: 'P', nameEn: 'Grand Pavilion', nameNe: 'मुख्य प्याभिलियन', baseColor: '#A3212C', sectionId: 'tu_pavilion_end', hasOrangeCenter: false },
+  { prefix: 'SW', nameEn: 'South-West Hill', nameNe: 'दक्षिण-पश्चिम चउर', baseColor: '#A3212C', sectionId: 'tu_south_west', hasOrangeCenter: false },
+  { prefix: 'W', nameEn: 'West Stand', nameNe: 'पश्चिम प्यारापेट', baseColor: '#A3212C', sectionId: 'tu_west_stand', hasOrangeCenter: false },
+  { prefix: 'NW', nameEn: 'North-West Stand', nameNe: 'उत्तर-पश्चिम प्यारापेट', baseColor: '#A3212C', sectionId: 'tu_north_west', hasOrangeCenter: false },
+  { prefix: 'V', nameEn: 'North VIP Canopy', nameNe: 'उत्तर भीआईपी क्यानोपी', baseColor: '#A3212C', sectionId: 'tu_north_canopy', hasOrangeCenter: false },
+  { prefix: 'NE', nameEn: 'North-East Stand', nameNe: 'उत्तर-पूर्व प्यारापेट', baseColor: '#A3212C', sectionId: 'tu_north_east', hasOrangeCenter: false },
 ];
 
 export function getStadiumStandTier(prefix: string, tierType: 'lower' | 'upper'): string {
@@ -53,8 +53,12 @@ export function buildStadiumDrillDownData(sections: Section[], soldKeys: string[
   let currentLowerId = 0;
   let currentUpperId = 0;
 
-  const colorAccentYellow = new THREE.Color('#8c7a48');
-  const colorAisleEdge = new THREE.Color('#666b73');
+  const crimsonBase = new THREE.Color('#A3212C');
+  const mustardBase = new THREE.Color('#D4A62A');
+  const seatHash = (b: number, r: number, s: number) => {
+    const x = Math.sin(b * 127.1 + r * 311.7 + s * 74.7) * 43758.5453;
+    return x - Math.floor(x);
+  };
 
   // Initialize the 16 stands (8 bays x 2 tiers)
   BAYS_CONFIG.forEach((bay, bayIdx) => {
@@ -196,14 +200,12 @@ export function buildStadiumDrillDownData(sections: Section[], soldKeys: string[
               const px = (Rx + rOffset) * Math.cos(theta);
               const pz = (Rz + rOffset) * Math.sin(theta);
 
-              let seatCol = new THREE.Color(bay.baseColor);
-              const rowShade = 0.88 + (r % 2) * 0.08 + r * 0.015;
-              seatCol.multiplyScalar(rowShade);
-              if (s === 0 || s === seatsInRow - 1) {
-                seatCol = colorAisleEdge.clone().multiplyScalar(0.92 + (r % 2) * 0.08);
-              } else if (r === 0 && (bay.prefix === 'E' || bay.prefix === 'W' || bay.prefix === 'SE')) {
-                seatCol = colorAccentYellow.clone();
-              }
+              const h = seatHash(bayIdx, r, s);
+              const jitter = 0.93 + h * 0.14; // +/-7% per-seat brightness jitter
+              const emptyDip = h > 0.965 ? 0.82 : 1.0; // occasional darker seat
+              const rowFalloff = 1.05 - r * 0.032; // brighter near pitch, darker at back
+              const sunBias = 0.94 + 0.07 * (px / 75);
+              const seatCol = crimsonBase.clone().multiplyScalar(jitter * emptyDip * rowFalloff * sunBias);
 
               const seat: StadiumSeatInstance = {
                 instanceId: currentLowerId++,
@@ -311,14 +313,12 @@ export function buildStadiumDrillDownData(sections: Section[], soldKeys: string[
               const px = (Rx + rOffset) * Math.cos(theta);
               const pz = (Rz + rOffset) * Math.sin(theta);
 
-              let seatCol = new THREE.Color(bay.baseColor);
-              const rowShade = 0.90 + (j % 2) * 0.08 + j * 0.015;
-              seatCol.multiplyScalar(rowShade);
-              if (s === 0 || s === seatsInRow - 1) {
-                seatCol = colorAisleEdge.clone().multiplyScalar(0.92 + (j % 2) * 0.08);
-              } else if (j === 0 && (bay.prefix === 'SW' || bay.prefix === 'NE')) {
-                seatCol = colorAccentYellow.clone().multiplyScalar(0.92);
-              }
+              const h = seatHash(bayIdx + 10, j, s);
+              const jitter = 0.93 + h * 0.14; // +/-7% per-seat brightness jitter
+              const emptyDip = h > 0.965 ? 0.82 : 1.0;
+              const rowFalloff = 1.02 - j * 0.032; // brighter front rows, darker back rows
+              const sunBias = 0.94 + 0.07 * (px / 85);
+              const seatCol = mustardBase.clone().multiplyScalar(jitter * emptyDip * rowFalloff * sunBias);
 
               const seat: StadiumSeatInstance = {
                 instanceId: currentUpperId++,

@@ -697,11 +697,11 @@ const ProceduralStadiumBowl: React.FC<{ isEvening?: boolean }> = ({ isEvening })
       colors.push(...c0, ...c1, ...c2, ...c0, ...c2, ...c3);
     }
 
-    // Concrete bowl colors: warm light grey rim in day, blue-grey in night
-    const treadColor: [number, number, number] = isEvening ? [0.36, 0.40, 0.47] : [0.50, 0.53, 0.56];
-    const riserColor: [number, number, number] = isEvening ? [0.18, 0.21, 0.28] : [0.32, 0.35, 0.40];
-    const walkColor: [number, number, number] = isEvening ? [0.32, 0.36, 0.43] : [0.46, 0.49, 0.52];
-    const wallColor: [number, number, number] = isEvening ? [0.26, 0.29, 0.36] : [0.44, 0.46, 0.49];
+    // Concrete bowl colors: warm grey treads/walls, dark shadow line on risers
+    const treadColor: [number, number, number] = isEvening ? [0.36, 0.39, 0.44] : [0.50, 0.52, 0.55];
+    const riserColor: [number, number, number] = isEvening ? [0.13, 0.14, 0.18] : [0.22, 0.24, 0.28];
+    const walkColor: [number, number, number] = isEvening ? [0.32, 0.35, 0.40] : [0.46, 0.48, 0.51];
+    const wallColor: [number, number, number] = isEvening ? [0.22, 0.24, 0.28] : [0.38, 0.39, 0.42];
 
     const aisleHalfWidth = 0.024;
     const isAisleAngle = (theta: number) => {
@@ -779,7 +779,7 @@ const ProceduralStadiumBowl: React.FC<{ isEvening?: boolean }> = ({ isEvening })
           const at1: [number, number, number] = [(Rx + r) * cos1, midY, (Rz + r) * sin1];
           const at2: [number, number, number] = [(Rx + midR) * cos1, midY, (Rz + midR) * sin1];
           const at3: [number, number, number] = [(Rx + midR) * cos0, midY, (Rz + midR) * sin0];
-          addAisleQuad(at0, at1, at2, at3, upNorm, [0.95, 0.8, 0.1]);
+          addAisleQuad(at0, at1, at2, at3, upNorm, [0.50, 0.52, 0.54]);
 
           const br0: [number, number, number] = [(Rx + midR) * cos0, midY, (Rz + midR) * sin0];
           const br1: [number, number, number] = [(Rx + midR) * cos1, midY, (Rz + midR) * sin1];
@@ -838,7 +838,7 @@ const ProceduralStadiumBowl: React.FC<{ isEvening?: boolean }> = ({ isEvening })
           const at1: [number, number, number] = [(Rx + r) * cos1, midY, (Rz + r) * sin1];
           const at2: [number, number, number] = [(Rx + midR) * cos1, midY, (Rz + midR) * sin1];
           const at3: [number, number, number] = [(Rx + midR) * cos0, midY, (Rz + midR) * sin0];
-          addAisleQuad(at0, at1, at2, at3, upNorm, [0.95, 0.8, 0.1]);
+          addAisleQuad(at0, at1, at2, at3, upNorm, [0.50, 0.52, 0.54]);
 
           const br0: [number, number, number] = [(Rx + midR) * cos0, midY, (Rz + midR) * sin0];
           const br1: [number, number, number] = [(Rx + midR) * cos1, midY, (Rz + midR) * sin1];
@@ -1804,12 +1804,13 @@ const CrowdSpectators: React.FC<{
     if (!mesh || soldSeats.length === 0) return;
     const dummy = new THREE.Object3D();
     const fanColors = [
-      new THREE.Color('#dc2626'),
-      new THREE.Color('#002b7f'),
-      new THREE.Color('#facc15'),
-      new THREE.Color('#f8fafc'),
-      new THREE.Color('#334155'),
-      new THREE.Color('#ea580c'),
+      new THREE.Color('#475569'), // slate
+      new THREE.Color('#64748b'), // cool grey
+      new THREE.Color('#78716c'), // warm stone
+      new THREE.Color('#57534e'), // charcoal
+      new THREE.Color('#8a4b4f'), // muted rose
+      new THREE.Color('#b5a992'), // muted cream
+      new THREE.Color('#3f4e45'), // muted olive
     ];
 
     if (!mesh.instanceColor) {
@@ -2067,23 +2068,29 @@ const StadiumSeatsMesh: React.FC<{
     const meshRef = useRef<THREE.InstancedMesh>(null);
     const { invalidate } = useThree();
 
-    // Position and orient each seat towards the pitch center
+    // Position, orient, and scale (1.1x for selected/active) each seat towards the pitch center
     useLayoutEffect(() => {
       const mesh = meshRef.current;
       if (!mesh || seatsData.length === 0) return;
       const dummy = new THREE.Object3D();
+      const selectedKeys = new Set(selectedSeats.map((s) => `${s.row}-${s.number}`));
 
       for (let i = 0; i < seatsData.length; i++) {
         const s = seatsData[i];
+        const key = `${s.row}-${s.number}`;
+        const isSel =
+          (activeSeat && activeSeat.row === s.row && activeSeat.number === s.number) ||
+          selectedKeys.has(key);
         dummy.position.set(s.position[0], s.position[1], s.position[2]);
         dummy.lookAt(0, s.position[1], 0);
+        dummy.scale.setScalar(isSel ? 1.1 : 1.0);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
       }
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();
       invalidate();
-    }, [seatsData, seatGeometry, invalidate]);
+    }, [seatsData, seatGeometry, selectedSeats, activeSeat, invalidate]);
 
     // Dynamic coloring based on seat status
     useLayoutEffect(() => {
@@ -2097,10 +2104,10 @@ const StadiumSeatsMesh: React.FC<{
         );
       }
 
-      const colSelected = new THREE.Color('#F5B335');
-      const colActive = new THREE.Color('#F5B335');
-      const colHover = new THREE.Color('#d99f2c');
-      const colSold = new THREE.Color('#18181b');
+      const colSelected = new THREE.Color('#FFE8A3'); // soft white-amber
+      const colActive = new THREE.Color('#FFE8A3');
+      const colDesatGray = new THREE.Color('#52525b');
+      const colTmp = new THREE.Color();
 
       const selectedKeys = new Set(
         selectedSeats.map((s) => `${s.row}-${s.number}`)
@@ -2120,9 +2127,12 @@ const StadiumSeatsMesh: React.FC<{
           hoveredSeat.instanceId === s.instanceId &&
           hoveredSeat.tierType === s.tierType
         ) {
-          mesh.setColorAt(i, colHover);
+          colTmp.copy(s.baseColor).multiplyScalar(1.24);
+          mesh.setColorAt(i, colTmp);
         } else if (soldSet.has(key)) {
-          mesh.setColorAt(i, colSold);
+          // ~40% desaturated & darker for sold seats
+          colTmp.copy(s.baseColor).lerp(colDesatGray, 0.45).multiplyScalar(0.55);
+          mesh.setColorAt(i, colTmp);
         } else {
           mesh.setColorAt(i, s.baseColor);
         }
@@ -2611,22 +2621,28 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
     };
   }, [stadiumLevel, activeSeat, selectedBlockId, selectedStandId, blocksMap, standsMap, customCamera]);
 
-  // Seat Geometry LOD: Streamlined profile (cushion + backrest) for close-ups, consolidated box for aerial overview
+  // Seat Geometry LOD: Rounded-top backrest + cushion with neighbor gap for detail, narrow wedge for overview
   const seatDetailGeometry = useMemo(() => {
-    const cushion = new THREE.BoxGeometry(0.44, 0.08, 0.36);
+    const cushion = new THREE.BoxGeometry(0.40, 0.08, 0.34).toNonIndexed();
     cushion.translate(0, 0.04, 0.06);
 
-    const backrest = new THREE.BoxGeometry(0.44, 0.38, 0.06);
-    backrest.rotateX(0.08);
-    backrest.translate(0, 0.23, -0.10);
+    const backrest = new THREE.BoxGeometry(0.40, 0.32, 0.06).toNonIndexed();
+    backrest.translate(0, 0.20, -0.10);
 
-    return mergeGeometries([cushion, backrest]);
+    const roundedTop = new THREE.CylinderGeometry(0.20, 0.20, 0.06, 10, 1, false, 0, Math.PI).toNonIndexed();
+    roundedTop.rotateX(Math.PI / 2);
+    roundedTop.rotateZ(-Math.PI / 2);
+    roundedTop.scale(1.0, 0.45, 1.0);
+    roundedTop.translate(0, 0.36, -0.10);
+
+    const merged = mergeGeometries([cushion, backrest, roundedTop], false);
+    merged.computeVertexNormals();
+    return merged;
   }, []);
 
   const seatOverviewGeometry = useMemo(() => {
-    // 8-triangle solid wedge with open bottom/back (buried inside concrete terrace riser)
-    // Completely solid & identical from any aerial overview angle, cuts seat triangle budget to ~128k
-    const w = 0.22, h = 0.34, d = 0.18;
+    // 8-triangle solid wedge with clear gap between neighbors
+    const w = 0.19, h = 0.34, d = 0.17;
     const positions = new Float32Array([
       // Top face (2 tris)
       -w, h, -d, w, h, -d, w, h, d,
@@ -2933,6 +2949,48 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
           onPointerOut={handlePointerOutSeat}
           onClick={handleSeatClick}
         />
+
+        {/* Selected & Hovered Seat White Outlines + Soft White-Amber Emissive Glow */}
+        {(() => {
+          const selectedKeys = new Set(selectedSeats.map((s) => `${s.row}-${s.number}`));
+          const selList = allSeats.filter(
+            (s) =>
+              (activeSeat && activeSeat.row === s.row && activeSeat.number === s.number) ||
+              selectedKeys.has(`${s.row}-${s.number}`)
+          );
+          return (
+            <>
+              {selList.map((s) => {
+                const yaw = Math.atan2(-s.position[0], -s.position[2]);
+                return (
+                  <group key={`sel-outline-${s.row}-${s.number}`} position={s.position} rotation={[0, yaw, 0]}>
+                    <mesh geometry={seatGeometry} scale={[1.16, 1.16, 1.16]}>
+                      <meshBasicMaterial color="#ffffff" side={THREE.BackSide} />
+                    </mesh>
+                    <mesh geometry={seatGeometry} scale={[1.11, 1.11, 1.11]}>
+                      <meshStandardMaterial
+                        color="#FFF2CC"
+                        emissive="#F5B335"
+                        emissiveIntensity={0.45}
+                        roughness={0.5}
+                      />
+                    </mesh>
+                  </group>
+                );
+              })}
+              {hoveredSeat && !selList.some((s) => s.row === hoveredSeat.row && s.number === hoveredSeat.number) && (
+                <mesh
+                  geometry={seatGeometry}
+                  position={hoveredSeat.position}
+                  rotation={[0, Math.atan2(-hoveredSeat.position[0], -hoveredSeat.position[2]), 0]}
+                  scale={[1.06, 1.06, 1.06]}
+                >
+                  <meshBasicMaterial color="#ffffff" side={THREE.BackSide} transparent opacity={0.85} />
+                </mesh>
+              )}
+            </>
+          );
+        })()}
 
         {/* Upper Tier Seats InstancedMesh */}
         <StadiumSeatsMesh

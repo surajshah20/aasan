@@ -13,7 +13,7 @@ export const Header: React.FC = () => {
     currentView,
     setView,
     isLiteMode,
-    toggleLiteMode,
+    setLiteMode,
     selectedVenueId,
     selectedEventId,
     selectedShowtime,
@@ -138,15 +138,13 @@ export const Header: React.FC = () => {
             <span className="w-6 h-6 flex items-center justify-center shrink-0">
               <img src="/brand/symbol.svg" alt="Aasan" className="w-5 h-5 object-contain" />
             </span>
-            {isLanding && (
-              <span className="font-medium text-sm tracking-tight text-[#EDEDED]">
-                {t('app_name')}
-              </span>
-            )}
+            <span className="font-medium text-sm tracking-tight text-[#EDEDED]">
+              {t('app_name')}
+            </span>
           </button>
 
           {!isLanding && (
-            <p className="text-xs sm:text-sm text-[#EDEDED]/90 truncate min-w-0 font-normal">
+            <p className="hidden sm:block text-xs sm:text-sm text-[#8A8A90] truncate min-w-0 font-normal">
               {contextSummary}
             </p>
           )}
@@ -179,19 +177,32 @@ export const Header: React.FC = () => {
           </nav>
         )}
 
-        {/* Right: Quiet 3D/2D text toggle + EN | नेपाली text toggle */}
+        {/* Right: Quiet 3D | 2D toggle + EN | नेपाली text toggle */}
         <div className="flex items-center gap-3 sm:gap-4 shrink-0">
           {(currentView === 'venue' || isLanding) && (
-            <button
-              type="button"
-              onClick={toggleLiteMode}
-              className="text-xs text-[#8A8A90] hover:text-[#EDEDED] transition-colors duration-150 cursor-pointer whitespace-nowrap"
-              title={isLiteMode ? 'Switch to 3D' : 'Switch to 2D'}
-              aria-label={isLiteMode ? 'Switch to 3D' : 'Switch to 2D'}
-              aria-pressed={isLiteMode}
-            >
-              {isLiteMode ? '2D' : '3D'}
-            </button>
+            <div className="flex items-center gap-1.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setLiteMode(false)}
+                className={cn(
+                  'transition-colors duration-150 cursor-pointer',
+                  !isLiteMode ? 'text-[#EDEDED] font-medium' : 'text-[#8A8A90] hover:text-[#EDEDED]'
+                )}
+              >
+                3D
+              </button>
+              <span className="text-white/[0.14] select-none">|</span>
+              <button
+                type="button"
+                onClick={() => setLiteMode(true)}
+                className={cn(
+                  'transition-colors duration-150 cursor-pointer',
+                  isLiteMode ? 'text-[#EDEDED] font-medium' : 'text-[#8A8A90] hover:text-[#EDEDED]'
+                )}
+              >
+                2D
+              </button>
+            </div>
           )}
 
           <div className="flex items-center gap-1.5 text-xs">

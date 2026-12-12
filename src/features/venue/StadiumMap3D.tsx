@@ -103,140 +103,31 @@ const StadiumCameraRig: React.FC<{
   return null;
 };
 
-// ─── 0. Sky Dome & Distant Terrain with Night Atmosphere & City Lights ───
-const ProceduralDayClouds: React.FC<{ isEvening: boolean }> = ({ isEvening }) => {
-  const cloudsGroupRef = useRef<THREE.Group>(null);
-
-  // Soft Cumulus Cloud Puff Texture with natural billowy crests & shaded base
-  const cloudTexture = useMemo(() => {
+// ─── 0. Sky Dome (Clean Studio Gradient, No Cartoon Hills or Fog Patches) ───
+const ProceduralSkyAndTerrain: React.FC<{ isEvening: boolean }> = ({ isEvening }) => {
+  // 1. Night Sky Texture: deep navy gradient (not pure black)
+  const nightSkyTexture = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
     canvas.height = 512;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      // Soft cumulus lobe cluster
-      const puffs = [
-        // Flatter, slightly shaded base
-        { x: 256, y: 310, rx: 170, ry: 55, r: 120, a: 0.35, shade: 'rgba(220, 228, 238, ' },
-        { x: 180, y: 300, rx: 130, ry: 50, r: 90, a: 0.32, shade: 'rgba(222, 230, 240, ' },
-        { x: 330, y: 305, rx: 140, ry: 52, r: 95, a: 0.32, shade: 'rgba(222, 230, 240, ' },
-        // Middle body
-        { x: 256, y: 250, rx: 140, ry: 75, r: 115, a: 0.45, shade: 'rgba(242, 247, 252, ' },
-        { x: 170, y: 260, rx: 110, ry: 65, r: 95, a: 0.42, shade: 'rgba(240, 245, 250, ' },
-        { x: 340, y: 255, rx: 115, ry: 65, r: 98, a: 0.42, shade: 'rgba(240, 245, 250, ' },
-        // Upper billowy cumulus domes (bright white)
-        { x: 256, y: 180, rx: 105, ry: 80, r: 100, a: 0.65, shade: 'rgba(255, 255, 255, ' },
-        { x: 195, y: 200, rx: 85, ry: 70, r: 85, a: 0.58, shade: 'rgba(255, 255, 255, ' },
-        { x: 315, y: 195, rx: 90, ry: 70, r: 88, a: 0.58, shade: 'rgba(255, 255, 255, ' },
-        { x: 135, y: 235, rx: 65, ry: 50, r: 65, a: 0.40, shade: 'rgba(252, 254, 255, ' },
-        { x: 375, y: 230, rx: 70, ry: 50, r: 68, a: 0.40, shade: 'rgba(252, 254, 255, ' },
-      ];
-
-      puffs.forEach((p) => {
-        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
-        g.addColorStop(0.00, `${p.shade}${p.a})`);
-        g.addColorStop(0.50, `${p.shade}${(p.a * 0.72).toFixed(2)})`);
-        g.addColorStop(0.82, `${p.shade}${(p.a * 0.22).toFixed(2)})`);
-        g.addColorStop(1.00, `${p.shade}0.0)`);
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fill();
-      });
-    }
-    const t = new THREE.CanvasTexture(canvas);
-    t.generateMipmaps = true;
-    return t;
-  }, []);
-
-  const cloudMaterial = useMemo(() => {
-    return new THREE.MeshBasicMaterial({
-      map: cloudTexture,
-      transparent: true,
-      opacity: isEvening ? 0.0 : 0.85,
-      depthWrite: false,
-    });
-  }, [cloudTexture, isEvening]);
-
-  // A few soft cumulus cloud clusters drifting slowly across the sky
-  const cloudPuffs = useMemo(() => {
-    const arr: Array<{ pos: [number, number, number]; scale: [number, number, number]; rotZ: number }> = [];
-    const count = 8;
-    for (let i = 0; i < count; i++) {
-      const ang = (i / count) * Math.PI * 2 + Math.sin(i * 2.9) * 0.35;
-      const rad = 200 + (Math.sin(i * 5.3) * 0.5 + 0.5) * 160;
-      const y = 195 + (Math.cos(i * 3.7) * 0.5 + 0.5) * 45;
-      const x = Math.cos(ang) * rad;
-      const z = Math.sin(ang) * rad;
-      const s = 110 + (Math.sin(i * 4.1) * 0.5 + 0.5) * 65;
-      arr.push({
-        pos: [x, y, z],
-        scale: [s * 1.8, s * 1.05, 1],
-        rotZ: ang * 0.15 + (i * 0.2),
-      });
-    }
-    return arr;
-  }, []);
-
-  const prefersReducedMotionRef = useRef(false);
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
-    prefersReducedMotionRef.current = mql.matches;
-    const handler = (e: MediaQueryListEvent) => {
-      prefersReducedMotionRef.current = e.matches;
-    };
-    mql.addEventListener('change', handler);
-    return () => mql.removeEventListener('change', handler);
-  }, []);
-
-  useFrame((_, delta) => {
-    // Drifts very slowly across the sky; strictly respects prefers-reduced-motion
-    if (!prefersReducedMotionRef.current && cloudsGroupRef.current) {
-      cloudsGroupRef.current.rotation.y += delta * 0.0006;
-    }
-
-    const targetOpacity = isEvening ? 0.0 : 0.85;
-    cloudMaterial.opacity = THREE.MathUtils.damp(cloudMaterial.opacity, targetOpacity, 3.2, delta);
-    cloudMaterial.visible = cloudMaterial.opacity > 0.01;
-  });
-
-  return (
-    <group ref={cloudsGroupRef}>
-      {cloudPuffs.map((c, idx) => (
-        <mesh key={`cloud-${idx}`} position={c.pos} rotation={[-Math.PI / 2, 0, c.rotZ]} scale={c.scale}>
-          <planeGeometry args={[1, 1]} />
-          <primitive object={cloudMaterial} attach="material" />
-        </mesh>
-      ))}
-    </group>
-  );
-};
-
-const ProceduralSkyAndTerrain: React.FC<{ isEvening: boolean }> = ({ isEvening }) => {
-  // 1. Night Sky Texture
-  const nightSkyTexture = useMemo(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 1024;
-    canvas.height = 1024;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      const grad = ctx.createLinearGradient(0, 0, 0, 1024);
-      grad.addColorStop(0.00, '#010206');
-      grad.addColorStop(0.35, '#02040a');
-      grad.addColorStop(0.46, '#040712');
-      grad.addColorStop(0.505, '#070c1a');
-      grad.addColorStop(0.53, '#04060c');
-      grad.addColorStop(1.00, '#010103');
+      const grad = ctx.createLinearGradient(0, 0, 0, 512);
+      grad.addColorStop(0.00, '#060a14');
+      grad.addColorStop(0.32, '#0a1224');
+      grad.addColorStop(0.47, '#0f1b33');
+      grad.addColorStop(0.51, '#14223d');
+      grad.addColorStop(0.55, '#09101f');
+      grad.addColorStop(1.00, '#050811');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 1024, 1024);
+      ctx.fillRect(0, 0, 512, 512);
 
-      for (let s = 0; s < 220; s++) {
-        const sx = (Math.sin(s * 91.3 + 12.7) * 0.5 + 0.5) * 1024;
-        const sy = (Math.cos(s * 73.1 + 8.4) * 0.5 + 0.5) * 700;
-        const sr = 0.5 + (Math.sin(s * 33.7) * 0.5 + 0.5) * 1.1;
-        const sa = 0.25 + (Math.cos(s * 51.9) * 0.5 + 0.5) * 0.65;
-        ctx.fillStyle = `rgba(255, 255, 255, ${sa.toFixed(2)})`;
+      for (let s = 0; s < 120; s++) {
+        const sx = (Math.sin(s * 91.3 + 12.7) * 0.5 + 0.5) * 512;
+        const sy = (Math.cos(s * 73.1 + 8.4) * 0.5 + 0.5) * 240;
+        const sr = 0.4 + (Math.sin(s * 33.7) * 0.5 + 0.5) * 0.7;
+        const sa = 0.14 + (Math.cos(s * 51.9) * 0.5 + 0.5) * 0.35;
+        ctx.fillStyle = `rgba(220, 230, 248, ${sa.toFixed(2)})`;
         ctx.beginPath();
         ctx.arc(sx, sy, sr, 0, Math.PI * 2);
         ctx.fill();
@@ -248,24 +139,22 @@ const ProceduralSkyAndTerrain: React.FC<{ isEvening: boolean }> = ({ isEvening }
     return tex;
   }, []);
 
-  // 2. Day Sky Texture: Clear blue at top to warm, paler tone at horizon
+  // 2. Day Sky Texture: desaturated pale warm grey to soft light blue
   const daySkyTexture = useMemo(() => {
     const canvas = document.createElement('canvas');
-    canvas.width = 1024;
-    canvas.height = 1024;
+    canvas.width = 512;
+    canvas.height = 512;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      const grad = ctx.createLinearGradient(0, 0, 0, 1024);
-      grad.addColorStop(0.00, '#1c5ac2'); // Rich clear sky blue at zenith
-      grad.addColorStop(0.18, '#3288ec'); // Vibrant sky blue
-      grad.addColorStop(0.34, '#6ebcf8'); // Light clear azure
-      grad.addColorStop(0.44, '#bae6fd'); // Pale sky
-      grad.addColorStop(0.485, '#e0f2fe'); // Pale horizon transition
-      grad.addColorStop(0.50, '#fff7ed'); // Warm pale golden-white horizon line
-      grad.addColorStop(0.525, '#96b8d2'); // Soft atmospheric haze at ground level
-      grad.addColorStop(1.00, '#799db8'); // Lower terrain base
+      const grad = ctx.createLinearGradient(0, 0, 0, 512);
+      grad.addColorStop(0.00, '#6e8aa6');
+      grad.addColorStop(0.24, '#8da6bd');
+      grad.addColorStop(0.42, '#b8c7d4');
+      grad.addColorStop(0.50, '#d8dada');
+      grad.addColorStop(0.54, '#c7cacd');
+      grad.addColorStop(1.00, '#a3a8ad');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 1024, 1024);
+      ctx.fillRect(0, 0, 512, 512);
     }
     const tex = new THREE.CanvasTexture(canvas);
     tex.wrapS = THREE.ClampToEdgeWrapping;
@@ -293,250 +182,7 @@ const ProceduralSkyAndTerrain: React.FC<{ isEvening: boolean }> = ({ isEvening }
     });
   }, [daySkyTexture, isEvening]);
 
-  // Round soft glowing sprite texture for distant hill settlement lights in evening
-  const roundDotTexture = useMemo(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 64;
-    canvas.height = 64;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-      grad.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
-      grad.addColorStop(0.25, 'rgba(255, 250, 230, 0.9)');
-      grad.addColorStop(0.55, 'rgba(254, 215, 170, 0.45)');
-      grad.addColorStop(0.85, 'rgba(245, 158, 11, 0.12)');
-      grad.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 64, 64);
-    }
-    const t = new THREE.CanvasTexture(canvas);
-    return t;
-  }, []);
-
-  // Night Hills Geometry (Single ring, dark near-black tones)
-  const nightHillsGeometry = useMemo(() => {
-    const N = 80;
-    const R = 270;
-    const positions: number[] = [];
-    const colors: number[] = [];
-
-    const baseCol = [0.012, 0.015, 0.022];
-    const peakCol = [0.018, 0.024, 0.035];
-
-    for (let i = 0; i < N; i++) {
-      const t0 = (i / N) * Math.PI * 2;
-      const t1 = ((i + 1) / N) * Math.PI * 2;
-
-      const h0 = 14 + Math.sin(t0 * 3) * 6 + Math.cos(t0 * 5) * 4 + Math.sin(t0 * 8) * 2.5;
-      const h1 = 14 + Math.sin(t1 * 3) * 6 + Math.cos(t1 * 5) * 4 + Math.sin(t1 * 8) * 2.5;
-
-      const x0 = R * Math.cos(t0), z0 = R * Math.sin(t0);
-      const x1 = R * Math.cos(t1), z1 = R * Math.sin(t1);
-
-      positions.push(
-        x0, 0, z0,
-        x1, 0, z1,
-        x1, h1, z1,
-        x0, 0, z0,
-        x1, h1, z1,
-        x0, h0, z0
-      );
-
-      for (let k = 0; k < 6; k++) {
-        const isPeak = k === 2 || k === 4 || k === 5;
-        const c = isPeak ? peakCol : baseCol;
-        colors.push(...c);
-      }
-    }
-
-    const geom = new THREE.BufferGeometry();
-    geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    geom.computeVertexNormals();
-    return geom;
-  }, []);
-
-  // Day Hills Geometry: Layered 3D Sloped Mountain Ridges with Atmospheric Haze (lighter & bluer with distance)
-  const dayHillsGeometry = useMemo(() => {
-    const N = 140;
-    const positions: number[] = [];
-    const colors: number[] = [];
-
-    // Ridge 1: Mid-distance rolling Himalayan foothills
-    // Front foot at R=255m, Crest at R=280m (height 12-26m), Back foot at R=315m
-    const r1Base = [0.24, 0.36, 0.28]; // valley greenery
-    const r1Peak = [0.38, 0.52, 0.42]; // sunlit grassy crest
-
-    for (let i = 0; i < N; i++) {
-      const t0 = (i / N) * Math.PI * 2;
-      const t1 = ((i + 1) / N) * Math.PI * 2;
-
-      const h0 = 13 + Math.sin(t0 * 3.4) * 6.2 + Math.cos(t0 * 7.1) * 3.8 + Math.sin(t0 * 11.2) * 2.2;
-      const h1 = 13 + Math.sin(t1 * 3.4) * 6.2 + Math.cos(t1 * 7.1) * 3.8 + Math.sin(t1 * 11.2) * 2.2;
-
-      const cos0 = Math.cos(t0), sin0 = Math.sin(t0);
-      const cos1 = Math.cos(t1), sin1 = Math.sin(t1);
-
-      // Front slope (facing stadium and sun)
-      const xF0 = 255 * cos0, zF0 = 255 * sin0;
-      const xF1 = 255 * cos1, zF1 = 255 * sin1;
-      const xP0 = 280 * cos0, zP0 = 280 * sin0;
-      const xP1 = 280 * cos1, zP1 = 280 * sin1;
-
-      positions.push(
-        xF0, -3, zF0,
-        xF1, -3, zF1,
-        xP1, h1, zP1,
-        xF0, -3, zF0,
-        xP1, h1, zP1,
-        xP0, h0, zP0
-      );
-      colors.push(
-        ...r1Base, ...r1Base, ...r1Peak,
-        ...r1Base, ...r1Peak, ...r1Peak
-      );
-
-      // Back slope (falling away into valley)
-      const xB0 = 315 * cos0, zB0 = 315 * sin0;
-      const xB1 = 315 * cos1, zB1 = 315 * sin1;
-      positions.push(
-        xP0, h0, zP0,
-        xP1, h1, zP1,
-        xB1, -1, zB1,
-        xP0, h0, zP0,
-        xB1, -1, zB1,
-        xB0, -1, zB0
-      );
-      colors.push(
-        ...r1Peak, ...r1Peak, ...r1Base,
-        ...r1Peak, ...r1Base, ...r1Base
-      );
-    }
-
-    // Ridge 2: Distant mountains with atmospheric haze (lighter and bluer with distance)
-    // Front foot at R=330m, Crest at R=365m (height 32-68m), Back foot at R=410m
-    const r2Base = [0.46, 0.59, 0.72]; // atmospheric valley haze
-    const r2Peak = [0.65, 0.78, 0.90]; // pale blue mountain peak merging into horizon sky
-
-    for (let i = 0; i < N; i++) {
-      const t0 = (i / N) * Math.PI * 2;
-      const t1 = ((i + 1) / N) * Math.PI * 2;
-
-      const h0 = 32 + Math.sin(t0 * 2.2 + 1.2) * 16 + Math.cos(t0 * 4.8 + 0.5) * 10 + Math.sin(t0 * 9.1) * 5.0;
-      const h1 = 32 + Math.sin(t1 * 2.2 + 1.2) * 16 + Math.cos(t1 * 4.8 + 0.5) * 10 + Math.sin(t1 * 9.1) * 5.0;
-
-      const cos0 = Math.cos(t0), sin0 = Math.sin(t0);
-      const cos1 = Math.cos(t1), sin1 = Math.sin(t1);
-
-      // Front slope
-      const xF0 = 330 * cos0, zF0 = 330 * sin0;
-      const xF1 = 330 * cos1, zF1 = 330 * sin1;
-      const xP0 = 365 * cos0, zP0 = 365 * sin0;
-      const xP1 = 365 * cos1, zP1 = 365 * sin1;
-
-      positions.push(
-        xF0, -5, zF0,
-        xF1, -5, zF1,
-        xP1, h1, zP1,
-        xF0, -5, zF0,
-        xP1, h1, zP1,
-        xP0, h0, zP0
-      );
-      colors.push(
-        ...r2Base, ...r2Base, ...r2Peak,
-        ...r2Base, ...r2Peak, ...r2Peak
-      );
-
-      // Back slope
-      const xB0 = 410 * cos0, zB0 = 410 * sin0;
-      const xB1 = 410 * cos1, zB1 = 410 * sin1;
-      positions.push(
-        xP0, h0, zP0,
-        xP1, h1, zP1,
-        xB1, -3, zB1,
-        xP0, h0, zP0,
-        xB1, -3, zB1,
-        xB0, -3, zB0
-      );
-      colors.push(
-        ...r2Peak, ...r2Peak, ...r2Base,
-        ...r2Peak, ...r2Base, ...r2Base
-      );
-    }
-
-    const geom = new THREE.BufferGeometry();
-    geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    geom.computeVertexNormals();
-    return geom;
-  }, []);
-
-  const nightHillsMaterial = useMemo(() => {
-    return new THREE.MeshBasicMaterial({
-      vertexColors: true,
-      transparent: true,
-      opacity: isEvening ? 1.0 : 0.0,
-    });
-  }, [isEvening]);
-
-  const dayHillsMaterial = useMemo(() => {
-    return new THREE.MeshBasicMaterial({
-      vertexColors: true,
-      transparent: true,
-      opacity: isEvening ? 0.0 : 1.0,
-    });
-  }, [isEvening]);
-
-  // Distant Kathmandu & Kirtipur valley city lights in evening mode
-  const cityLightsData = useMemo(() => {
-    const count = 65;
-    const positions = new Float32Array(count * 3);
-    const colors = new Float32Array(count * 3);
-    const R = 265;
-
-    const palette = [
-      [1.0, 0.98, 0.92],
-      [1.0, 0.94, 0.82],
-      [0.98, 0.78, 0.45],
-      [0.95, 0.60, 0.20],
-    ];
-
-    for (let i = 0; i < count; i++) {
-      const clusterAngle = ((i % 12) / 12) * Math.PI * 2 + Math.sin(i * 3.7) * 0.2;
-      const dist = R + Math.sin(i * 5.1) * 8;
-      const x = Math.cos(clusterAngle) * dist;
-      const z = Math.sin(clusterAngle) * dist;
-      const y = 1.0 + Math.abs(Math.sin(i * 9.3)) * 5.2;
-
-      positions[i * 3] = x;
-      positions[i * 3 + 1] = y;
-      positions[i * 3 + 2] = z;
-
-      const col = palette[i % palette.length];
-      colors[i * 3] = col[0];
-      colors[i * 3 + 1] = col[1];
-      colors[i * 3 + 2] = col[2];
-    }
-
-    const geom = new THREE.BufferGeometry();
-    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    return geom;
-  }, []);
-
-  const cityLightsMaterial = useMemo(() => {
-    return new THREE.PointsMaterial({
-      map: roundDotTexture,
-      size: 3.8,
-      vertexColors: true,
-      transparent: true,
-      opacity: isEvening ? 0.88 : 0.0,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-  }, [roundDotTexture, isEvening]);
-
-  // Smooth ~1-second cross-fade between Day and Night sky/terrain
+  // Smooth cross-fade between Day and Night sky
   useFrame((_, delta) => {
     const targetDay = isEvening ? 0.0 : 1.0;
     const targetNight = isEvening ? 1.0 : 0.0;
@@ -546,15 +192,6 @@ const ProceduralSkyAndTerrain: React.FC<{ isEvening: boolean }> = ({ isEvening }
 
     nightSkyMaterial.opacity = THREE.MathUtils.damp(nightSkyMaterial.opacity, targetNight, 3.2, delta);
     nightSkyMaterial.visible = nightSkyMaterial.opacity > 0.01;
-
-    dayHillsMaterial.opacity = THREE.MathUtils.damp(dayHillsMaterial.opacity, targetDay, 3.2, delta);
-    dayHillsMaterial.visible = dayHillsMaterial.opacity > 0.01;
-
-    nightHillsMaterial.opacity = THREE.MathUtils.damp(nightHillsMaterial.opacity, targetNight, 3.2, delta);
-    nightHillsMaterial.visible = nightHillsMaterial.opacity > 0.01;
-
-    cityLightsMaterial.opacity = THREE.MathUtils.damp(cityLightsMaterial.opacity, isEvening ? 0.88 : 0.0, 3.2, delta);
-    cityLightsMaterial.visible = cityLightsMaterial.opacity > 0.01;
   });
 
   return (
@@ -570,356 +207,12 @@ const ProceduralSkyAndTerrain: React.FC<{ isEvening: boolean }> = ({ isEvening }
         <sphereGeometry args={[700, 32, 16]} />
         <primitive object={daySkyMaterial} attach="material" />
       </mesh>
-
-      {/* Soft Drifting Cumulus Clouds in Day Mode */}
-      <ProceduralDayClouds isEvening={isEvening} />
-
-      {/* Distant Terrain: Layered Ridges with Atmospheric Haze in Day, Deep Silhouette in Night */}
-      <mesh geometry={nightHillsGeometry}>
-        <primitive object={nightHillsMaterial} attach="material" />
-      </mesh>
-      <mesh geometry={dayHillsGeometry}>
-        <primitive object={dayHillsMaterial} attach="material" />
-      </mesh>
-
-      {/* Kathmandu Valley Night Settlement Lights */}
-      {cityLightsData && (
-        <points geometry={cityLightsData}>
-          <primitive object={cityLightsMaterial} attach="material" />
-        </points>
-      )}
     </group>
   );
 };
 
 // ─── 1. Field & Pitch with Saturated Warm Night Turf & Floodlight Illumination Pool ───
 const ProceduralCricketField: React.FC<{ isEvening: boolean }> = ({ isEvening }) => {
-  const softGroundTexture = useMemo(() => {
-    if (isEvening) {
-      // In evening mode: deep near-black ground (100% untouched)
-      const size = 512;
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        const grad = ctx.createRadialGradient(
-          size / 2, size / 2, 40,
-          size / 2, size / 2, size / 2
-        );
-        grad.addColorStop(0.0, '#04060b');
-        grad.addColorStop(0.40, '#030408');
-        grad.addColorStop(0.70, '#020205');
-        grad.addColorStop(1.0, '#010103');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, size, size);
-      }
-      const tex = new THREE.CanvasTexture(canvas);
-      return tex;
-    }
-
-    // In day mode: Believable natural valley surface
-    // 1. Concrete apron: irregular, warmer grey surface (about #9a9a96) with access paths,
-    //    simple car park area, grass and dirt creeping in at edges, subtle cracks/noise (no hard circular edge).
-    // 2. Shadow under outer wall: soft, light ambient contact (25-35% opacity, wide blur, no black pool).
-    // 3. Ground texture: finer tiled grass texture with color variation (lighter/darker green, dry areas),
-    //    anisotropy & mipmaps to prevent stretching or smearing near screen edges.
-    const size = 2048;
-    const canvas = document.createElement('canvas');
-    canvas.width = 1024;
-    canvas.height = 1024;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      ctx.scale(0.5, 0.5);
-      const cx = size / 2;
-      const cy = size / 2;
-      // 1 meter in 3D scene = 1024px / 340m = 3.0117px
-      const m2px = 1024 / 340;
-
-      // Base terrain: warm natural valley loam
-      ctx.fillStyle = '#6c7757';
-      ctx.fillRect(0, 0, size, size);
-
-      // Deterministic PRNG for consistent organic mottling
-      const rng = (s: number) => {
-        const x = Math.sin(s * 93.17) * 43758.5453;
-        return x - Math.floor(x);
-      };
-
-      // Layer 1: Dry clay & loam earth patches across the valley floor
-      for (let i = 0; i < 650; i++) {
-        const ang = rng(i * 1.7) * Math.PI * 2;
-        const dist = (45 + rng(i * 3.3) * 230) * m2px;
-        const px = cx + Math.cos(ang) * dist;
-        const py = cy + Math.sin(ang) * dist;
-        const rad = (16 + rng(i * 7.1) * 38) * m2px;
-        const g = ctx.createRadialGradient(px, py, 0, px, py, rad);
-        g.addColorStop(0.00, 'rgba(142, 126, 100, 0.45)');
-        g.addColorStop(0.60, 'rgba(132, 116, 92, 0.22)');
-        g.addColorStop(1.00, 'rgba(132, 116, 92, 0.0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(px, py, rad, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Layer 2: Sunlit pale yellow-green meadow patches
-      for (let i = 0; i < 750; i++) {
-        const ang = rng(i * 2.3 + 30) * Math.PI * 2;
-        const dist = (50 + rng(i * 3.9 + 40) * 225) * m2px;
-        const px = cx + Math.cos(ang) * dist;
-        const py = cy + Math.sin(ang) * dist;
-        const rad = (14 + rng(i * 6.3) * 35) * m2px;
-        const g = ctx.createRadialGradient(px, py, 0, px, py, rad);
-        const cA = 0.30 + rng(i * 8.7) * 0.32;
-        g.addColorStop(0.00, `rgba(128, 154, 102, ${cA.toFixed(2)})`);
-        g.addColorStop(0.65, `rgba(118, 144, 92, ${(cA * 0.55).toFixed(2)})`);
-        g.addColorStop(1.00, 'rgba(118, 144, 92, 0.0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(px, py, rad, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Layer 3: Lush hardy dark green grass clusters
-      for (let i = 0; i < 820; i++) {
-        const ang = rng(i * 2.9 + 80) * Math.PI * 2;
-        const dist = (55 + rng(i * 4.3 + 90) * 220) * m2px;
-        const px = cx + Math.cos(ang) * dist;
-        const py = cy + Math.sin(ang) * dist;
-        const rad = (12 + rng(i * 5.7) * 30) * m2px;
-        const g = ctx.createRadialGradient(px, py, 0, px, py, rad);
-        const cA = 0.32 + rng(i * 9.1) * 0.30;
-        g.addColorStop(0.00, `rgba(82, 114, 68, ${cA.toFixed(2)})`);
-        g.addColorStop(0.60, `rgba(94, 126, 78, ${(cA * 0.55).toFixed(2)})`);
-        g.addColorStop(1.00, 'rgba(84, 116, 70, 0.0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(px, py, rad, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Layer 4: Fine high-frequency stipple noise & grass blade speckles for tactile surface grain (no smearing)
-      const imgData = ctx.getImageData(0, 0, size, size);
-      const d = imgData.data;
-      for (let p = 0; p < d.length; p += 4) {
-        const n = (((p * 17) % 31) - 15) * 0.65;
-        d[p] = Math.max(0, Math.min(255, d[p] + n));
-        d[p + 1] = Math.max(0, Math.min(255, d[p + 1] + n));
-        d[p + 2] = Math.max(0, Math.min(255, d[p + 2] + n));
-      }
-      ctx.putImageData(imgData, 0, 0);
-
-      // Layer 5: Concrete Apron - Irregular, warmer grey (#9a9a96) perimeter around outer wall
-      // NO hard circular edge: harmonic angular modulation creates realistic natural perimeter
-      const apronPoints: [number, number][] = [];
-      const steps = 128;
-      for (let s = 0; s < steps; s++) {
-        const theta = (s / steps) * Math.PI * 2;
-        const rMod =
-          Math.sin(theta * 3) * 6.5 +
-          Math.cos(theta * 5) * 4.2 +
-          Math.sin(theta * 8) * 3.0 +
-          (rng(s * 3.1) - 0.5) * 4.0;
-        const rx = (100 + rMod) * m2px;
-        const rz = (112 + rMod) * m2px;
-        apronPoints.push([cx + Math.cos(theta) * rx, cy + Math.sin(theta) * rz]);
-      }
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(apronPoints[0][0], apronPoints[0][1]);
-      for (let s = 1; s < apronPoints.length; s++) {
-        ctx.lineTo(apronPoints[s][0], apronPoints[s][1]);
-      }
-      ctx.closePath();
-      ctx.fillStyle = '#9a9a96'; // Warmer grey concrete apron
-      ctx.fill();
-
-      // Concrete apron surface variation & subtle expansion joints
-      ctx.strokeStyle = 'rgba(125, 125, 120, 0.4)';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-
-      // Radial expansion joint lines
-      for (let j = 0; j < 48; j++) {
-        const ja = (j / 48) * Math.PI * 2;
-        const cosA = Math.cos(ja);
-        const sinA = Math.sin(ja);
-        const r0 = (81 + (j % 2) * 2) * m2px;
-        const r1 = (98 + (j % 3) * 3) * m2px;
-        ctx.beginPath();
-        ctx.moveTo(cx + cosA * r0, cy + sinA * r0);
-        ctx.lineTo(cx + cosA * r1, cy + sinA * r1);
-        ctx.strokeStyle = 'rgba(110, 110, 106, 0.32)';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-      }
-
-      // Hairline weathering cracks on concrete apron
-      for (let c = 0; c < 24; c++) {
-        const ca = rng(c * 5.7) * Math.PI * 2;
-        const cr = (86 + rng(c * 2.3) * 16) * m2px;
-        let cpx = cx + Math.cos(ca) * cr;
-        let cpy = cy + Math.sin(ca) * cr;
-        ctx.beginPath();
-        ctx.moveTo(cpx, cpy);
-        for (let seg = 0; seg < 4; seg++) {
-          cpx += (rng(c * 11 + seg) - 0.5) * 12 * m2px;
-          cpy += (rng(c * 13 + seg) - 0.5) * 12 * m2px;
-          ctx.lineTo(cpx, cpy);
-        }
-        ctx.strokeStyle = 'rgba(92, 92, 88, 0.28)';
-        ctx.lineWidth = 1.0;
-        ctx.stroke();
-      }
-
-      // Layer 5b: Access Paths extending out into the surroundings
-      // South Spectator Main Road (towards highway & main entrance)
-      ctx.fillStyle = '#949490';
-      ctx.beginPath();
-      ctx.moveTo(cx - 7 * m2px, cy + 96 * m2px);
-      ctx.lineTo(cx + 7 * m2px, cy + 96 * m2px);
-      ctx.lineTo(cx + 9 * m2px, cy + 225 * m2px);
-      ctx.lineTo(cx - 9 * m2px, cy + 225 * m2px);
-      ctx.closePath();
-      ctx.fill();
-
-      // East Service Access Lane (broadcasting / delivery)
-      ctx.beginPath();
-      ctx.moveTo(cx + 92 * m2px, cy - 6 * m2px);
-      ctx.lineTo(cx + 92 * m2px, cy + 6 * m2px);
-      ctx.lineTo(cx + 195 * m2px, cy + 12 * m2px);
-      ctx.lineTo(cx + 195 * m2px, cy - 2 * m2px);
-      ctx.closePath();
-      ctx.fill();
-
-      // North-West Team & Official Access Path
-      ctx.beginPath();
-      ctx.moveTo(cx - 78 * m2px, cy - 88 * m2px);
-      ctx.lineTo(cx - 68 * m2px, cy - 94 * m2px);
-      ctx.lineTo(cx - 145 * m2px, cy - 155 * m2px);
-      ctx.lineTo(cx - 154 * m2px, cy - 147 * m2px);
-      ctx.closePath();
-      ctx.fill();
-
-      // Layer 5c: Simple Car Park Area on South-West side (outside Pavilion & spectator concourse)
-      const pkX0 = cx - 146 * m2px;
-      const pkY0 = cy + 68 * m2px;
-      const pkW = 54 * m2px;
-      const pkH = 62 * m2px;
-      ctx.fillStyle = '#92928e';
-      ctx.fillRect(pkX0, pkY0, pkW, pkH);
-
-      // Car park stall bays (2 rows with driving lane in between)
-      ctx.strokeStyle = 'rgba(235, 235, 225, 0.45)';
-      ctx.lineWidth = 1.4;
-      for (let s = 0; s < 9; s++) {
-        const sy = pkY0 + 6 * m2px + s * 5.6 * m2px;
-        // West row stalls
-        ctx.beginPath();
-        ctx.moveTo(pkX0 + 2 * m2px, sy);
-        ctx.lineTo(pkX0 + 17 * m2px, sy);
-        ctx.stroke();
-        // East row stalls
-        ctx.beginPath();
-        ctx.moveTo(pkX0 + 36 * m2px, sy);
-        ctx.lineTo(pkX0 + 51 * m2px, sy);
-        ctx.stroke();
-      }
-
-      // Connecting driveway from apron to car park
-      ctx.beginPath();
-      ctx.moveTo(cx - 86 * m2px, cy + 78 * m2px);
-      ctx.lineTo(cx - 96 * m2px, cy + 96 * m2px);
-      ctx.lineTo(pkX0 + pkW, pkY0 + pkH * 0.6);
-      ctx.lineTo(pkX0 + pkW, pkY0 + pkH * 0.3);
-      ctx.closePath();
-      ctx.fill();
-
-      // Layer 5d: Concrete pads & spur walkways under the 6 floodlight towers & scoreboard
-      const towerLocations: [number, number][] = [
-        [88, -48], [88, 10], [88, 72],
-        [-88, -72], [-88, 48], [-88, -10],
-        [48, -84], // Scoreboard base
-        [0, -90.5] // VIP Canopy base
-      ];
-      towerLocations.forEach(([tx, tz]) => {
-        const tpx = cx + tx * m2px;
-        const tpy = cy + tz * m2px;
-        ctx.fillStyle = '#989894';
-        ctx.beginPath();
-        ctx.arc(tpx, tpy, 8.5 * m2px, 0, Math.PI * 2);
-        ctx.fill();
-        // Spur walkway connecting pad to apron
-        ctx.strokeStyle = '#949490';
-        ctx.lineWidth = 4.8 * m2px;
-        ctx.beginPath();
-        ctx.moveTo(tpx, tpy);
-        const dir = Math.hypot(tx, tz);
-        ctx.lineTo(cx + (tx / dir) * 88 * m2px, cy + (tz / dir) * 98 * m2px);
-        ctx.stroke();
-      });
-
-      // Layer 5e: Grass and dirt creeping in at the edges (feathers perimeter; no hard edge)
-      for (let g = 0; g < 720; g++) {
-        const ga = rng(g * 3.7) * Math.PI * 2;
-        const gOffset = Math.sin(ga * 3) * 6.5 + Math.cos(ga * 5) * 4.2 + (rng(g * 2.1) - 0.5) * 8.0;
-        const baseR = (rng(g * 5.1) > 0.4 ? 104 : 96) + gOffset;
-        const gx = cx + Math.cos(ga) * (baseR * m2px);
-        const gy = cy + Math.sin(ga) * (baseR * 1.12 * m2px);
-        const grad = (3.5 + rng(g * 7.9) * 8.0) * m2px;
-        const isDirt = rng(g * 11.3) > 0.45;
-        const col = isDirt ? 'rgba(128, 115, 94, ' : 'rgba(102, 128, 82, ';
-        const alpha = 0.25 + rng(g * 9.7) * 0.35;
-        const gRad = ctx.createRadialGradient(gx, gy, 0, gx, gy, grad);
-        gRad.addColorStop(0.00, `${col}${alpha.toFixed(2)})`);
-        gRad.addColorStop(0.65, `${col}${(alpha * 0.5).toFixed(2)})`);
-        gRad.addColorStop(1.00, `${col}0.0)`);
-        ctx.fillStyle = gRad;
-        ctx.beginPath();
-        ctx.arc(gx, gy, grad, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Inner cutout for the stadium bowl footprint
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, 79.5 * m2px, 89.5 * m2px, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // Layer 6: Soft, light contact shadow under outer wall (25-35% opacity, wide blur, NO black pool)
-      ctx.save();
-      const shadowGrad = ctx.createRadialGradient(cx, cy, 78.5 * m2px, cx, cy, 84.5 * m2px);
-      shadowGrad.addColorStop(0.00, 'rgba(42, 40, 36, 0.28)');
-      shadowGrad.addColorStop(0.50, 'rgba(42, 40, 36, 0.14)');
-      shadowGrad.addColorStop(1.00, 'rgba(42, 40, 36, 0.0)');
-      ctx.fillStyle = shadowGrad;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, 85.5 * m2px, 95.5 * m2px, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // Layer 7: Gentle fade to the horizon into atmospheric haze (smooth blend, no stretching)
-      const fadeGrad = ctx.createRadialGradient(cx, cy, 235 * m2px, cx, cy, 340 * m2px);
-      fadeGrad.addColorStop(0.00, 'rgba(164, 194, 218, 0.0)');
-      fadeGrad.addColorStop(0.65, 'rgba(164, 194, 218, 0.45)');
-      fadeGrad.addColorStop(0.88, 'rgba(164, 194, 218, 0.85)');
-      fadeGrad.addColorStop(1.00, 'rgba(164, 194, 218, 1.0)');
-      ctx.fillStyle = fadeGrad;
-      ctx.fillRect(0, 0, size, size);
-    }
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.wrapS = THREE.ClampToEdgeWrapping;
-    tex.wrapT = THREE.ClampToEdgeWrapping;
-    tex.generateMipmaps = true;
-    tex.minFilter = THREE.LinearMipmapLinearFilter;
-    tex.magFilter = THREE.LinearFilter;
-    tex.anisotropy = 8;
-    return tex;
-  }, [isEvening]);
-
   const turfTexture = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 1024;
@@ -972,9 +265,9 @@ const ProceduralCricketField: React.FC<{ isEvening: boolean }> = ({ isEvening })
 
   return (
     <group position={[0, 0, 0]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]} receiveShadow>
-        <circleGeometry args={[isEvening ? 290 : 340, 96]} />
-        <meshStandardMaterial map={softGroundTexture} roughness={0.96} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]}>
+        <circleGeometry args={[520, 64]} />
+        <meshStandardMaterial color={isEvening ? '#070a10' : '#6b7075'} roughness={0.96} metalness={0.0} />
       </mesh>
 
       <group scale={[65, 1, 75]}>
@@ -1066,51 +359,26 @@ const ProceduralSponsorBoards: React.FC<{ isLiteMode: boolean; isEvening: boolea
       ctx.fillStyle = sp.bgColor;
       ctx.fillRect(0, y0, w, slotH);
 
-      ctx.fillStyle = sp.id === 'blushbook' ? '#e2e8f0' : 'rgba(255,255,255,0.15)';
+      ctx.fillStyle = sp.id === 'blushbook' ? '#e2e8f0' : 'rgba(255,255,255,0.12)';
       ctx.fillRect(0, y0, w, 4);
       ctx.fillRect(0, y0 + slotH - 4, w, 4);
 
       if (sp.id === 'blushbook') {
         ctx.fillStyle = sp.textColor;
-        ctx.font = 'bold 96px system-ui, -apple-system, sans-serif';
+        ctx.font = 'bold 64px system-ui, -apple-system, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('blushbook', w / 2 - 24, y0 + slotH / 2);
-
-        ctx.fillStyle = sp.accentColor;
-        ctx.beginPath();
-        ctx.arc(w / 2 + 242, y0 + slotH / 2 + 12, 18, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (typeof window !== 'undefined' && sp.logoPath) {
-          const img = new Image();
-          img.crossOrigin = 'anonymous';
-          img.src = sp.logoPath;
-          img.onload = () => {
-            ctx.fillStyle = sp.bgColor;
-            ctx.fillRect(0, y0, w, slotH);
-            ctx.fillStyle = '#e2e8f0';
-            ctx.fillRect(0, y0, w, 4);
-            ctx.fillRect(0, y0 + slotH - 4, w, 4);
-
-            const targetH = 154;
-            const targetW = targetH * (img.width / img.height);
-            const px = (w - targetW) / 2;
-            const py = y0 + (slotH - targetH) / 2;
-            ctx.drawImage(img, px, py, targetW, targetH);
-            tex.needsUpdate = true;
-          };
-        }
+        ctx.fillText('blushbook', w / 2 - 16, y0 + slotH / 2);
       } else {
         ctx.fillStyle = sp.textColor;
-        ctx.font = 'bold 68px system-ui, sans-serif';
+        ctx.font = 'bold 46px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(sp.name.toUpperCase(), w / 2, y0 + 96);
+        ctx.fillText(sp.name.toUpperCase(), w / 2, y0 + 104);
 
         ctx.fillStyle = sp.accentColor;
-        ctx.font = 'bold 28px monospace';
-        ctx.fillText(sp.tagline.toUpperCase(), w / 2, y0 + 172);
+        ctx.font = 'bold 20px monospace';
+        ctx.fillText(sp.tagline.toUpperCase(), w / 2, y0 + 162);
       }
     });
 
@@ -1124,7 +392,7 @@ const ProceduralSponsorBoards: React.FC<{ isLiteMode: boolean; isEvening: boolea
     const Rx = 56.6;
     const Rz = 66.6;
     const N = 72;
-    const H = 0.88;
+    const H = 0.56;
 
     const frontPositions: number[] = [];
     const frontNormals: number[] = [];
@@ -2074,25 +1342,6 @@ const _towerHeadGeom = (() => {
   return mergeGeometries(geoms);
 })();
 
-const _lampLensGeom = new THREE.CylinderGeometry(0.31, 0.35, 0.07, 10);
-const _lampBezelGeom = new THREE.CylinderGeometry(0.35, 0.38, 0.04, 10);
-
-const _towerLampCellMatrices: THREE.Matrix4[] = (() => {
-  const matrices: THREE.Matrix4[] = [];
-  const xs = [-4.05, -3.15, -2.25, -1.35, -0.45, 0.45, 1.35, 2.25, 3.15, 4.05];
-  const ys = [-2.0, -1.2, -0.4, 0.4, 1.2, 2.0];
-  const dummy = new THREE.Object3D();
-  for (const bx of xs) {
-    for (const by of ys) {
-      dummy.position.set(bx, 1.0 + by, 2.43);
-      dummy.rotation.set(Math.PI / 2, 0, 0);
-      dummy.updateMatrix();
-      matrices.push(dummy.matrix.clone());
-    }
-  }
-  return matrices;
-})();
-
 // ─── 3b. Individual Floodlight Tower: Vertical Mast & Aimed Pitch-Facing Head ───
 const SingleFloodlightTower: React.FC<{
   tower: {
@@ -2115,27 +1364,13 @@ const SingleFloodlightTower: React.FC<{
   stadiumLevel: _stadiumLevel,
   showBeamAxes,
   starFlareTexture,
-  headHazeTexture,
-  lampFaceTexture,
-  lampDayFaceTexture,
+  headHazeTexture: _headHazeTexture,
+  lampFaceTexture: _lampFaceTexture,
+  lampDayFaceTexture: _lampDayFaceTexture,
 }) => {
     const starFlareRef = useRef<THREE.Mesh>(null);
     const spotLightRef = useRef<THREE.SpotLight>(null);
     const spotTargetRef = useRef<THREE.Object3D>(null);
-    const lensesMeshRef = useRef<THREE.InstancedMesh>(null);
-    const bezelsMeshRef = useRef<THREE.InstancedMesh>(null);
-
-    // Set matrices for 60 instanced lamp lenses and bezels
-    useLayoutEffect(() => {
-      if (lensesMeshRef.current) {
-        _towerLampCellMatrices.forEach((m, i) => lensesMeshRef.current!.setMatrixAt(i, m));
-        lensesMeshRef.current.instanceMatrix.needsUpdate = true;
-      }
-      if (bezelsMeshRef.current) {
-        _towerLampCellMatrices.forEach((m, i) => bezelsMeshRef.current!.setMatrixAt(i, m));
-        bezelsMeshRef.current.instanceMatrix.needsUpdate = true;
-      }
-    }, []);
 
     // Exact head world coordinates: top of mast at [tx, 47.2, tz]
     const headWorldPos = useMemo(() => {
@@ -2222,7 +1457,7 @@ const SingleFloodlightTower: React.FC<{
     }, [tower.pos]);
 
     return (
-      <group position={tower.pos}>
+      <group position={tower.pos} scale={[0.78, 0.72, 0.78]}>
         {/* 1. Pre-merged Static Tower Mast Geometry */}
         <mesh geometry={_towerMastGeom} castShadow receiveShadow>
           <meshStandardMaterial
@@ -2256,89 +1491,30 @@ const SingleFloodlightTower: React.FC<{
             />
           </mesh>
 
-          {/* Dark Reflector Panel Face Behind Lenses with visible precision grid texture */}
+          {/* Smooth Emissive Lamp Panel (No pixelated white grid) */}
           <mesh position={[0, 1.0, 2.41]}>
-            <planeGeometry args={[9.2, 5.2]} />
+            <planeGeometry args={[9.0, 5.0]} />
             <meshStandardMaterial
-              color="#ffffff"
-              map={isEvening ? lampFaceTexture : lampDayFaceTexture}
-              emissive={isEvening ? "#fffde8" : "#000000"}
-              emissiveMap={isEvening ? lampFaceTexture : undefined}
-              emissiveIntensity={isEvening ? 1.5 : 0.0}
-              roughness={isEvening ? 0.25 : 0.45}
-              metalness={isEvening ? 0.70 : 0.55}
+              color={isEvening ? "#fff7e0" : "#334155"}
+              emissive={isEvening ? "#fff4d6" : "#000000"}
+              emissiveIntensity={isEvening ? 1.85 : 0.0}
+              roughness={0.25}
+              metalness={0.35}
             />
           </mesh>
 
-          {/* 60 Micro-Lenses: 1 single InstancedMesh draw call for all 60 lamps */}
-          <instancedMesh
-            ref={lensesMeshRef}
-            args={[_lampLensGeom, undefined, 60]}
-            count={60}
-          >
-            <meshStandardMaterial
-              color={isEvening ? "#ffffff" : "#f2f7fa"}
-              emissive={isEvening ? "#ffffff" : "#000000"}
-              emissiveIntensity={isEvening ? 3.2 : 0.0}
-              roughness={isEvening ? 0.08 : 0.12}
-              metalness={isEvening ? 0.20 : 0.52}
-            />
-          </instancedMesh>
-
-          {/* Outer lens bezel collar rings: 1 InstancedMesh draw call (day only) */}
-          {!isEvening && (
-            <instancedMesh
-              ref={bezelsMeshRef}
-              args={[_lampBezelGeom, undefined, 60]}
-              count={60}
-            >
-              <meshStandardMaterial color="#2d3748" metalness={0.65} roughness={0.35} />
-            </instancedMesh>
-          )}
-
-          {/* Optical Star Glare Sprite centered on lamp head (scales with camera distance, no big flat halo) */}
+          {/* Small Soft Additive Glow Sprite centered on lamp head (no brown circular halo) */}
           {isEvening && (
             <mesh ref={starFlareRef} position={[0, 1.0, 2.50]}>
-              <planeGeometry args={[2.8, 2.8]} />
+              <planeGeometry args={[5.5, 5.5]} />
               <meshBasicMaterial
                 map={starFlareTexture}
-                color="#fffdf0"
+                color="#fff6dc"
                 transparent
-                opacity={0.25}
+                opacity={0.38}
                 blending={THREE.AdditiveBlending}
                 depthWrite={false}
                 depthTest={true}
-              />
-            </mesh>
-          )}
-
-          {/* Faint localized head haze (3 to 5% opacity, fading out within 2.5 meters) */}
-          {isEvening && (
-            <mesh position={[0, 1.0, 2.49]}>
-              <planeGeometry args={[5.2, 3.2]} />
-              <meshBasicMaterial
-                map={headHazeTexture}
-                color="#fffdf2"
-                transparent
-                opacity={0.03}
-                blending={THREE.AdditiveBlending}
-                depthWrite={false}
-                depthTest={true}
-              />
-            </mesh>
-          )}
-
-          {/* Omnidirectional back-glow so towers look lit from every camera angle */}
-          {isEvening && (
-            <mesh position={[0, 1.0, 1.0]}>
-              <sphereGeometry args={[3.8, 12, 8]} />
-              <meshBasicMaterial
-                color="#ffe8b0"
-                transparent
-                opacity={0.06}
-                blending={THREE.AdditiveBlending}
-                depthWrite={false}
-                side={THREE.BackSide}
               />
             </mesh>
           )}
@@ -2492,16 +1668,16 @@ const StandHitVolumes: React.FC<{
               onSelectStand(stand.id);
             }}
           >
-            {/* Highlight Volume when hovered */}
+            {/* Highlight Volume when hovered (warm amber) */}
             {isHovered && (
               <mesh>
                 <boxGeometry args={[rMax - rMin + 2.0, isLower ? 4.0 : 6.0, 24.0]} />
                 <meshStandardMaterial
-                  color="#38bdf8"
+                  color="#F5B335"
                   transparent
-                  opacity={0.35}
-                  emissive="#38bdf8"
-                  emissiveIntensity={0.5}
+                  opacity={0.22}
+                  emissive="#F5B335"
+                  emissiveIntensity={0.35}
                   depthWrite={false}
                 />
               </mesh>
@@ -2926,9 +2102,7 @@ const StadiumSceneDisposer: React.FC = () => {
           if (
             obj.geometry !== _towerMastGeom &&
             obj.geometry !== _towerLadderGeom &&
-            obj.geometry !== _towerHeadGeom &&
-            obj.geometry !== _lampLensGeom &&
-            obj.geometry !== _lampBezelGeom
+            obj.geometry !== _towerHeadGeom
           ) {
             obj.geometry.dispose();
           }
@@ -3095,10 +2269,10 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
       }
     }
 
-    // Level 1: Overview Aerial 3/4 (Framing entire stadium and all 6 floodlight towers cleanly with visible bases)
+    // Level 1: Overview Aerial 3/4 (Framing entire stadium and all 6 floodlight towers cleanly inside the viewport)
     return {
-      targetPos: [66, 62, 128] as [number, number, number],
-      targetLookAt: [0, 2.5, 0] as [number, number, number],
+      targetPos: [74, 72, 146] as [number, number, number],
+      targetLookAt: [0, 4, 0] as [number, number, number],
       targetFov: 46,
     };
   }, [stadiumLevel, activeSeat, selectedBlockId, selectedStandId, blocksMap, standsMap, customCamera]);
@@ -3185,10 +2359,10 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
 
         const eyePos: [number, number, number] = [
           seat.position[0],
-          seat.position[1] + 1.2,
+          seat.position[1] + 2.5,
           seat.position[2],
         ];
-        const targetLook: [number, number, number] = [0, 0.4, 0];
+        const targetLook: [number, number, number] = [0, 0.2, 0];
 
         flyToSeat({
           sectionId: seat.sectionId,
@@ -3250,8 +2424,8 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
       number: firstSeat.number,
       priceNPR: firstSeat.priceNPR,
       tier: firstSeat.tier,
-      cameraPosition: [firstSeat.position[0], firstSeat.position[1] + 1.2, firstSeat.position[2]],
-      cameraTarget: [0, 0.4, 0],
+      cameraPosition: [firstSeat.position[0], firstSeat.position[1] + 2.5, firstSeat.position[2]],
+      cameraTarget: [0, 0.2, 0],
       blockId: firstSeat.blockId,
       blockLabel: firstSeat.blockLabel,
       standId: firstSeat.standId,
@@ -3267,13 +2441,30 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
 
   const isEvening = lightingMode === 'evening';
   const containerRef = useRef<HTMLDivElement>(null);
+  const [hintVisible, setHintVisible] = useState(true);
+
+  useEffect(() => {
+    if (stadiumLevel !== 'seat') {
+      setHintVisible(true);
+      return;
+    }
+    setHintVisible(true);
+    const timer = window.setTimeout(() => setHintVisible(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [stadiumLevel, activeSeat?.sectionId, activeSeat?.row, activeSeat?.number]);
 
   // In overview mode, camera has continuous breathing drift and clouds drift in day mode.
   // In stand, block, and static seat views, continuous loop goes idle once settled.
   const isContinuousAnimationActive = stadiumLevel === 'overview' && !customCamera;
 
   return (
-    <div ref={containerRef} className="w-full h-full relative select-none">
+    <div
+      ref={containerRef}
+      onPointerDown={() => {
+        if (stadiumLevel === 'seat' && hintVisible) setHintVisible(false);
+      }}
+      className="w-full h-full relative select-none"
+    >
       {/* Subtle vignette overlay to draw the eye to the pitch in evening mode */}
       {isEvening && (
         <div className="pointer-events-none absolute inset-0 z-20 shadow-[inset_0_0_120px_rgba(2,6,18,0.65)]" />
@@ -3289,7 +2480,7 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: isEvening ? 1.05 : 1.05,
         }}
-        shadows={stadiumLevel === 'seat' && !isLiteMode}
+        shadows={false}
       >
         {/* Demand rendering and tab visibility coordinator */}
         <StadiumDemandLoopCoordinator
@@ -3297,10 +2488,8 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
           domElementRef={containerRef}
         />
 
-        <color attach="background" args={[isEvening ? '#010206' : '#8fc0e8']} />
-        {!isLiteMode && (
-          <fog attach="fog" args={[isEvening ? '#010206' : '#a8cde8', isEvening ? 160 : 140, isEvening ? 680 : 780]} />
-        )}
+        <color attach="background" args={[isEvening ? '#070b16' : '#cdd4db']} />
+        <fog attach="fog" args={[isEvening ? '#070b16' : '#d4d8dc', 130, 460]} />
 
         {/* Automatic Resource Disposal on Unmount */}
         <StadiumSceneDisposer />
@@ -3424,12 +2613,11 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
         />
       </Canvas>
 
-      {/* Seat View Look-Around Guidance Hint */}
-      {stadiumLevel === 'seat' && activeSeat && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-20 pointer-events-none animate-fadeIn">
-          <div className="px-3.5 py-1.5 rounded-full flex items-center gap-2 text-[11px] text-white/80 bg-black/60 backdrop-blur-md border border-white/10 shadow-lg">
-            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
-            <span>Glide cursor or drag to look around · Double-click to re-center</span>
+      {/* Seat View Look-Around Guidance Hint (fades after 4s or first drag, no cyan dot) */}
+      {stadiumLevel === 'seat' && activeSeat && hintVisible && (
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-20 pointer-events-none transition-opacity duration-300">
+          <div className="px-3.5 py-1.5 rounded-full flex items-center gap-2 text-[11px] text-[#EDEDED]/85 bg-[#111113]/85 backdrop-blur-md border border-white/10">
+            <span>Drag to look around · Double-click to re-center</span>
           </div>
         </div>
       )}

@@ -519,73 +519,73 @@ const CinemaCameraRig: React.FC<{
   return null;
 };
 
-// ─── Ambience Screen Glow: Reaches front rows, floor, side acoustic panels with <5% slow sine variation ───
-const CinemaAmbienceGlow: React.FC<{ isSeatView: boolean; isLiteMode: boolean }> = ({ isSeatView, isLiteMode }) => {
-  const lightRefFront = useRef<THREE.SpotLight>(null);
-  const lightRefFloor = useRef<THREE.PointLight>(null);
-  const lightRefLeftPanel = useRef<THREE.PointLight>(null);
-  const lightRefRightPanel = useRef<THREE.PointLight>(null);
+// ─── Baked Screen Light Spill (Zero real-time lights: additive gradient planes on floor & nearby walls) ───
+const CinemaAmbienceGlow: React.FC<{ isSeatView: boolean; isLiteMode: boolean }> = ({ isSeatView: _isSeatView, isLiteMode: _isLiteMode }) => {
+  const spillTexture = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext('2d')!;
+    // Soft blue-to-warm-orange screen wash fading smoothly with distance
+    const g = ctx.createRadialGradient(256, 40, 10, 256, 180, 320);
+    g.addColorStop(0.00, 'rgba(186, 154, 130, 0.52)'); // warm dusk horizon spill near screen
+    g.addColorStop(0.32, 'rgba(104, 138, 196, 0.34)'); // cool blue wash across front floor/rows
+    g.addColorStop(0.68, 'rgba(72, 102, 158, 0.12)');
+    g.addColorStop(1.00, 'rgba(0, 0, 0, 0.0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 512, 512);
+    return new THREE.CanvasTexture(c);
+  }, []);
 
-  const prefersReducedMotion = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  useFrame((state) => {
-    // Under 5% brightness variation, slow sine at 0.75 rad/s (~0.12 Hz, strictly < 1 Hz).
-    // Steady 1.0 if prefers-reduced-motion or in Lite mode. No sudden changes or flicker.
-    const factor = (prefersReducedMotion || isLiteMode)
-      ? 1.0
-      : 1.0 + 0.038 * Math.sin(state.clock.elapsedTime * 0.75);
-
-    const baseFront = isSeatView ? 2.6 : 2.1;
-    const baseFloor = isSeatView ? 1.8 : 1.5;
-    const basePanel = isSeatView ? 1.5 : 1.3;
-
-    if (lightRefFront.current) lightRefFront.current.intensity = baseFront * factor;
-    if (lightRefFloor.current) lightRefFloor.current.intensity = baseFloor * factor;
-    if (lightRefLeftPanel.current) lightRefLeftPanel.current.intensity = basePanel * factor;
-    if (lightRefRightPanel.current) lightRefRightPanel.current.intensity = basePanel * factor;
-  });
+  const wallSpillTexture = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d')!;
+    const g = ctx.createRadialGradient(24, 128, 6, 24, 128, 122);
+    g.addColorStop(0.00, 'rgba(130, 152, 198, 0.34)');
+    g.addColorStop(0.45, 'rgba(166, 140, 126, 0.14)');
+    g.addColorStop(1.00, 'rgba(0, 0, 0, 0.0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 256);
+    return new THREE.CanvasTexture(c);
+  }, []);
 
   return (
     <group>
-      {/* 1. Cool screen light spill onto front rows, fading with distance */}
-      <spotLight
-        ref={lightRefFront}
-        position={[0, 4.3, -12.5]}
-        target-position={[0, 0.9, -2.5]}
-        angle={0.95}
-        penumbra={0.95}
-        color="#9db8dc"
-        distance={26}
-        decay={1.8}
-        intensity={2.1}
-      />
-      {/* 2. Cool floor ambience wash near the screen */}
-      <pointLight
-        ref={lightRefFloor}
-        position={[0, 1.4, -7.8]}
-        color="#8ba6cc"
-        distance={18}
-        decay={2}
-        intensity={1.5}
-      />
-      {/* 3. Left nearby acoustic wall screen spill */}
-      <pointLight
-        ref={lightRefLeftPanel}
-        position={[-10.4, 4.2, -9.0]}
-        color="#8ca8cf"
-        distance={16}
-        decay={2}
-        intensity={1.3}
-      />
-      {/* 4. Right nearby acoustic wall screen spill */}
-      <pointLight
-        ref={lightRefRightPanel}
-        position={[10.4, 4.2, -9.0]}
-        color="#9ab0cf"
-        distance={16}
-        decay={2}
-        intensity={1.3}
-      />
+      {/* Baked floor & front-row light spill fading with distance from screen */}
+      <mesh position={[0, 0.03, -6.2]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[22, 14]} />
+        <meshBasicMaterial
+          map={spillTexture}
+          transparent
+          opacity={0.72}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
+      {/* Left nearby wall screen spill */}
+      <mesh position={[-12.48, 4.4, -7.2]} rotation={[0, Math.PI / 2, 0]}>
+        <planeGeometry args={[14, 9.6]} />
+        <meshBasicMaterial
+          map={wallSpillTexture}
+          transparent
+          opacity={0.32}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
+      {/* Right nearby wall screen spill */}
+      <mesh position={[12.48, 4.4, -7.2]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[14, 9.6]} />
+        <meshBasicMaterial
+          map={wallSpillTexture}
+          transparent
+          opacity={0.32}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
     </group>
   );
 };
@@ -670,16 +670,16 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
 
   return (
     <group>
-      {/* 1. Main Dark Carpeted Auditorium Subfloor (#14151B) */}
+      {/* 1. Main Dark Carpeted Auditorium Subfloor (#1A1B22) */}
       <mesh position={[0, -0.3, 0]}>
         <boxGeometry args={[26, 0.6, 32]} />
-        <meshStandardMaterial map={carpetTexture} roughness={0.92} color="#14151B" />
+        <meshStandardMaterial map={carpetTexture} roughness={0.92} color="#1A1B22" />
       </mesh>
 
       {/* Continuous Center Aisle Runner along Subfloor */}
       <mesh position={[0, 0.005, 3.5]}>
         <boxGeometry args={[1.7, 0.01, 26]} />
-        <meshStandardMaterial color="#101116" roughness={0.95} />
+        <meshStandardMaterial color="#15161c" roughness={0.95} />
       </mesh>
 
       {/* 2. 11 Stepped Tier Risers with Baked AO Strips & Thin Warm Aisle Step-Lights */}
@@ -688,7 +688,7 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
           {/* Carpeted riser block */}
           <mesh position={[0, riser.y / 2, riser.z]}>
             <boxGeometry args={[21.5, riser.y, 1.08]} />
-            <meshStandardMaterial map={carpetTexture} roughness={0.92} color="#15161B" />
+            <meshStandardMaterial map={carpetTexture} roughness={0.92} color="#1A1B22" />
           </mesh>
 
           {/* Faint baked AO strip under seat row */}
@@ -817,55 +817,13 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
         </group>
       ))}
 
-      {/* Part 1: Suspended Acoustic Ceiling with Hidden Architectural Cove Lighting & Downlights */}
+      {/* Clean Dark Acoustic Ceiling (seals flush to walls, zero stray cove strips) + 8 Downlights */}
       <group position={[0, 10.5, 0]}>
           {/* Main Dark Acoustic Ceiling Cloud Plane */}
           <mesh position={[0, 0, 0]}>
-            <boxGeometry args={[23.5, 0.35, 29]} />
-            <meshStandardMaterial color="#07090e" roughness={0.94} />
+            <boxGeometry args={[26.2, 0.35, 32]} />
+            <meshStandardMaterial color="#0c0d12" roughness={0.94} />
           </mesh>
-
-          {/* 1. Left Side Wall Cove Lighting (Hidden trough with warm emissive strip) */}
-          <group position={[-12.1, -0.15, 0]}>
-            {/* Concealing baffle / pelmet lip so viewer NEVER sees raw glowing strip */}
-            <mesh position={[0.25, -0.06, 0]}>
-              <boxGeometry args={[0.08, 0.14, 28]} />
-              <meshStandardMaterial color="#0b0e14" roughness={0.9} />
-            </mesh>
-            {/* Recessed warm emitter tucked inside cove */}
-            <mesh position={[0, 0.02, 0]}>
-              <boxGeometry args={[0.16, 0.02, 27.5]} />
-              <meshBasicMaterial color="#fed7aa" />
-            </mesh>
-          </group>
-
-          {/* 2. Right Side Wall Cove Lighting (Hidden trough with warm emissive strip) */}
-          <group position={[12.1, -0.15, 0]}>
-            {/* Concealing baffle / pelmet lip */}
-            <mesh position={[-0.25, -0.06, 0]}>
-              <boxGeometry args={[0.08, 0.14, 28]} />
-              <meshStandardMaterial color="#0b0e14" roughness={0.9} />
-            </mesh>
-            {/* Recessed warm emitter tucked inside cove */}
-            <mesh position={[0, 0.02, 0]}>
-              <boxGeometry args={[0.16, 0.02, 27.5]} />
-              <meshBasicMaterial color="#fed7aa" />
-            </mesh>
-          </group>
-
-          {/* 3. Front Cove Lighting above Screen (Hidden trough with warm emissive strip) */}
-          <group position={[0, -0.15, -13.2]}>
-            {/* Concealing baffle lip toward viewer */}
-            <mesh position={[0, -0.06, 0.25]}>
-              <boxGeometry args={[21.0, 0.14, 0.08]} />
-              <meshStandardMaterial color="#0b0e14" roughness={0.9} />
-            </mesh>
-            {/* Recessed warm emitter strip tucked behind lip */}
-            <mesh position={[0, 0.02, 0]}>
-              <boxGeometry args={[20.5, 0.02, 0.16]} />
-              <meshBasicMaterial color="#fed7aa" />
-            </mesh>
-          </group>
 
           {/* 4. 8 Architectural Recessed Downlights in 2 clean rows above the aisles */}
           {[-7, -2, 3, 8].map((pz, idx) => (
@@ -1062,6 +1020,84 @@ const AccessibleSeatMarks: React.FC<{
   );
 };
 
+// ─── Light Crowd on ~38% of Sold Seats (Muted colors, InstancedMesh, skipped in Lite mode) ───
+const CinemaCrowdSpectators: React.FC<{
+  seatsData: CinemaSeatInstance[];
+  soldKeys: string[];
+  isLiteMode: boolean;
+}> = ({ seatsData, soldKeys, isLiteMode }) => {
+  const crowdSeats = useMemo(() => {
+    if (isLiteMode) return [];
+    const soldSet = new Set(soldKeys);
+    return seatsData.filter((s, idx) => {
+      if (!soldSet.has(`${s.row}-${s.number}`)) return false;
+      // ~38% of sold seats have a seated person
+      const h = ((Math.sin((s.number * 31 + idx * 17) * 12.9898) * 43758.5453) % 1 + 1) % 1;
+      return h < 0.38;
+    });
+  }, [seatsData, soldKeys, isLiteMode]);
+
+  const personGeo = useMemo(() => {
+    const torso = new THREE.BoxGeometry(0.32, 0.36, 0.22).toNonIndexed();
+    torso.translate(0, 0.34, -0.02);
+    const head = new THREE.SphereGeometry(0.105, 8, 8).toNonIndexed();
+    head.translate(0, 0.62, -0.02);
+    const merged = mergeGeometries([torso, head], false);
+    merged.computeVertexNormals();
+    return merged;
+  }, []);
+
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+
+  useLayoutEffect(() => {
+    const mesh = meshRef.current;
+    if (!mesh || crowdSeats.length === 0) return;
+
+    const palette = [
+      new THREE.Color('#475569'),
+      new THREE.Color('#52525b'),
+      new THREE.Color('#78716c'),
+      new THREE.Color('#6b3f47'),
+      new THREE.Color('#3f4e45'),
+      new THREE.Color('#8c8274'),
+    ];
+
+    if (!mesh.instanceColor || mesh.instanceColor.count !== crowdSeats.length) {
+      mesh.instanceColor = new THREE.InstancedBufferAttribute(
+        new Float32Array(crowdSeats.length * 3),
+        3
+      );
+    }
+
+    const dummy = new THREE.Object3D();
+    crowdSeats.forEach((seat, idx) => {
+      dummy.position.set(seat.position[0], seat.position[1], seat.position[2]);
+      dummy.rotation.set(0, ((idx % 5) - 2) * 0.04, 0);
+      dummy.scale.setScalar(1.0);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(idx, dummy.matrix);
+      mesh.setColorAt(idx, palette[(seat.number + idx) % palette.length]);
+    });
+
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }, [crowdSeats]);
+
+  if (isLiteMode || crowdSeats.length === 0) return null;
+
+  return (
+    <instancedMesh
+      ref={meshRef}
+      args={[personGeo, undefined, crowdSeats.length]}
+      count={crowdSeats.length}
+      frustumCulled={false}
+    >
+      <meshStandardMaterial roughness={0.86} metalness={0.02} />
+    </instancedMesh>
+  );
+};
+
 // ─── Main CinemaMap3D Component ───
 export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
   sections,
@@ -1128,13 +1164,15 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
         const rowZ = -3.80 + letterIndex * 1.08;
         const rowY = 0.38 + letterIndex * 0.28;
         const halfSeats = Math.ceil(section.seatsPerRow / 2);
-        const seatPitch = tierKey === 'recliner' ? 0.96 : 0.78;
+        const seatPitch = tierKey === 'recliner' ? 1.24 : tierKey === 'premium' ? 0.98 : 0.88;
 
         for (let s = 0; s < section.seatsPerRow; s++) {
           const seatNum = s + 1;
-          const aisleOffset = s >= halfSeats ? 0.88 : -0.88;
+          const aisleOffset = s >= halfSeats ? 0.90 : -0.90;
           const seatX = (s - section.seatsPerRow / 2 + 0.5) * seatPitch + aisleOffset;
           const isAccessible = (rowLetter === 'A' || rowLetter === 'F') && (seatNum === 1 || seatNum === section.seatsPerRow);
+          const h = ((Math.sin((letterIndex + 1) * 127.1 + (s + 1) * 311.7) * 43758.5453) % 1 + 1) % 1;
+          const seatCol = baseCol.clone().multiplyScalar(0.93 + h * 0.14);
 
           list.push({
             instanceId: currentId++,
@@ -1145,7 +1183,7 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
             priceNPR: section.priceNPR,
             tier: section.tier,
             position: [seatX, rowY, rowZ],
-            baseColor: baseCol,
+            baseColor: seatCol,
             isAccessible,
           });
         }
@@ -1212,9 +1250,9 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
     if (onSelectSection) onSelectSection(seat.sectionId);
   };
 
-  // Overview Camera position: Studio 3/4 auditorium angle matching mockup
-  const overviewPos: [number, number, number] = [9.5, 8.8, 15.2];
-  const overviewTarget: [number, number, number] = [-0.8, 2.8, -3.6];
+  // Overview Camera position: Closer & lower (~5.6m height) so seats fill ~60% width and screen stays visible
+  const overviewPos: [number, number, number] = [6.8, 5.6, 10.6];
+  const overviewTarget: [number, number, number] = [-0.4, 2.5, -3.5];
 
   const targetPos = activeSeat ? activeSeat.cameraPosition : overviewPos;
   const targetLookAt = activeSeat ? activeSeat.cameraTarget : overviewTarget;
@@ -1289,7 +1327,7 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
       <Canvas
         frameloop="demand"
         dpr={[1, 1.5]}
-        camera={{ position: overviewPos, fov: 46 }}
+        camera={{ position: overviewPos, fov: 54 }}
         className={`w-full h-full ${isSeatView ? 'cursor-grab active:cursor-grabbing' : ''}`}
         gl={{
           antialias: true,
@@ -1312,10 +1350,10 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
         {/* Screen Light Spill onto front rows, side walls, and floor */}
         <CinemaAmbienceGlow isSeatView={isSeatView} isLiteMode={isLiteMode} />
 
-        {/* Cool Hemisphere + Subtle Warm Rim Light from behind seating */}
-        <hemisphereLight args={['#6b7f9e', '#1e1917', 1.25]} />
-        <ambientLight intensity={0.65} color="#94a3b8" />
-        <directionalLight position={[2, 12, 16]} intensity={1.65} color="#f0d6b8" />
+        {/* Cool Hemisphere + Raised Ambient Fill so darkest surfaces sit at 8-10% + Warm Rear Rim */}
+        <hemisphereLight args={['#758ba8', '#252120', 1.55]} />
+        <ambientLight intensity={0.95} color="#a0aec0" />
+        <directionalLight position={[2, 12, 16]} intensity={1.75} color="#f0d6b8" />
         {/* Front Screen Rim Spill */}
         <directionalLight
           position={[0, 4.3, -13.5]}
@@ -1405,6 +1443,9 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
 
         {/* Subtle Wheelchair Icon Badge for Accessible Seats */}
         <AccessibleSeatMarks seatsData={seatsData} soldKeys={soldKeys} />
+
+        {/* Light Crowd on ~38% of Sold Seats */}
+        <CinemaCrowdSpectators seatsData={seatsData} soldKeys={soldKeys} isLiteMode={isLiteMode} />
 
         {/* Selected / Active Seat Warm Amber Emissive + Thin Outline */}
         {(() => {

@@ -35,10 +35,10 @@ function createCarpetTexture(): THREE.CanvasTexture {
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#0d0d10';
+  ctx.fillStyle = '#c8cbd2';
   ctx.fillRect(0, 0, size, size);
 
-  ctx.strokeStyle = '#141418';
+  ctx.strokeStyle = '#b4b8c0';
   ctx.lineWidth = 1;
   const step = 16;
   for (let i = 0; i <= size; i += step) {
@@ -56,7 +56,7 @@ function createCarpetTexture(): THREE.CanvasTexture {
   for (let i = 0; i < 4000; i++) {
     const x = Math.random() * size;
     const y = Math.random() * size;
-    const v = 10 + Math.random() * 12;
+    const v = 176 + Math.random() * 28;
     ctx.fillStyle = `rgb(${v},${v},${v + 2})`;
     ctx.fillRect(x, y, 1.5, 1.5);
   }
@@ -106,27 +106,43 @@ function createFabricBumpTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-// ─── Smooth Vertical Twilight Screen Texture (No blotchy radial circles) ───
+// ─── Dark Cinematic Screen Texture (Deep blue-to-dusk gradient with soft stars) ───
 function createCinematicScreenTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
   canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
 
-  // Smooth linear vertical twilight gradient (cool slate-blue top -> warm horizon bottom)
+  // Deep blue-to-dusk gradient (peaks well below white)
   const baseGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  baseGrad.addColorStop(0.0, '#4f6d8c');
-  baseGrad.addColorStop(0.42, '#7d8fa6');
-  baseGrad.addColorStop(0.76, '#b8a296');
-  baseGrad.addColorStop(1.0, '#d8aa82');
+  baseGrad.addColorStop(0.0, '#0b1628');
+  baseGrad.addColorStop(0.38, '#172947');
+  baseGrad.addColorStop(0.72, '#243b61');
+  baseGrad.addColorStop(0.90, '#384a6b');
+  baseGrad.addColorStop(1.0, '#4d4759');
   ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // A few soft stars in the upper twilight sky
+  for (let s = 0; s < 36; s++) {
+    const sx = (Math.sin(s * 91.3 + 4.7) * 0.5 + 0.5) * canvas.width;
+    const sy = (Math.cos(s * 57.1 + 9.2) * 0.5 + 0.5) * (canvas.height * 0.62);
+    const sr = 0.8 + (Math.sin(s * 29.7) * 0.5 + 0.5) * 1.4;
+    const sa = 0.18 + (Math.cos(s * 43.9) * 0.5 + 0.5) * 0.35;
+    const starGrad = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr * 2.2);
+    starGrad.addColorStop(0.0, `rgba(215, 228, 248, ${sa.toFixed(2)})`);
+    starGrad.addColorStop(1.0, 'rgba(215, 228, 248, 0.0)');
+    ctx.fillStyle = starGrad;
+    ctx.beginPath();
+    ctx.arc(sx, sy, sr * 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   // Subtle dithering noise to eliminate banding
   const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const data = imgData.data;
   for (let i = 0; i < data.length; i += 4) {
-    const noise = (Math.random() - 0.5) * 4;
+    const noise = (Math.random() - 0.5) * 3;
     data[i] = Math.min(255, Math.max(0, data[i] + noise));
     data[i + 1] = Math.min(255, Math.max(0, data[i + 1] + noise));
     data[i + 2] = Math.min(255, Math.max(0, data[i + 2] + noise));
@@ -363,25 +379,25 @@ function buildStandardGeometry(): THREE.BufferGeometry {
   return merged;
 }
 
-// ─── Cinema Seat Palette (Readable Navy Standard/Premium, Richer Burgundy Recliner, Amber Selected) ───
+// ─── Cinema Seat Palette (Muted Navy Standard, Deep Burgundy Recliner, Amber Selected) ───
 const TIER_COLORS = {
   recliner: {
-    base: new THREE.Color('#7A1F2B'),    // Rich burgundy
-    hover: new THREE.Color('#9a2a39'),   // Gentle brightness lift
+    base: new THREE.Color('#5E1A26'),    // Deep burgundy
+    hover: new THREE.Color('#752332'),   // Gentle brightness lift
     selected: new THREE.Color('#F5B335'),// Warm amber
-    sold: new THREE.Color('#1c1e26'),    // Low-contrast sold
+    sold: new THREE.Color('#181920'),    // Low-contrast sold
   },
   premium: {
-    base: new THREE.Color('#313e5c'),    // Lighter slate-navy fabric
-    hover: new THREE.Color('#42537a'),
+    base: new THREE.Color('#2D3854'),    // Muted slate-navy fabric
+    hover: new THREE.Color('#3B4A6E'),
     selected: new THREE.Color('#F5B335'),
-    sold: new THREE.Color('#1c1e26'),
+    sold: new THREE.Color('#181920'),
   },
   standard: {
-    base: new THREE.Color('#2A3550'),    // Lighter navy fabric
-    hover: new THREE.Color('#3b4b70'),
+    base: new THREE.Color('#26304A'),    // Muted navy fabric
+    hover: new THREE.Color('#344263'),
     selected: new THREE.Color('#F5B335'),
-    sold: new THREE.Color('#1c1e26'),
+    sold: new THREE.Color('#181920'),
   },
 };
 
@@ -516,9 +532,9 @@ const CinemaAmbienceGlow: React.FC<{ isSeatView: boolean; isLiteMode: boolean }>
       ? 1.0
       : 1.0 + 0.038 * Math.sin(state.clock.elapsedTime * 0.75);
 
-    const baseFront = isSeatView ? 3.2 : 2.6;
-    const baseFloor = isSeatView ? 2.2 : 1.8;
-    const basePanel = isSeatView ? 2.0 : 1.7;
+    const baseFront = isSeatView ? 2.6 : 2.1;
+    const baseFloor = isSeatView ? 1.8 : 1.5;
+    const basePanel = isSeatView ? 1.5 : 1.3;
 
     if (lightRefFront.current) lightRefFront.current.intensity = baseFront * factor;
     if (lightRefFloor.current) lightRefFloor.current.intensity = baseFloor * factor;
@@ -528,40 +544,44 @@ const CinemaAmbienceGlow: React.FC<{ isSeatView: boolean; isLiteMode: boolean }>
 
   return (
     <group>
-      {/* 1. Forward screen spill onto audience and front rows */}
+      {/* 1. Cool screen light spill onto front rows, fading with distance */}
       <spotLight
         ref={lightRefFront}
         position={[0, 4.3, -12.5]}
-        target-position={[0, 1.0, -3.0]}
+        target-position={[0, 0.9, -2.5]}
         angle={0.95}
         penumbra={0.95}
-        color="#c8d4e3"
-        distance={28}
-        intensity={2.6}
+        color="#9db8dc"
+        distance={26}
+        decay={1.8}
+        intensity={2.1}
       />
-      {/* 2. Soft floor ambience wash near screen */}
+      {/* 2. Cool floor ambience wash near the screen */}
       <pointLight
         ref={lightRefFloor}
-        position={[0, 1.2, -7.5]}
-        color="#d9be9f"
-        distance={20}
-        intensity={1.8}
+        position={[0, 1.4, -7.8]}
+        color="#8ba6cc"
+        distance={18}
+        decay={2}
+        intensity={1.5}
       />
-      {/* 3. Left acoustic panel wash */}
+      {/* 3. Left nearby acoustic wall screen spill */}
       <pointLight
         ref={lightRefLeftPanel}
-        position={[-10.8, 4.2, -8.5]}
-        color="#8fa4bd"
-        distance={18}
-        intensity={1.7}
+        position={[-10.4, 4.2, -9.0]}
+        color="#8ca8cf"
+        distance={16}
+        decay={2}
+        intensity={1.3}
       />
-      {/* 4. Right acoustic panel wash */}
+      {/* 4. Right nearby acoustic wall screen spill */}
       <pointLight
         ref={lightRefRightPanel}
-        position={[10.8, 4.2, -8.5]}
-        color="#d4b292"
-        distance={18}
-        intensity={1.7}
+        position={[10.4, 4.2, -9.0]}
+        color="#9ab0cf"
+        distance={16}
+        decay={2}
+        intensity={1.3}
       />
     </group>
   );
@@ -616,13 +636,13 @@ const CleanCinematicScreen: React.FC = () => {
         <meshStandardMaterial color="#07080c" roughness={0.38} metalness={0.82} />
       </mesh>
 
-      {/* 3. Emissive Screen Surface (Smooth twilight gradient, 1.65 emissive intensity) */}
+      {/* 3. Emissive Screen Surface (Dark twilight gradient, 0.85 emissive intensity: brightest without clipping) */}
       <mesh geometry={curveGeometry}>
         <meshStandardMaterial
           map={screenTexture}
           emissive="#ffffff"
           emissiveMap={screenTexture}
-          emissiveIntensity={1.65}
+          emissiveIntensity={0.85}
           roughness={0.85}
           metalness={0.02}
           side={THREE.DoubleSide}
@@ -647,16 +667,16 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
 
   return (
     <group>
-      {/* 1. Main Dark Carpeted Auditorium Subfloor (#15161B) */}
+      {/* 1. Main Dark Carpeted Auditorium Subfloor (#14151B) */}
       <mesh position={[0, -0.3, 0]}>
         <boxGeometry args={[26, 0.6, 32]} />
-        <meshStandardMaterial map={carpetTexture} roughness={0.92} color="#15161B" />
+        <meshStandardMaterial map={carpetTexture} roughness={0.92} color="#14151B" />
       </mesh>
 
       {/* Continuous Center Aisle Runner along Subfloor */}
       <mesh position={[0, 0.005, 3.5]}>
         <boxGeometry args={[1.7, 0.01, 26]} />
-        <meshStandardMaterial color="#111217" roughness={0.95} />
+        <meshStandardMaterial color="#101116" roughness={0.95} />
       </mesh>
 
       {/* 2. 11 Stepped Tier Risers with Baked AO Strips & Thin Warm Aisle Step-Lights */}
@@ -665,7 +685,7 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
           {/* Carpeted riser block */}
           <mesh position={[0, riser.y / 2, riser.z]}>
             <boxGeometry args={[21.5, riser.y, 1.45]} />
-            <meshStandardMaterial map={carpetTexture} roughness={0.92} color="#15161B" />
+            <meshStandardMaterial map={carpetTexture} roughness={0.92} color="#14151B" />
           </mesh>
 
           {/* Faint baked AO strip under seat row */}
@@ -712,14 +732,23 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
         </group>
       ))}
 
-      {/* 3. Side Walls: Dark Charcoal (#1C1E28 left, #251C24 right) Acoustic Panels */}
+      {/* 3. Side Walls: Dark Acoustic Panels (#1B1E2B left, #241C26 right) with subtle vertical gradient */}
       <mesh position={[-12.8, 5.5, 0]}>
         <boxGeometry args={[0.5, 12, 32]} />
-        <meshStandardMaterial color="#1C1E28" roughness={0.86} />
+        <meshStandardMaterial color="#1B1E2B" roughness={0.86} />
       </mesh>
       <mesh position={[12.8, 5.5, 0]}>
         <boxGeometry args={[0.5, 12, 32]} />
-        <meshStandardMaterial color="#251C24" roughness={0.86} />
+        <meshStandardMaterial color="#241C26" roughness={0.86} />
+      </mesh>
+      {/* Subtle lighter acoustic wash near screen on left & right walls */}
+      <mesh position={[-12.53, 4.6, -7.5]} rotation={[0, Math.PI / 2, 0]}>
+        <planeGeometry args={[12, 8.5]} />
+        <meshStandardMaterial color="#272c40" roughness={0.88} transparent opacity={0.42} />
+      </mesh>
+      <mesh position={[12.53, 4.6, -7.5]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[12, 8.5]} />
+        <meshStandardMaterial color="#332836" roughness={0.88} transparent opacity={0.42} />
       </mesh>
 
       {/* 4. Visible Vertical Panel Seams & Small Wall Speakers with Faint Warm Sconce Light */}
@@ -728,12 +757,12 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
         return (
           <group key={`seam-pair-${i}`}>
             <mesh position={[-12.52, 5.5, z]}>
-              <boxGeometry args={[0.04, 10.5, 0.04]} />
-              <meshStandardMaterial color="#10121a" roughness={0.8} />
+              <boxGeometry args={[0.04, 10.5, 0.045]} />
+              <meshStandardMaterial color="#11131c" roughness={0.78} />
             </mesh>
             <mesh position={[12.52, 5.5, z]}>
-              <boxGeometry args={[0.04, 10.5, 0.04]} />
-              <meshStandardMaterial color="#161015" roughness={0.8} />
+              <boxGeometry args={[0.04, 10.5, 0.045]} />
+              <meshStandardMaterial color="#171119" roughness={0.78} />
             </mesh>
           </group>
         );
@@ -1246,7 +1275,7 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
         />
 
         <color attach="background" args={['#0A0B10']} />
-        <fog attach="fog" args={['#0A0B10', 30, 90]} />
+        <fog attach="fog" args={['#0A0B10', 22, 65]} />
 
         {/* Automatic Resource Disposal on Unmount */}
         <CinemaSceneDisposer />
@@ -1257,13 +1286,13 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
         {/* Moderate Hemisphere (cool blue-grey sky, dark warm ground) + Ambient Fill */}
         <hemisphereLight args={['#647896', '#1f1a18', 1.35]} />
         <ambientLight intensity={0.75} color="#94a3b8" />
-        {/* Subtle Rim Light from behind & above so seat outlines & armrests separate cleanly */}
-        <directionalLight position={[3, 14, 18]} intensity={1.6} color="#f2dcc2" />
+        {/* Soft Rim Light from behind & above so seat top edges & backrests separate from the floor */}
+        <directionalLight position={[2, 13, 18]} intensity={1.75} color="#cbd5e1" />
         {/* Front Screen Rim Spill */}
         <directionalLight
           position={[0, 4.3, -13.5]}
-          intensity={isSeatView ? 1.5 : 1.15}
-          color="#cbd5e1"
+          intensity={isSeatView ? 1.25 : 0.95}
+          color="#a8c0e0"
         />
 
         {/* Dynamic Camera Animation Rig */}

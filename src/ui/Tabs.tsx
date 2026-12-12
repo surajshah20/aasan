@@ -32,10 +32,10 @@ export const Tabs: React.FC<TabsProps> = ({ options, value, onChange, className 
             aria-selected={active}
             onClick={() => onChange(opt.value)}
             className={cn(
-              'px-3 py-1.5 rounded-[6px] text-xs font-medium transition-colors duration-150 ease-studio whitespace-nowrap cursor-pointer',
+              'px-3 py-1.5 rounded-[6px] text-sm font-medium transition-colors duration-150 ease-studio whitespace-nowrap cursor-pointer',
               active
                 ? 'bg-[#17171A] text-[#EDEDED]'
-                : 'text-[#8A8A90] hover:text-[#EDEDED]'
+                : 'text-[#9A9AA2] hover:text-[#EDEDED]'
             )}
           >
             {opt.label}

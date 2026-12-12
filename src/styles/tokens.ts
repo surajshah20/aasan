@@ -6,7 +6,7 @@ export const tokens = {
     hairline: 'rgba(255, 255, 255, 0.08)',
     hairlineStrong: 'rgba(255, 255, 255, 0.14)',
     text: '#EDEDED',
-    muted: '#8A8A90',
+    muted: '#9A9AA2',
     accent: '#F5B335',
     accentText: '#0A0A0B',
     logoCrimson: '#dc143c',

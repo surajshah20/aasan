@@ -63,7 +63,7 @@ export const LandingHero: React.FC = () => {
                 : 'See your seat before you book.'}
             </h1>
 
-            <p className="text-base sm:text-[18px] text-[#8A8A90] font-normal leading-relaxed mb-8 max-w-[440px]">
+            <p className="text-base sm:text-[18px] text-[#9A9AA2] font-normal leading-relaxed mb-8 max-w-[440px]">
               {language === 'ne'
                 ? 'रंगशालाको मैदान वा सिनेमाको पर्दा आफ्नै सिटको आँखाबाट ३D मा हेर्नुहोस्।'
                 : 'Preview the pitch or cinema screen from your exact seat in 3D before paying.'}
@@ -105,7 +105,7 @@ export const LandingHero: React.FC = () => {
           className="group relative w-full aspect-[16/9] sm:aspect-[21/9] rounded-[14px] border border-white/[0.08] overflow-hidden bg-[#111113] cursor-pointer"
         >
           <img
-            src="/landing/cinema-card-bg.jpg"
+            src="/landing/cinema-card-bg.webp"
             alt={language === 'ne' ? '३D सिनेमा सिट दृश्य' : '3D Cinema auditorium seat preview'}
             className="w-full h-full object-cover transition-transform duration-300 ease-studio group-hover:scale-[1.015]"
             loading="lazy"
@@ -113,8 +113,8 @@ export const LandingHero: React.FC = () => {
           <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0B]/90 via-transparent to-transparent" />
           <div className="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 flex items-end justify-between gap-4">
             <div>
-              <p className="text-xs text-[#8A8A90] mb-1">
-                {language === 'ne' ? 'अहिले प्रदर्शनमा · QFX सिभिल मल' : 'Now Showing · QFX Civil Mall, Audi 1'}
+              <p className="text-xs text-[#9A9AA2] mb-1">
+                {language === 'ne' ? 'रोयल रिक्लाइनर · पङ्क्ति K · सिट ७' : 'Royal Recliner · Row K · Seat 7'}
               </p>
               <p className="text-base sm:text-xl font-medium text-[#EDEDED]">
                 {language === 'ne' ? 'ललित माया — ३D हल दृश्य खोल्नुहोस्' : 'Lalit Maya — Enter 3D Auditorium'}
@@ -137,11 +137,11 @@ export const LandingHero: React.FC = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-10 sm:gap-12">
           <div>
-            <p className="text-xs font-mono text-[#8A8A90] tabular-nums mb-3">01</p>
+            <p className="text-xs font-mono text-[#9A9AA2] tabular-nums mb-3">01</p>
             <h3 className="text-base font-medium text-[#EDEDED] mb-2">
               {language === 'ne' ? 'खेल वा हल रोज्नुहोस्' : 'Pick a venue'}
             </h3>
-            <p className="text-sm text-[#8A8A90] leading-relaxed">
+            <p className="text-[14px] sm:text-[15px] text-[#9A9AA2] leading-relaxed">
               {language === 'ne'
                 ? 'टि.यु. क्रिकेट मैदानका स्ट्यान्ड वा काठमाडौं उपत्यकाका सिनेमा हलहरू छान्नुहोस्।'
                 : 'Choose an upcoming match at TU Cricket Ground or a screening across Kathmandu Valley.'}
@@ -149,11 +149,11 @@ export const LandingHero: React.FC = () => {
           </div>
 
           <div>
-            <p className="text-xs font-mono text-[#8A8A90] tabular-nums mb-3">02</p>
+            <p className="text-xs font-mono text-[#9A9AA2] tabular-nums mb-3">02</p>
             <h3 className="text-base font-medium text-[#EDEDED] mb-2">
               {language === 'ne' ? 'सिटको दृश्य जाँच्नुहोस्' : 'Sit in the seat'}
             </h3>
-            <p className="text-sm text-[#8A8A90] leading-relaxed">
+            <p className="text-[14px] sm:text-[15px] text-[#9A9AA2] leading-relaxed">
               {language === 'ne'
                 ? 'कुनै पनि सिटमा क्लिक गरी त्यहाँबाट देखिने मैदान वा पर्दाको कोण ३D मा हेर्नुहोस्।'
                 : 'Click any seat to fly to eye level and inspect the exact sightline before committing.'}
@@ -161,11 +161,11 @@ export const LandingHero: React.FC = () => {
           </div>
 
           <div>
-            <p className="text-xs font-mono text-[#8A8A90] tabular-nums mb-3">03</p>
+            <p className="text-xs font-mono text-[#9A9AA2] tabular-nums mb-3">03</p>
             <h3 className="text-base font-medium text-[#EDEDED] mb-2">
               {language === 'ne' ? 'तुरुन्त पास प्राप्त गर्नुहोस्' : 'Get your pass'}
             </h3>
-            <p className="text-sm text-[#8A8A90] leading-relaxed">
+            <p className="text-[14px] sm:text-[15px] text-[#9A9AA2] leading-relaxed">
               {language === 'ne'
                 ? 'eSewa, Khalti, Fonepay वा IME Pay मार्फत डेमो भुक्तानी पूरा गरी QR टिकट डाउनलोड गर्नुहोस्।'
                 : 'Complete the mock wallet flow and download your QR pass as PDF or image.'}
@@ -181,7 +181,7 @@ export const LandingHero: React.FC = () => {
             <h2 className="text-2xl sm:text-[32px] font-semibold tracking-[-0.02em] text-[#EDEDED] mb-1">
               {stadiumVenue.name[language]}
             </h2>
-            <p className="text-sm text-[#8A8A90]">
+            <p className="text-[14px] sm:text-[15px] text-[#9A9AA2]">
               Kirtipur, Kathmandu · {language === 'ne' ? 'आगामी खेलहरू' : 'Upcoming matches'}
             </p>
           </div>
@@ -214,15 +214,15 @@ export const LandingHero: React.FC = () => {
                 <p className="text-sm sm:text-[15px] font-medium text-[#EDEDED] truncate">
                   {evt.title[language]}
                 </p>
-                <p className="text-xs text-[#8A8A90] mt-0.5 tabular-nums">
+                <p className="text-xs text-[#9A9AA2] mt-0.5 tabular-nums">
                   {evt.dateISO} · {evt.time}
                 </p>
               </div>
               <div className="flex items-center gap-6 shrink-0">
-                <span className="text-sm text-[#EDEDED] tabular-nums">
+                <span className="text-[14px] sm:text-[15px] text-[#EDEDED] tabular-nums">
                   {language === 'ne' ? 'रू ४५० बाट' : 'from NPR 450'}
                 </span>
-                <span className="hidden sm:inline text-xs text-[#8A8A90]">
+                <span className="hidden sm:inline text-sm text-[#9A9AA2]">
                   {language === 'ne' ? 'उपलब्ध' : 'Available'}
                 </span>
               </div>
@@ -237,7 +237,7 @@ export const LandingHero: React.FC = () => {
           <h2 className="text-2xl sm:text-[32px] font-semibold tracking-[-0.02em] text-[#EDEDED] mb-1">
             {language === 'ne' ? 'सिनेमा हलहरू' : 'Cinemas & Screens'}
           </h2>
-          <p className="text-sm text-[#8A8A90]">
+          <p className="text-[14px] sm:text-[15px] text-[#9A9AA2]">
             {language === 'ne'
               ? 'पङ्क्तिमा क्लिक गरी ३D हल दृश्य हेर्नुहोस्।'
               : 'Select any hall to inspect seat sightlines in 3D.'}
@@ -266,7 +266,7 @@ export const LandingHero: React.FC = () => {
           {/* Desktop Table */}
           <table className="hidden sm:table w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-white/[0.08] text-xs text-[#8A8A90] font-normal">
+              <tr className="border-b border-white/[0.08] text-[12px] uppercase tracking-[0.04em] text-[#9A9AA2] font-normal">
                 <th className="py-3 px-3 font-normal">{language === 'ne' ? 'हल / चेन' : 'Hall'}</th>
                 <th className="py-3 px-3 font-normal">{language === 'ne' ? 'स्थान' : 'City'}</th>
                 <th className="py-3 px-3 font-normal">{language === 'ne' ? 'स्थिति' : 'Availability'}</th>
@@ -278,7 +278,7 @@ export const LandingHero: React.FC = () => {
             <tbody className="divide-y divide-white/[0.08]">
               {filteredCinemas.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="py-10 text-center text-sm text-[#8A8A90]">
+                  <td colSpan={4} className="py-10 text-center text-[14px] sm:text-[15px] text-[#9A9AA2]">
                     {language === 'ne' ? 'कुनै हल भेटिएन।' : 'No cinemas match your search.'}
                   </td>
                 </tr>
@@ -300,15 +300,15 @@ export const LandingHero: React.FC = () => {
                       }}
                       tabIndex={0}
                       role="button"
-                      className="h-14 text-sm text-[#EDEDED] hover:bg-[#17171A] transition-colors duration-150 ease-studio cursor-pointer"
+                      className="h-14 text-[14px] sm:text-[15px] text-[#EDEDED] hover:bg-[#17171A] transition-colors duration-150 ease-studio cursor-pointer"
                     >
                       <td className="px-3 font-medium">
                         {cinema.name[language]}
                       </td>
-                      <td className="px-3 text-[#8A8A90]">
+                      <td className="px-3 text-[#9A9AA2]">
                         {cinema.location}
                       </td>
-                      <td className="px-3 text-[#8A8A90] text-xs">
+                      <td className="px-3 text-[#9A9AA2] text-[14px]">
                         {language === 'ne' ? 'उपलब्ध' : 'Available'}
                       </td>
                       <td className="px-3 text-right text-[#EDEDED] tabular-nums">
@@ -324,7 +324,7 @@ export const LandingHero: React.FC = () => {
           {/* Mobile Clean Rows (< sm) */}
           <div className="sm:hidden divide-y divide-white/[0.08]">
             {filteredCinemas.length === 0 ? (
-              <div className="py-10 text-center text-sm text-[#8A8A90]">
+              <div className="py-10 text-center text-[14px] text-[#9A9AA2]">
                 {language === 'ne' ? 'कुनै हल भेटिएन।' : 'No cinemas match your search.'}
               </div>
             ) : (
@@ -342,16 +342,16 @@ export const LandingHero: React.FC = () => {
                     className="py-3.5 px-1 flex items-center justify-between gap-3 active:bg-[#17171A] cursor-pointer"
                   >
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-[#EDEDED] truncate">
+                      <p className="text-[14px] font-medium text-[#EDEDED] truncate">
                         {cinema.name[language]}
                       </p>
-                      <p className="text-xs text-[#8A8A90] truncate mt-0.5">
+                      <p className="text-xs text-[#9A9AA2] truncate mt-0.5">
                         {cinema.location}
                       </p>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="text-sm text-[#EDEDED] tabular-nums">NPR {minPrice}</p>
-                      <p className="text-[11px] text-[#8A8A90]">
+                      <p className="text-[14px] text-[#EDEDED] tabular-nums">NPR {minPrice}</p>
+                      <p className="text-xs text-[#9A9AA2]">
                         {language === 'ne' ? 'उपलब्ध' : 'Available'}
                       </p>
                     </div>

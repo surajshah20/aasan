@@ -7,7 +7,7 @@ export const Footer: React.FC = () => {
   const { isLiteMode, toggleLiteMode } = useBookingStore();
 
   return (
-    <footer className="w-full border-t border-white/[0.08] bg-[#0A0A0B] py-10 px-4 sm:px-6 text-xs text-[#8A8A90]">
+    <footer className="w-full border-t border-white/[0.08] bg-[#0A0A0B] py-10 px-4 sm:px-6 text-xs text-[#9A9AA2]">
       <div className="max-w-[1200px] mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <img src="/brand/symbol.svg" alt="Aasan" className="w-4 h-4 object-contain" />
@@ -43,7 +43,11 @@ export const Footer: React.FC = () => {
             {language === 'ne' ? 'English' : 'नेपाली'}
           </button>
           <span className="text-white/[0.12]">·</span>
-          <span>Demo concept</span>
+          <span className="text-xs text-[#9A9AA2]">
+            {language === 'ne'
+              ? 'डेमो अवधारणा — कुनै पनि स्थानसँग आबद्ध छैन'
+              : 'Demo concept — not affiliated with any venue'}
+          </span>
         </div>
       </div>
     </footer>

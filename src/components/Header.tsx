@@ -4,7 +4,7 @@ import { useBookingStore } from '../store/useBookingStore';
 import venuesData from '../data/venues.json';
 import eventsData from '../data/events.json';
 import { Venue, EventItem } from '../types';
-import { ArrowLeft, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { cn } from '../ui';
 
 export const Header: React.FC = () => {
@@ -115,18 +115,6 @@ export const Header: React.FC = () => {
       <div className="h-full max-w-[1200px] mx-auto flex items-center justify-between gap-4">
         {/* Left: Wordmark (on landing) OR small left-aligned context text (on inner screens) */}
         <div className="flex items-center gap-3 min-w-0">
-          {!isLanding && (
-            <button
-              type="button"
-              onClick={() => setView('landing')}
-              className="p-1.5 -ml-1.5 rounded-[8px] text-[#8A8A90] hover:text-[#EDEDED] hover:bg-white/[0.05] transition-colors duration-150 shrink-0 cursor-pointer"
-              title={t('back_to_home')}
-              aria-label={t('back_to_home')}
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </button>
-          )}
-
           <button
             type="button"
             onClick={() => {
@@ -144,7 +132,7 @@ export const Header: React.FC = () => {
           </button>
 
           {!isLanding && (
-            <p className="hidden sm:block text-xs sm:text-sm text-[#8A8A90] truncate min-w-0 font-normal">
+            <p className="hidden sm:block text-xs sm:text-sm text-[#9A9AA2] truncate min-w-0 font-normal">
               {contextSummary}
             </p>
           )}
@@ -152,7 +140,7 @@ export const Header: React.FC = () => {
 
         {/* Center/Left-aligned Nav Links on Landing (Desktop) */}
         {isLanding && (
-          <nav className="hidden md:flex items-center gap-7 text-sm text-[#8A8A90]">
+          <nav className="hidden md:flex items-center gap-7 text-sm text-[#9A9AA2]">
             <button
               type="button"
               onClick={() => scrollToSection('stadium-section')}
@@ -177,27 +165,27 @@ export const Header: React.FC = () => {
           </nav>
         )}
 
-        {/* Right: Quiet 3D | 2D toggle + EN | नेपाली text toggle */}
-        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+        {/* Right: Grouped 3D | 2D view toggle + 1px hairline divider + EN | नेपाली language toggle */}
+        <div className="flex items-center gap-4 shrink-0">
           {(currentView === 'venue' || isLanding) && (
-            <div className="flex items-center gap-1.5 text-xs">
+            <div className="flex items-center gap-2 text-xs" role="group" aria-label="View mode">
               <button
                 type="button"
                 onClick={() => setLiteMode(false)}
                 className={cn(
-                  'transition-colors duration-150 cursor-pointer',
-                  !isLiteMode ? 'text-[#EDEDED] font-medium' : 'text-[#8A8A90] hover:text-[#EDEDED]'
+                  'transition-opacity duration-150 cursor-pointer text-[#EDEDED]',
+                  !isLiteMode ? 'opacity-100 font-medium' : 'opacity-50 hover:opacity-80'
                 )}
               >
                 3D
               </button>
-              <span className="text-white/[0.14] select-none">|</span>
+              <span className="text-white/[0.18] select-none">|</span>
               <button
                 type="button"
                 onClick={() => setLiteMode(true)}
                 className={cn(
-                  'transition-colors duration-150 cursor-pointer',
-                  isLiteMode ? 'text-[#EDEDED] font-medium' : 'text-[#8A8A90] hover:text-[#EDEDED]'
+                  'transition-opacity duration-150 cursor-pointer text-[#EDEDED]',
+                  isLiteMode ? 'opacity-100 font-medium' : 'opacity-50 hover:opacity-80'
                 )}
               >
                 2D
@@ -205,24 +193,28 @@ export const Header: React.FC = () => {
             </div>
           )}
 
-          <div className="flex items-center gap-1.5 text-xs">
+          {(currentView === 'venue' || isLanding) && (
+            <span className="h-3.5 w-px bg-white/[0.12]" aria-hidden="true" />
+          )}
+
+          <div className="flex items-center gap-2 text-xs" role="group" aria-label="Language">
             <button
               type="button"
               onClick={() => setLanguage('en')}
               className={cn(
-                'transition-colors duration-150 cursor-pointer',
-                language === 'en' ? 'text-[#EDEDED] font-medium' : 'text-[#8A8A90] hover:text-[#EDEDED]'
+                'transition-opacity duration-150 cursor-pointer text-[#EDEDED]',
+                language === 'en' ? 'opacity-100 font-medium' : 'opacity-50 hover:opacity-80'
               )}
             >
               EN
             </button>
-            <span className="text-white/[0.14] select-none">|</span>
+            <span className="text-white/[0.18] select-none">|</span>
             <button
               type="button"
               onClick={() => setLanguage('ne')}
               className={cn(
-                'transition-colors duration-150 cursor-pointer',
-                language === 'ne' ? 'text-[#EDEDED] font-medium' : 'text-[#8A8A90] hover:text-[#EDEDED]'
+                'transition-opacity duration-150 cursor-pointer text-[#EDEDED]',
+                language === 'ne' ? 'opacity-100 font-medium' : 'opacity-50 hover:opacity-80'
               )}
             >
               नेपाली

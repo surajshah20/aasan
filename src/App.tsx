@@ -1,7 +1,7 @@
 import React, { useEffect, Suspense, lazy } from 'react';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
-import { LandingHero } from './features/landing/LandingHero';
+const LandingHero = lazy(() => import('./features/landing/LandingHero').then((m) => ({ default: m.LandingHero })));
 import { useBookingStore } from './store/useBookingStore';
 import { initUrlRouting } from './lib/urlRouting';
 import { PerfOverlay } from './components/PerfOverlay';

@@ -7,6 +7,10 @@ export default {
   theme: {
     extend: {
       colors: {
+        ink: '#0A0A0B',
+        deep: '#111113',
+        cream: '#F3EEE4',
+        'warm-grey': '#D9D2C5',
         bg: '#0A0A0B',
         canvas: '#0A0A0B',
         surface: '#111113',
@@ -20,8 +24,9 @@ export default {
         crimson: '#dc143c',
       },
       fontFamily: {
+        serif: ['"Instrument Serif"', '"Noto Serif Devanagari"', 'Georgia', 'serif'],
         sans: ['Inter', '"Noto Sans Devanagari"', 'system-ui', '-apple-system', 'sans-serif'],
-        display: ['Inter', '"Noto Sans Devanagari"', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['"Instrument Serif"', '"Noto Serif Devanagari"', 'Georgia', 'serif'],
         mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
       },
       borderRadius: {

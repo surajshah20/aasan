@@ -21,13 +21,30 @@ export const Header: React.FC = () => {
   } = useBookingStore();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [overCream, setOverCream] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 16);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 16);
+      if (currentView !== 'landing') {
+        setOverCream(false);
+        return;
+      }
+      const creamSections = document.querySelectorAll('[data-surface="cream"]');
+      let isCream = false;
+      for (const el of creamSections) {
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= 28 && rect.bottom >= 28) {
+          isCream = true;
+          break;
+        }
+      }
+      setOverCream(isCream);
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  }, [currentView]);
 
   const venues = venuesData as unknown as Venue[];
   const events = eventsData as unknown as EventItem[];
@@ -102,6 +119,8 @@ export const Header: React.FC = () => {
 
   const isLanding = currentView === 'landing';
 
+  const isLightHeader = isLanding && overCream;
+
   return (
     <header
       className={cn(
@@ -109,7 +128,9 @@ export const Header: React.FC = () => {
         isLanding ? 'fixed top-0 left-0 right-0' : 'sticky top-0',
         isLanding && !scrolled
           ? 'bg-transparent border-b border-transparent'
-          : 'bg-[#0A0A0B]/90 backdrop-blur-md border-b border-white/[0.08]'
+          : isLightHeader
+            ? 'bg-[#F3EEE4]/92 backdrop-blur-md border-b border-black/[0.08]'
+            : 'bg-[#0A0A0B]/90 backdrop-blur-md border-b border-white/[0.08]'
       )}
     >
       <div className="h-full max-w-[1200px] mx-auto flex items-center justify-between gap-4">
@@ -126,7 +147,7 @@ export const Header: React.FC = () => {
             <span className="w-6 h-6 flex items-center justify-center shrink-0">
               <img src="/brand/symbol.svg" alt="Aasan" className="w-5 h-5 object-contain" />
             </span>
-            <span className="font-medium text-sm tracking-tight text-[#EDEDED]">
+            <span className={cn('font-medium text-sm tracking-tight transition-colors', isLightHeader ? 'text-[#0A0A0B]' : 'text-[#EDEDED]')}>
               {t('app_name')}
             </span>
           </button>
@@ -138,36 +159,36 @@ export const Header: React.FC = () => {
           )}
         </div>
 
-        {/* Center/Left-aligned Nav Links on Landing (Desktop) */}
+        {/* Center Nav Links on Landing (Desktop) */}
         {isLanding && (
-          <nav className="hidden md:flex items-center gap-7 text-sm text-[#9A9AA2]">
+          <nav className={cn('hidden md:flex items-center gap-7 text-sm transition-colors', isLightHeader ? 'text-[#0A0A0B]/70' : 'text-[#9A9AA2]')}>
             <button
               type="button"
-              onClick={() => scrollToSection('stadium-section')}
-              className="hover:text-[#EDEDED] transition-colors duration-150 cursor-pointer"
+              onClick={() => scrollToSection('now-showing')}
+              className={cn('transition-colors duration-150 cursor-pointer', isLightHeader ? 'hover:text-[#0A0A0B]' : 'hover:text-[#EDEDED]')}
             >
               {language === 'ne' ? 'खेलहरू' : 'Matches'}
             </button>
             <button
               type="button"
-              onClick={() => scrollToSection('cinemas-table')}
-              className="hover:text-[#EDEDED] transition-colors duration-150 cursor-pointer"
+              onClick={() => scrollToSection('venues-table')}
+              className={cn('transition-colors duration-150 cursor-pointer', isLightHeader ? 'hover:text-[#0A0A0B]' : 'hover:text-[#EDEDED]')}
             >
               {language === 'ne' ? 'सिनेमा हलहरू' : 'Cinemas'}
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('how-it-works')}
-              className="hover:text-[#EDEDED] transition-colors duration-150 cursor-pointer"
+              className={cn('transition-colors duration-150 cursor-pointer', isLightHeader ? 'hover:text-[#0A0A0B]' : 'hover:text-[#EDEDED]')}
             >
               {language === 'ne' ? 'कसरी काम गर्छ' : 'How it works'}
             </button>
           </nav>
         )}
 
-        {/* Right: Grouped 3D | 2D view toggle + 1px hairline divider + EN | नेपाली language toggle */}
+        {/* Right: 3D | 2D (venue screen only) + EN | नेपाली language toggle */}
         <div className="flex items-center gap-4 shrink-0">
-          {(currentView === 'venue' || isLanding) && (
+          {currentView === 'venue' && (
             <div className="flex items-center gap-2 text-xs" role="group" aria-label="View mode">
               <button
                 type="button"
@@ -193,7 +214,7 @@ export const Header: React.FC = () => {
             </div>
           )}
 
-          {(currentView === 'venue' || isLanding) && (
+          {currentView === 'venue' && (
             <span className="h-3.5 w-px bg-white/[0.12]" aria-hidden="true" />
           )}
 
@@ -202,18 +223,20 @@ export const Header: React.FC = () => {
               type="button"
               onClick={() => setLanguage('en')}
               className={cn(
-                'transition-opacity duration-150 cursor-pointer text-[#EDEDED]',
+                'transition-opacity duration-150 cursor-pointer',
+                isLightHeader ? 'text-[#0A0A0B]' : 'text-[#EDEDED]',
                 language === 'en' ? 'opacity-100 font-medium' : 'opacity-50 hover:opacity-80'
               )}
             >
               EN
             </button>
-            <span className="text-white/[0.18] select-none">|</span>
+            <span className={cn('select-none', isLightHeader ? 'text-black/[0.20]' : 'text-white/[0.18]')}>|</span>
             <button
               type="button"
               onClick={() => setLanguage('ne')}
               className={cn(
-                'transition-opacity duration-150 cursor-pointer text-[#EDEDED]',
+                'transition-opacity duration-150 cursor-pointer',
+                isLightHeader ? 'text-[#0A0A0B]' : 'text-[#EDEDED]',
                 language === 'ne' ? 'opacity-100 font-medium' : 'opacity-50 hover:opacity-80'
               )}
             >
@@ -225,7 +248,10 @@ export const Header: React.FC = () => {
             <button
               type="button"
               onClick={() => setMobileNavOpen(!mobileNavOpen)}
-              className="md:hidden p-1.5 -mr-1.5 rounded-[8px] text-[#8A8A90] hover:text-[#EDEDED] transition-colors"
+              className={cn(
+                'md:hidden p-1.5 -mr-1.5 rounded-[8px] transition-colors',
+                isLightHeader ? 'text-[#0A0A0B]/70 hover:text-[#0A0A0B]' : 'text-[#8A8A90] hover:text-[#EDEDED]'
+              )}
               aria-label="Toggle navigation menu"
             >
               {mobileNavOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
@@ -236,25 +262,32 @@ export const Header: React.FC = () => {
 
       {/* Mobile Navigation Drawer on Landing */}
       {isLanding && mobileNavOpen && (
-        <div className="md:hidden fixed top-14 left-0 right-0 bg-[#0A0A0B]/95 backdrop-blur-md border-b border-white/[0.08] px-4 py-4 space-y-2 z-50 animate-fadeIn">
+        <div
+          className={cn(
+            'md:hidden fixed top-14 left-0 right-0 backdrop-blur-md border-b px-4 py-4 space-y-2 z-50 animate-fadeIn',
+            isLightHeader
+              ? 'bg-[#F3EEE4]/95 border-black/[0.08]'
+              : 'bg-[#0A0A0B]/95 border-white/[0.08]'
+          )}
+        >
           <button
             type="button"
-            onClick={() => scrollToSection('stadium-section')}
-            className="block w-full text-left py-2 text-sm text-[#8A8A90] hover:text-[#EDEDED] transition-colors"
+            onClick={() => scrollToSection('now-showing')}
+            className={cn('block w-full text-left py-2 text-sm transition-colors', isLightHeader ? 'text-[#0A0A0B]/70 hover:text-[#0A0A0B]' : 'text-[#8A8A90] hover:text-[#EDEDED]')}
           >
             {language === 'ne' ? 'खेलहरू' : 'Matches'}
           </button>
           <button
             type="button"
-            onClick={() => scrollToSection('cinemas-table')}
-            className="block w-full text-left py-2 text-sm text-[#8A8A90] hover:text-[#EDEDED] transition-colors"
+            onClick={() => scrollToSection('venues-table')}
+            className={cn('block w-full text-left py-2 text-sm transition-colors', isLightHeader ? 'text-[#0A0A0B]/70 hover:text-[#0A0A0B]' : 'text-[#8A8A90] hover:text-[#EDEDED]')}
           >
             {language === 'ne' ? 'सिनेमा हलहरू' : 'Cinemas'}
           </button>
           <button
             type="button"
             onClick={() => scrollToSection('how-it-works')}
-            className="block w-full text-left py-2 text-sm text-[#8A8A90] hover:text-[#EDEDED] transition-colors"
+            className={cn('block w-full text-left py-2 text-sm transition-colors', isLightHeader ? 'text-[#0A0A0B]/70 hover:text-[#0A0A0B]' : 'text-[#8A8A90] hover:text-[#EDEDED]')}
           >
             {language === 'ne' ? 'कसरी काम गर्छ' : 'How it works'}
           </button>

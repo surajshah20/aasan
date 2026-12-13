@@ -12,8 +12,15 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
 
-    <!-- Preload Hero Poster for sub-2.5s LCP -->
-    <link rel="preload" as="image" href="/landing/hero-poster.webp" type="image/webp" />
+    <!-- Preload Hero Plate for sub-2.5s LCP -->
+    <link
+      rel="preload"
+      as="image"
+      href="/images/landing/stadium-day.webp"
+      imagesrcset="/images/landing/stadium-day-1200.webp 1200w, /images/landing/stadium-day.webp 1920w"
+      imagesizes="100vw"
+      type="image/webp"
+    />
 
     <title>Aasan (आसन) — See Your Seat Before You Book | Nepal 3D Ticketing</title>
     <meta name="description" content="See your exact seat in 3D before you book. Nepal's premier interactive ticketing platform for stadiums and cinema halls." />
@@ -59,7 +66,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Serif+Devanagari:wght@400;600&display=swap" rel="stylesheet">
   </head>
   <body class="bg-[#0A0A0B] text-[#EDEDED] antialiased selection:bg-[#F5B335] selection:text-[#0A0A0B] min-h-screen">
     <div id="root"></div>

@@ -1,141 +1,241 @@
-import React, { useRef } from 'react';
-import { m, useScroll, useTransform, useReducedMotion } from 'framer-motion';
+import React, { useRef, useState } from 'react';
+import { m, useScroll, useMotionValueEvent, useReducedMotion } from 'framer-motion';
 import { Button } from '../../ui';
+
+export interface HeroSeatFrame {
+  id: string;
+  venueId: string;
+  eventId: string;
+  sectionId: string;
+  row: string;
+  number: number;
+  labelEn: string;
+  labelNe: string;
+  image: string;
+  image1200: string;
+  blur: string;
+}
+
+export const HERO_SEAT_FRAMES: HeroSeatFrame[] = [
+  {
+    id: 'pavilion-a1',
+    venueId: 'tu_cricket_ground',
+    eventId: 'event_tu_cricket_1',
+    sectionId: 'tu_pavilion_end',
+    row: 'A',
+    number: 1,
+    labelEn: 'PAVILION · ROW A · SEAT 1 · 78 m to the wickets · 3.2 m up · NPR 1,200',
+    labelNe: 'प्याभिलियन · पङ्क्ति A · सिट १ · ७८ मि. पिच दूरी · ३.२ मि. उचाइ · रू १,२००',
+    image: '/images/landing/seats/pavilion-a1.webp',
+    image1200: '/images/landing/seats/pavilion-a1-1200.webp',
+    blur: '/images/landing/seats/pavilion-a1-blur.webp',
+  },
+  {
+    id: 'east-d12',
+    venueId: 'tu_cricket_ground',
+    eventId: 'event_tu_cricket_2',
+    sectionId: 'tu_north_east',
+    row: 'D',
+    number: 12,
+    labelEn: 'EAST STAND · ROW D · SEAT 12 · 70 m to the wickets · 4.7 m up · NPR 600',
+    labelNe: 'पूर्व स्ट्यान्ड · पङ्क्ति D · सिट १२ · ७० मि. पिच दूरी · ४.७ मि. उचाइ · रू ६००',
+    image: '/images/landing/seats/east-d12.webp',
+    image1200: '/images/landing/seats/east-d12-1200.webp',
+    blur: '/images/landing/seats/east-d12-blur.webp',
+  },
+  {
+    id: 'pavilion-upper-n8',
+    venueId: 'tu_cricket_ground',
+    eventId: 'event_tu_cricket_1',
+    sectionId: 'tu_pavilion_end',
+    row: 'N',
+    number: 8,
+    labelEn: 'PAVILION UPPER · ROW N · SEAT 8 · 90 m to the wickets · 10.7 m up · NPR 1,500',
+    labelNe: 'माथिल्लो प्याभिलियन · पङ्क्ति N · सिट ८ · ९० मि. पिच दूरी · १०.७ मि. उचाइ · रू १,५००',
+    image: '/images/landing/seats/pavilion-upper-n8.webp',
+    image1200: '/images/landing/seats/pavilion-upper-n8-1200.webp',
+    blur: '/images/landing/seats/pavilion-upper-n8-blur.webp',
+  },
+  {
+    id: 'west-f4',
+    venueId: 'tu_cricket_ground',
+    eventId: 'event_tu_cricket_2',
+    sectionId: 'tu_west_stand',
+    row: 'F',
+    number: 4,
+    labelEn: 'WEST STAND · ROW F · SEAT 4 · 72 m to the wickets · 5.7 m up · NPR 500',
+    labelNe: 'पश्चिम स्ट्यान्ड · पङ्क्ति F · सिट ४ · ७२ मि. पिच दूरी · ५.७ मि. उचाइ · रू ५००',
+    image: '/images/landing/seats/west-f4.webp',
+    image1200: '/images/landing/seats/west-f4-1200.webp',
+    blur: '/images/landing/seats/west-f4-blur.webp',
+  },
+  {
+    id: 'cinema-b6',
+    venueId: 'qfx_civil_audi1',
+    eventId: 'event_qfx_movie_1',
+    sectionId: 'qfx_audi1_standard',
+    row: 'B',
+    number: 6,
+    labelEn: 'QFX AUDI 1 · ROW B · SEAT 6 · 10.8 m to screen · +13° angle · NPR 360',
+    labelNe: 'QFX अडी १ · पङ्क्ति B · सिट ६ · १०.८ मि. पर्दा दूरी · +१३° कोण · रू ३६०',
+    image: '/images/landing/seats/cinema-b6.webp',
+    image1200: '/images/landing/seats/cinema-b6-1200.webp',
+    blur: '/images/landing/seats/cinema-b6-blur.webp',
+  },
+  {
+    id: 'cinema-k6',
+    venueId: 'qfx_civil_audi1',
+    eventId: 'event_qfx_movie_1',
+    sectionId: 'qfx_audi1_recliner',
+    row: 'K',
+    number: 6,
+    labelEn: 'ROYAL RECLINER · ROW K · SEAT 6 · 20.2 m to screen · 0° level · NPR 650',
+    labelNe: 'रोयल रिक्लाइनर · पङ्क्ति K · सिट ६ · २०.२ मि. पर्दा दूरी · ०° स्तर · रू ६५०',
+    image: '/images/landing/seats/cinema-k6.webp',
+    image1200: '/images/landing/seats/cinema-k6-1200.webp',
+    blur: '/images/landing/seats/cinema-k6-blur.webp',
+  },
+];
 
 interface HeroSectionProps {
   language: 'en' | 'ne';
-  onPrimaryAction: () => void;
-  onBrowseCinemas: () => void;
+  onInspectSeat: (seat: HeroSeatFrame) => void;
 }
 
-export const HeroSection: React.FC<HeroSectionProps> = ({
-  language,
-  onPrimaryAction,
-  onBrowseCinemas,
-}) => {
+export const HeroSection: React.FC<HeroSectionProps> = ({ language, onInspectSeat }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const prefersReduced = useReducedMotion();
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [manualLocked, setManualLocked] = useState(false);
+  const dragStartX = useRef<number | null>(null);
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
-    offset: ['start start', 'end start'],
+    offset: ['start start', 'end end'],
   });
 
-  const nightOpacity = useTransform(scrollYProgress, [0.12, 0.72], [0, 1]);
-  const plateScale = useTransform(scrollYProgress, [0, 0.85], [1.0, 1.06]);
-  const headlineY = useTransform(scrollYProgress, [0, 0.55], [0, -48]);
-  const headlineOpacity = useTransform(scrollYProgress, [0.18, 0.62], [1, 0]);
-  const scrollCueOpacity = useTransform(scrollYProgress, [0, 0.14], [1, 0]);
+  useMotionValueEvent(scrollYProgress, 'change', (latest) => {
+    if (manualLocked || prefersReduced) return;
+    const idx = Math.min(
+      HERO_SEAT_FRAMES.length - 1,
+      Math.max(0, Math.floor(latest * HERO_SEAT_FRAMES.length))
+    );
+    if (idx !== activeIdx) setActiveIdx(idx);
+  });
+
+  const current = HERO_SEAT_FRAMES[activeIdx];
+
+  const stepSeat = (delta: number) => {
+    setManualLocked(true);
+    setActiveIdx((prev) => (prev + delta + HERO_SEAT_FRAMES.length) % HERO_SEAT_FRAMES.length);
+  };
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    dragStartX.current = e.clientX;
+  };
+
+  const handlePointerUp = (e: React.PointerEvent) => {
+    if (dragStartX.current === null) return;
+    const dx = e.clientX - dragStartX.current;
+    dragStartX.current = null;
+    if (Math.abs(dx) > 40) {
+      stepSeat(dx < 0 ? 1 : -1);
+    }
+  };
 
   return (
     <section
       ref={containerRef}
-      data-surface="dark"
-      className={prefersReduced ? 'relative w-full h-screen min-h-[640px]' : 'relative w-full md:h-[150vh] h-screen min-h-[640px]'}
+      className={prefersReduced ? 'relative w-full h-screen min-h-[640px]' : 'relative w-full md:h-[220vh] h-screen min-h-[640px]'}
     >
-      <div className="sticky top-0 w-full h-screen min-h-[640px] overflow-hidden bg-[#0A0A0B] flex flex-col justify-end pb-14 sm:pb-20 pt-20">
-        {/* Full-bleed Day & Night Plates */}
-        <m.div
-          style={prefersReduced ? undefined : { scale: plateScale }}
-          className="absolute inset-0 w-full h-full will-change-transform"
-        >
-          <img
-            src="/images/landing/stadium-day.webp"
-            srcSet="/images/landing/stadium-day-1200.webp 1200w, /images/landing/stadium-day.webp 1920w"
-            sizes="100vw"
-            alt={language === 'ne' ? 'टीयू क्रिकेट मैदान दिनको दृश्य' : 'TU Cricket Ground aerial day view'}
-            fetchPriority="high"
-            decoding="async"
-            className="w-full h-full object-cover object-center"
-            style={{
-              backgroundImage: 'url(/images/landing/stadium-day-blur.webp)',
-              backgroundSize: 'cover',
-            }}
-          />
+      <div
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        className="sticky top-0 w-full h-screen min-h-[640px] overflow-hidden bg-[#0A0A0B] flex flex-col justify-between pt-20 pb-8 sm:pb-12 px-4 sm:px-6 cursor-ew-resize md:cursor-default"
+      >
+        {/* Crossfading Real 3D Seat-View Captures */}
+        <div className="absolute inset-0 w-full h-full">
+          {HERO_SEAT_FRAMES.map((frame, idx) => (
+            <m.img
+              key={frame.id}
+              src={frame.image}
+              srcSet={`${frame.image1200} 1200w, ${frame.image} 1920w`}
+              sizes="100vw"
+              alt={language === 'ne' ? frame.labelNe : frame.labelEn}
+              fetchPriority={idx === 0 ? 'high' : 'auto'}
+              loading={idx === 0 ? 'eager' : 'lazy'}
+              decoding="async"
+              initial={false}
+              animate={{ opacity: idx === activeIdx ? 1 : 0 }}
+              transition={{ duration: prefersReduced ? 0 : 0.45, ease: [0.2, 0.8, 0.2, 1] }}
+              className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
+              style={{
+                backgroundImage: `url(${frame.blur})`,
+                backgroundSize: 'cover',
+              }}
+            />
+          ))}
 
-          <m.img
-            src="/images/landing/stadium-night.webp"
-            srcSet="/images/landing/stadium-night-1200.webp 1200w, /images/landing/stadium-night.webp 1920w"
-            sizes="100vw"
-            alt=""
-            aria-hidden="true"
-            decoding="async"
-            style={{ opacity: prefersReduced ? 0 : nightOpacity }}
-            className="hidden md:block absolute inset-0 w-full h-full object-cover object-center will-change-[opacity]"
-          />
-
-          {/* Editorial dark scrim for WCAG AA legibility */}
+          {/* Grounded contrast scrim for WCAG AA legibility */}
           <div
-            className="absolute inset-0"
+            className="absolute inset-0 pointer-events-none"
             style={{
               background:
-                'linear-gradient(180deg, rgba(10,10,11,0.42) 0%, rgba(10,10,11,0.18) 42%, rgba(10,10,11,0.86) 100%), linear-gradient(90deg, rgba(10,10,11,0.72) 0%, rgba(10,10,11,0.32) 55%, rgba(10,10,11,0.08) 100%)',
+                'linear-gradient(180deg, rgba(10,10,11,0.52) 0%, rgba(10,10,11,0.12) 45%, rgba(10,10,11,0.88) 100%), linear-gradient(90deg, rgba(10,10,11,0.72) 0%, rgba(10,10,11,0.22) 55%, rgba(10,10,11,0.05) 100%)',
             }}
           />
-        </m.div>
+        </div>
 
-        {/* Foreground Typography */}
-        <m.div
-          style={prefersReduced ? undefined : { y: headlineY, opacity: headlineOpacity }}
-          className="relative z-10 w-full max-w-[1200px] mx-auto px-4 sm:px-6"
-        >
-          <div className="max-w-[920px]">
+        {/* Top-left Headline (Grotesk ~96px desktop) */}
+        <div className="relative z-10 max-w-[1200px] w-full mx-auto mt-auto mb-auto pt-8">
+          <div className="max-w-[780px]">
             <h1
-              className={`font-serif font-normal text-[#EDEDED] tracking-[-0.025em] ${
+              className={`font-sans font-medium text-[#F4F3EF] tracking-[-0.03em] ${
                 language === 'ne'
-                  ? 'text-[44px] sm:text-[72px] lg:text-[104px] leading-[1.25]'
-                  : 'text-[48px] sm:text-[84px] lg:text-[128px] leading-[0.94]'
+                  ? 'text-[40px] sm:text-[64px] lg:text-[80px] leading-[1.28]'
+                  : 'text-[44px] sm:text-[72px] lg:text-[96px] leading-[0.98]'
               } mb-6`}
             >
-              {language === 'ne' ? (
-                <>
-                  टिकट काट्नुअघि आफ्नो{' '}
-                  <span className="italic text-[#F5B335]">सिट</span> हेर्नुहोस्।
-                </>
-              ) : (
-                <>
-                  See your <span className="italic">seat</span>
-                  <br className="hidden sm:inline" /> before you book.
-                </>
-              )}
+              {language === 'ne'
+                ? 'त्यहाँ बस्नुअघि यहाँ बसेर हेर्नुहोस्।'
+                : 'Sit here before you sit there.'}
             </h1>
 
-            <p
-              className={`text-[#D9D2C5] text-base sm:text-lg max-w-[460px] mb-8 ${
-                language === 'ne' ? 'leading-[1.6]' : 'leading-relaxed'
-              }`}
-            >
-              {language === 'ne'
-                ? 'रंगशालाको पिच वा सिनेमाको पर्दा आफ्नै सिटबाट ३D मा पूर्वावलोकन गर्नुहोस्।'
-                : 'Preview the pitch or cinema screen from your exact seat in 3D before paying.'}
-            </p>
-
-            <div className="flex flex-wrap items-center gap-6">
-              <Button variant="accent" size="lg" onClick={onPrimaryAction}>
-                {language === 'ne' ? 'खेल रोज्नुहोस्' : 'Choose a match'}
-              </Button>
-
-              <button
-                type="button"
-                onClick={onBrowseCinemas}
-                className="text-sm font-medium text-[#EDEDED] hover:text-[#F5B335] transition-colors duration-150 cursor-pointer"
-              >
-                {language === 'ne' ? 'सिनेमा हल हेर्नुहोस् →' : 'Browse cinemas →'}
-              </button>
-            </div>
+            <Button variant="accent" size="lg" onClick={() => onInspectSeat(current)}>
+              {language === 'ne' ? 'यो सिटको ३D दृश्य हेर्नुहोस्' : 'Open live 3D view'}
+            </Button>
           </div>
-        </m.div>
+        </div>
 
-        {/* Scroll Cue */}
-        {!prefersReduced && (
-          <m.div
-            style={{ opacity: scrollCueOpacity }}
-            className="hidden md:flex absolute bottom-6 right-6 z-10 items-center gap-2 text-[11px] uppercase tracking-[0.14em] text-[#D9D2C5]/80 pointer-events-none"
-          >
-            <span>{language === 'ne' ? 'स्क्रोल' : 'Scroll'}</span>
-            <span className="w-6 h-px bg-[#D9D2C5]/50" />
-          </m.div>
-        )}
+        {/* Bottom-left Mono Seat Telemetry + Step Controls */}
+        <div className="relative z-10 max-w-[1200px] w-full mx-auto flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-t border-white/[0.14] pt-4">
+          <div className="min-w-0">
+            <p className="font-mono text-[11px] sm:text-[13px] text-[#F4F3EF] tracking-tight leading-relaxed sm:truncate">
+              {language === 'ne' ? current.labelNe : current.labelEn}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {HERO_SEAT_FRAMES.map((frame, idx) => (
+              <button
+                key={frame.id}
+                type="button"
+                onClick={() => {
+                  setManualLocked(true);
+                  setActiveIdx(idx);
+                }}
+                aria-label={`View seat ${idx + 1}: ${frame.row}-${frame.number}`}
+                className={`h-7 px-2.5 rounded-[6px] font-mono text-[11px] border transition-colors cursor-pointer ${
+                  idx === activeIdx
+                    ? 'bg-[#F5B335] text-[#0A0A0B] border-[#F5B335] font-medium'
+                    : 'bg-[#0A0A0B]/70 text-[#F4F3EF]/80 border-white/[0.15] hover:border-white/[0.35]'
+                }`}
+              >
+                {frame.row}{frame.number}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );

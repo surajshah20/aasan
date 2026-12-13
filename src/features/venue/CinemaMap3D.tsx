@@ -385,22 +385,22 @@ function buildStandardGeometry(): THREE.BufferGeometry {
 // ─── Cinema Seat Palette (Muted Navy #2B3552, Deep Brick Red #6B1F27, Amber #F5B335) ───
 const TIER_COLORS = {
   recliner: {
-    base: new THREE.Color('#6B1F27'),    // Deep brick red
-    hover: new THREE.Color('#822933'),   // Gentle brightness lift
+    base: new THREE.Color('#782430'),    // Dark burgundy leather (reads clearly under hemisphere light)
+    hover: new THREE.Color('#912F3D'),   // Gentle brightness lift
     selected: new THREE.Color('#F5B335'),// Warm amber
-    sold: new THREE.Color('#1A1B22'),    // Darker, desaturated
+    sold: new THREE.Color('#1F2129'),    // Darker, desaturated
   },
   premium: {
-    base: new THREE.Color('#2F3A59'),    // Muted navy fabric
-    hover: new THREE.Color('#3E4D75'),
+    base: new THREE.Color('#384466'),    // Charcoal navy fabric
+    hover: new THREE.Color('#4A5985'),
     selected: new THREE.Color('#F5B335'),
-    sold: new THREE.Color('#1A1B22'),
+    sold: new THREE.Color('#1F2129'),
   },
   standard: {
-    base: new THREE.Color('#2B3552'),    // Muted navy fabric
-    hover: new THREE.Color('#39476D'),
+    base: new THREE.Color('#313C59'),    // Charcoal navy fabric
+    hover: new THREE.Color('#425075'),
     selected: new THREE.Color('#F5B335'),
-    sold: new THREE.Color('#1A1B22'),
+    sold: new THREE.Color('#1F2129'),
   },
 };
 
@@ -417,7 +417,7 @@ const CinemaToneAndContext: React.FC = () => {
 
   useEffect(() => {
     gl.toneMapping = THREE.ACESFilmicToneMapping;
-    gl.toneMappingExposure = 1.2;
+    gl.toneMappingExposure = 1.45;
 
     const canvas = gl.domElement;
     const onLost = (e: Event) => {
@@ -591,7 +591,8 @@ const CinemaAmbienceGlow: React.FC<{ isSeatView: boolean; isLiteMode: boolean }>
 };
 
 // ─── Step 3: Pure Clean Movie Screen with Sharp Bezel & Cinematic Art ───
-const CleanCinematicScreen: React.FC = () => {
+const CleanCinematicScreen: React.FC<{ isLiteMode: boolean }> = ({ isLiteMode }) => {
+  const invalidate = useThree((s) => s.invalidate);
   const curveGeometry = useMemo(() => {
     const width = 18.2;
     const height = 7.6;
@@ -608,7 +609,78 @@ const CleanCinematicScreen: React.FC = () => {
     return geo;
   }, []);
 
-  const screenTexture = useMemo(() => createCinematicScreenTexture(), []);
+  const fallbackTexture = useMemo(() => createCinematicScreenTexture(), []);
+  const [videoTexture, setVideoTexture] = useState<THREE.VideoTexture | null>(null);
+
+  useEffect(() => {
+    if (isLiteMode) {
+      setVideoTexture(null);
+      return;
+    }
+
+    const video = document.createElement('video');
+    video.src = '/video/cinema-abstract.webm';
+    video.loop = true;
+    video.muted = true;
+    video.playsInline = true;
+    video.crossOrigin = 'anonymous';
+
+    const tex = new THREE.VideoTexture(video);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.generateMipmaps = false;
+
+    let rafTimer: number | null = null;
+    const startLoop = () => {
+      if (rafTimer !== null || document.hidden) return;
+      rafTimer = window.setInterval(() => {
+        if (!document.hidden && video.readyState >= 2) {
+          invalidate();
+        }
+      }, 66); // ~15fps gentle refresh for slow abstract gradient in demand mode
+    };
+    const stopLoop = () => {
+      if (rafTimer !== null) {
+        window.clearInterval(rafTimer);
+        rafTimer = null;
+      }
+    };
+
+    const onLoadedData = () => {
+      setVideoTexture(tex);
+      invalidate();
+      startLoop();
+    };
+
+    const handleVisibility = () => {
+      if (document.hidden) {
+        video.pause();
+        stopLoop();
+      } else {
+        video.play().catch(() => {});
+        startLoop();
+      }
+    };
+
+    video.addEventListener('loadeddata', onLoadedData);
+    document.addEventListener('visibilitychange', handleVisibility);
+    if (!document.hidden) {
+      video.play().catch(() => {});
+    }
+
+    return () => {
+      stopLoop();
+      video.removeEventListener('loadeddata', onLoadedData);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      tex.dispose();
+    };
+  }, [isLiteMode, invalidate]);
+
+  const activeTexture = !isLiteMode && videoTexture ? videoTexture : fallbackTexture;
 
   return (
     <group position={[0, 4.3, -13.5]} rotation={[-0.08, 0, 0]}>
@@ -618,33 +690,29 @@ const CleanCinematicScreen: React.FC = () => {
       </mesh>
 
       {/* 2. Thin Dark Architectural Bezel Frame (Sharp, High-Contrast Perimeter) */}
-      {/* Top Bezel Bar */}
       <mesh position={[0, 3.83, -0.01]}>
         <boxGeometry args={[18.35, 0.06, 0.08]} />
         <meshStandardMaterial color="#07080c" roughness={0.38} metalness={0.82} />
       </mesh>
-      {/* Bottom Bezel Bar */}
       <mesh position={[0, -3.83, -0.01]}>
         <boxGeometry args={[18.35, 0.06, 0.08]} />
         <meshStandardMaterial color="#07080c" roughness={0.38} metalness={0.82} />
       </mesh>
-      {/* Left Bezel Pillar */}
       <mesh position={[-9.14, 0, -1.74]}>
         <boxGeometry args={[0.07, 7.72, 0.08]} />
         <meshStandardMaterial color="#07080c" roughness={0.38} metalness={0.82} />
       </mesh>
-      {/* Right Bezel Pillar */}
       <mesh position={[9.14, 0, -1.74]}>
         <boxGeometry args={[0.07, 7.72, 0.08]} />
         <meshStandardMaterial color="#07080c" roughness={0.38} metalness={0.82} />
       </mesh>
 
-      {/* 3. Emissive Screen Surface (Muted dusk gradient, 0.78 emissive intensity: 70-80% brightness) */}
+      {/* 3. Emissive Screen Surface (70-80% brightness, looping abstract clip or static gradient in Lite mode) */}
       <mesh geometry={curveGeometry}>
         <meshStandardMaterial
-          map={screenTexture}
+          map={activeTexture}
           emissive="#ffffff"
-          emissiveMap={screenTexture}
+          emissiveMap={activeTexture}
           emissiveIntensity={0.78}
           roughness={0.85}
           metalness={0.02}
@@ -658,15 +726,56 @@ const CleanCinematicScreen: React.FC = () => {
 // ─── Step 2: Modern Multiplex Hall Architecture ───
 // Sloped carpet floor, 11 tiered risers, vertical wood acoustic slats, warm sconces, cove ceiling
 const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeatView: boolean }> = ({ carpetTexture, isSeatView: _isSeatView }) => {
-  // 11 dedicated row riser heights & Z positions matching rows A through K (1.08m spacing)
+  // 11 dedicated row riser heights & Z positions matching rows A through K (1.05m spacing)
   const rowRisers = useMemo(() => {
     return Array.from({ length: 11 }).map((_, idx) => {
       const rowLetter = String.fromCharCode('A'.charCodeAt(0) + idx);
-      const z = -3.80 + idx * 1.08;
+      const z = -3.80 + idx * 1.05;
       const y = 0.38 + idx * 0.28;
       return { row: rowLetter, y, z };
     });
   }, []);
+
+  // Baked vertical gradient texture for transparent additive sconce light cones (#FFE2B8)
+  const sconceConeTexture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 32;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d')!;
+    const grad = ctx.createLinearGradient(0, 0, 0, 128);
+    grad.addColorStop(0, 'rgba(255, 226, 184, 0.95)');
+    grad.addColorStop(0.45, 'rgba(255, 226, 184, 0.35)');
+    grad.addColorStop(1, 'rgba(255, 226, 184, 0.0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 32, 128);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }, []);
+
+  // Baked radial light pool decal for wall behind each sconce
+  const sconcePoolTexture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d')!;
+    const grad = ctx.createRadialGradient(32, 64, 2, 32, 64, 58);
+    grad.addColorStop(0, 'rgba(255, 226, 184, 0.32)');
+    grad.addColorStop(0.5, 'rgba(255, 226, 184, 0.10)');
+    grad.addColorStop(1, 'rgba(255, 226, 184, 0.0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 64, 128);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      sconceConeTexture.dispose();
+      sconcePoolTexture.dispose();
+    };
+  }, [sconceConeTexture, sconcePoolTexture]);
 
   return (
     <group>
@@ -685,10 +794,10 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
       {/* 2. 11 Stepped Tier Risers with Baked AO Strips & Thin Warm Aisle Step-Lights */}
       {rowRisers.map((riser, idx) => (
         <group key={`riser-${idx}`}>
-          {/* Carpeted riser block */}
+          {/* Carpeted riser block (1.05m spacing) */}
           <mesh position={[0, riser.y / 2, riser.z]}>
-            <boxGeometry args={[21.5, riser.y, 1.08]} />
-            <meshStandardMaterial map={carpetTexture} roughness={0.92} color="#1A1B22" />
+            <boxGeometry args={[21.5, riser.y, 1.05]} />
+            <meshStandardMaterial map={carpetTexture} roughness={0.92} color="#232530" />
           </mesh>
 
           {/* Faint baked AO strip under seat row */}
@@ -699,73 +808,133 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
 
           {/* Center Aisle Runner */}
           <mesh position={[0, riser.y + 0.003, riser.z]}>
-            <boxGeometry args={[1.7, 0.006, 1.08]} />
+            <boxGeometry args={[1.7, 0.006, 1.05]} />
             <meshStandardMaterial color="#111217" roughness={0.95} />
           </mesh>
 
           {/* Thin warm light strip along front edge of each step (#FFB86B) */}
-          <mesh position={[0, riser.y + 0.003, riser.z - 0.54]}>
+          <mesh position={[0, riser.y + 0.003, riser.z - 0.525]}>
             <boxGeometry args={[19.2, 0.005, 0.014]} />
             <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={1.05} roughness={0.45} />
           </mesh>
-          <mesh position={[-8.8, riser.y + 0.003, riser.z - 0.54]}>
+          <mesh position={[-8.8, riser.y + 0.003, riser.z - 0.525]}>
             <boxGeometry args={[1.35, 0.006, 0.016]} />
             <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={1.15} roughness={0.45} />
           </mesh>
-          <mesh position={[8.8, riser.y + 0.003, riser.z - 0.54]}>
+          <mesh position={[8.8, riser.y + 0.003, riser.z - 0.525]}>
             <boxGeometry args={[1.35, 0.006, 0.016]} />
             <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={1.15} roughness={0.45} />
           </mesh>
 
           {/* Left & Right Aisle Runners */}
           <mesh position={[-8.8, riser.y + 0.002, riser.z]}>
-            <boxGeometry args={[1.5, 0.005, 1.08]} />
+            <boxGeometry args={[1.5, 0.005, 1.05]} />
             <meshStandardMaterial color="#0b0b0d" roughness={0.95} />
           </mesh>
           <mesh position={[8.8, riser.y + 0.002, riser.z]}>
-            <boxGeometry args={[1.5, 0.005, 1.08]} />
+            <boxGeometry args={[1.5, 0.005, 1.05]} />
             <meshStandardMaterial color="#0b0b0d" roughness={0.95} />
           </mesh>
 
           {/* Subtle front riser nose trim */}
-          <mesh position={[0, riser.y, riser.z - 0.54]}>
+          <mesh position={[0, riser.y, riser.z - 0.525]}>
             <boxGeometry args={[21.5, 0.02, 0.02]} />
             <meshStandardMaterial color="#18181c" roughness={0.75} />
           </mesh>
         </group>
       ))}
 
-      {/* 3. Side Walls: Left Plum-Grey (#32242E), Right Navy-Grey (#242B3D) Acoustic Panels */}
+      {/* Aisle Handrails (sloped -0.26 rad to match riser incline, with stanchion posts and thin warm light line) */}
+      {[-0.88, 0.88].map((hx, idx) => (
+        <group key={`center-handrail-${idx}`}>
+          <group position={[hx, 2.48, 1.45]} rotation={[-0.26, 0, 0]}>
+            <mesh>
+              <boxGeometry args={[0.04, 0.04, 10.9]} />
+              <meshStandardMaterial color="#30323c" roughness={0.4} metalness={0.7} />
+            </mesh>
+            <mesh position={[0, -0.024, 0]}>
+              <boxGeometry args={[0.015, 0.008, 10.85]} />
+              <meshBasicMaterial color="#FFB86B" transparent opacity={0.65} />
+            </mesh>
+          </group>
+          {/* Vertical stanchion posts grounding the handrail to the risers */}
+          {[-3.8, 1.45, 6.7].map((pz, pIdx) => {
+            const py = 0.38 + ((pz + 3.8) / 1.05) * 0.28;
+            return (
+              <mesh key={`post-${idx}-${pIdx}`} position={[hx, py + 0.38, pz]}>
+                <cylinderGeometry args={[0.018, 0.018, 0.76, 8]} />
+                <meshStandardMaterial color="#2a2c35" roughness={0.45} metalness={0.7} />
+              </mesh>
+            );
+          })}
+        </group>
+      ))}
+      {/* Tier divider handrail between Recliners (Row B) and Standard/Premium tiers */}
+      {[-5.2, 5.2].map((tx, idx) => (
+        <group key={`tier-handrail-${idx}`} position={[tx, 1.38, -2.2]}>
+          <mesh>
+            <boxGeometry args={[7.2, 0.035, 0.04]} />
+            <meshStandardMaterial color="#30323c" roughness={0.4} metalness={0.7} />
+          </mesh>
+          <mesh position={[0, -0.02, 0]}>
+            <boxGeometry args={[7.1, 0.008, 0.015]} />
+            <meshBasicMaterial color="#FFB86B" transparent opacity={0.55} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* 3. Side & Back Walls: Dark Warm Grey Acoustic Panels + Thin Vertical Slats */}
       <mesh position={[-12.8, 5.5, 0]}>
         <boxGeometry args={[0.5, 12, 32]} />
-        <meshStandardMaterial
-          color="#32242E"
-          emissive="#2b1e28"
-          emissiveIntensity={0.22}
-          roughness={0.86}
-        />
+        <meshStandardMaterial color="#252328" roughness={0.86} />
       </mesh>
       <mesh position={[12.8, 5.5, 0]}>
         <boxGeometry args={[0.5, 12, 32]} />
-        <meshStandardMaterial
-          color="#242B3D"
-          emissive="#1b2234"
-          emissiveIntensity={0.22}
-          roughness={0.86}
-        />
+        <meshStandardMaterial color="#252328" roughness={0.86} />
       </mesh>
-      {/* Subtle lighter acoustic wash near screen on left & right walls */}
-      <mesh position={[-12.53, 4.6, -7.5]} rotation={[0, Math.PI / 2, 0]}>
-        <planeGeometry args={[12, 8.5]} />
-        <meshStandardMaterial color="#372b36" roughness={0.88} transparent opacity={0.42} />
-      </mesh>
-      <mesh position={[12.53, 4.6, -7.5]} rotation={[0, -Math.PI / 2, 0]}>
-        <planeGeometry args={[12, 8.5]} />
-        <meshStandardMaterial color="#2a3145" roughness={0.88} transparent opacity={0.42} />
+      <mesh position={[0, 5.5, 16.0]}>
+        <boxGeometry args={[26.2, 12, 0.5]} />
+        <meshStandardMaterial color="#252328" roughness={0.88} />
       </mesh>
 
+      {/* Alternating Slightly Angled Acoustic Facet Panels on Left & Right Walls */}
+      {Array.from({ length: 12 }).map((_, i) => {
+        const z = -11.5 + i * 2.2;
+        const angle = i % 2 === 0 ? 0.035 : -0.035;
+        const shade = i % 3 === 0 ? '#2b282f' : i % 2 === 0 ? '#252328' : '#211f24';
+        return (
+          <group key={`acoustic-facet-${i}`}>
+            <mesh position={[-12.48, 5.4, z]} rotation={[0, angle, 0]}>
+              <boxGeometry args={[0.08, 9.6, 2.08]} />
+              <meshStandardMaterial color={shade} roughness={0.88} />
+            </mesh>
+            <mesh position={[12.48, 5.4, z]} rotation={[0, -angle, 0]}>
+              <boxGeometry args={[0.08, 9.6, 2.08]} />
+              <meshStandardMaterial color={shade} roughness={0.88} />
+            </mesh>
+          </group>
+        );
+      })}
+
+      {/* Thin Vertical Panel Slats */}
+      {Array.from({ length: 16 }).map((_, i) => {
+        const z = -12.2 + i * 1.7;
+        return (
+          <group key={`slat-pair-${i}`}>
+            <mesh position={[-12.41, 5.4, z]}>
+              <boxGeometry args={[0.03, 9.6, 0.04]} />
+              <meshStandardMaterial color="#131215" roughness={0.82} />
+            </mesh>
+            <mesh position={[12.41, 5.4, z]}>
+              <boxGeometry args={[0.03, 9.6, 0.04]} />
+              <meshStandardMaterial color="#131215" roughness={0.82} />
+            </mesh>
+          </group>
+        );
+      })}
+
       {/* Front-left Door + Illuminated Green EXIT Sign */}
-      <group position={[-12.50, 1.3, -10.8]}>
+      <group position={[-12.40, 1.3, -10.8]}>
         <mesh>
           <boxGeometry args={[0.08, 2.4, 1.2]} />
           <meshStandardMaterial color="#0b0c10" roughness={0.8} />
@@ -780,89 +949,188 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
         </mesh>
       </group>
 
-      {/* 4. Visible Vertical Panel Seams & Small Wall Speakers */}
-      {Array.from({ length: 18 }).map((_, i) => {
-        const z = -12.5 + i * 1.52;
-        return (
-          <group key={`seam-pair-${i}`}>
-            <mesh position={[-12.52, 5.5, z]}>
-              <boxGeometry args={[0.04, 10.5, 0.045]} />
-              <meshStandardMaterial color="#181218" roughness={0.78} />
+      {/* 4. Wall Sconces on Both Side Walls (every ~3m) with Up/Down Additive Cones & Radial Pool Decals */}
+      {[-10, -7, -4, -1, 2, 5, 8].map((z, idx) => (
+        <group key={`side-sconce-${idx}`}>
+          {/* Left Wall Sconce */}
+          <group position={[-12.36, 4.9, z]}>
+            <mesh>
+              <boxGeometry args={[0.14, 0.28, 0.18]} />
+              <meshStandardMaterial color="#18171c" roughness={0.6} metalness={0.3} />
             </mesh>
-            <mesh position={[12.52, 5.5, z]}>
-              <boxGeometry args={[0.04, 10.5, 0.045]} />
-              <meshStandardMaterial color="#12151f" roughness={0.78} />
+            {/* Baked radial wall light pool decal */}
+            <mesh position={[-0.04, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+              <planeGeometry args={[1.7, 3.6]} />
+              <meshBasicMaterial
+                map={sconcePoolTexture}
+                transparent
+                opacity={0.75}
+                blending={THREE.AdditiveBlending}
+                depthWrite={false}
+              />
+            </mesh>
+            {/* Upward light cone */}
+            <mesh position={[0.08, 1.15, 0]} rotation={[Math.PI, 0, 0]}>
+              <coneGeometry args={[0.72, 2.1, 16, 1, true]} />
+              <meshBasicMaterial
+                map={sconceConeTexture}
+                color="#FFE2B8"
+                transparent
+                opacity={0.18}
+                blending={THREE.AdditiveBlending}
+                depthWrite={false}
+                side={THREE.DoubleSide}
+              />
+            </mesh>
+            {/* Downward light cone */}
+            <mesh position={[0.08, -1.15, 0]}>
+              <coneGeometry args={[0.72, 2.1, 16, 1, true]} />
+              <meshBasicMaterial
+                map={sconceConeTexture}
+                color="#FFE2B8"
+                transparent
+                opacity={0.18}
+                blending={THREE.AdditiveBlending}
+                depthWrite={false}
+                side={THREE.DoubleSide}
+              />
             </mesh>
           </group>
-        );
-      })}
-      {[-7, -1, 5].map((z, idx) => (
-        <group key={`wall-speaker-${idx}`}>
-          <mesh position={[-12.42, 5.4, z]}>
-            <boxGeometry args={[0.2, 0.44, 0.3]} />
-            <meshStandardMaterial color="#14161e" roughness={0.7} metalness={0.2} />
+
+          {/* Right Wall Sconce */}
+          <group position={[12.36, 4.9, z]}>
+            <mesh>
+              <boxGeometry args={[0.14, 0.28, 0.18]} />
+              <meshStandardMaterial color="#18171c" roughness={0.6} metalness={0.3} />
+            </mesh>
+            {/* Baked radial wall light pool decal */}
+            <mesh position={[0.04, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
+              <planeGeometry args={[1.7, 3.6]} />
+              <meshBasicMaterial
+                map={sconcePoolTexture}
+                transparent
+                opacity={0.75}
+                blending={THREE.AdditiveBlending}
+                depthWrite={false}
+              />
+            </mesh>
+            {/* Upward light cone */}
+            <mesh position={[-0.08, 1.15, 0]} rotation={[Math.PI, 0, 0]}>
+              <coneGeometry args={[0.72, 2.1, 16, 1, true]} />
+              <meshBasicMaterial
+                map={sconceConeTexture}
+                color="#FFE2B8"
+                transparent
+                opacity={0.18}
+                blending={THREE.AdditiveBlending}
+                depthWrite={false}
+                side={THREE.DoubleSide}
+              />
+            </mesh>
+            {/* Downward light cone */}
+            <mesh position={[-0.08, -1.15, 0]}>
+              <coneGeometry args={[0.72, 2.1, 16, 1, true]} />
+              <meshBasicMaterial
+                map={sconceConeTexture}
+                color="#FFE2B8"
+                transparent
+                opacity={0.18}
+                blending={THREE.AdditiveBlending}
+                depthWrite={false}
+                side={THREE.DoubleSide}
+              />
+            </mesh>
+          </group>
+        </group>
+      ))}
+
+      {/* Back Wall Sconces */}
+      {[-7.5, -2.5, 2.5, 7.5].map((x, idx) => (
+        <group key={`back-sconce-${idx}`} position={[x, 5.2, 15.66]}>
+          <mesh>
+            <boxGeometry args={[0.18, 0.28, 0.14]} />
+            <meshStandardMaterial color="#18171c" roughness={0.6} metalness={0.3} />
           </mesh>
-          <mesh position={[-12.42, 5.05, z]}>
-            <boxGeometry args={[0.06, 0.06, 0.14]} />
-            <meshBasicMaterial color="#e8cfa8" transparent opacity={0.35} />
+          <mesh position={[0, 0, 0.04]} rotation={[0, Math.PI, 0]}>
+            <planeGeometry args={[1.7, 3.4]} />
+            <meshBasicMaterial
+              map={sconcePoolTexture}
+              transparent
+              opacity={0.7}
+              blending={THREE.AdditiveBlending}
+              depthWrite={false}
+            />
           </mesh>
-          <mesh position={[12.42, 5.4, z]}>
-            <boxGeometry args={[0.2, 0.44, 0.3]} />
-            <meshStandardMaterial color="#1a1419" roughness={0.7} metalness={0.2} />
+          <mesh position={[0, 1.1, -0.08]} rotation={[Math.PI, 0, 0]}>
+            <coneGeometry args={[0.7, 2.0, 16, 1, true]} />
+            <meshBasicMaterial
+              map={sconceConeTexture}
+              color="#FFE2B8"
+              transparent
+              opacity={0.18}
+              blending={THREE.AdditiveBlending}
+              depthWrite={false}
+              side={THREE.DoubleSide}
+            />
           </mesh>
-          <mesh position={[12.42, 5.05, z]}>
-            <boxGeometry args={[0.06, 0.06, 0.14]} />
-            <meshBasicMaterial color="#e8cfa8" transparent opacity={0.35} />
+          <mesh position={[0, -1.1, -0.08]}>
+            <coneGeometry args={[0.7, 2.0, 16, 1, true]} />
+            <meshBasicMaterial
+              map={sconceConeTexture}
+              color="#FFE2B8"
+              transparent
+              opacity={0.18}
+              blending={THREE.AdditiveBlending}
+              depthWrite={false}
+              side={THREE.DoubleSide}
+            />
           </mesh>
         </group>
       ))}
 
-      {/* Clean Dark Acoustic Ceiling (seals flush to walls, zero stray cove strips) + 8 Downlights */}
+      {/* Clean Dark Charcoal Ceiling (#181920) + 8 Downlights (no stray diagonal lines) */}
       <group position={[0, 10.5, 0]}>
-          {/* Main Dark Acoustic Ceiling Cloud Plane */}
           <mesh position={[0, 0, 0]}>
             <boxGeometry args={[26.2, 0.35, 32]} />
-            <meshStandardMaterial color="#0c0d12" roughness={0.94} />
+            <meshStandardMaterial color="#181920" roughness={0.94} />
           </mesh>
 
-          {/* 4. 8 Architectural Recessed Downlights in 2 clean rows above the aisles */}
+          {/* 8 Architectural Recessed Downlights in 2 clean rows */}
           {[-7, -2, 3, 8].map((pz, idx) => (
             <group key={`downlight-row-${idx}`}>
-              {/* Left Aisle Downlight */}
               <group position={[-8.8, -0.18, pz]}>
-                {/* Matte slate outer trim ring */}
                 <mesh>
                   <cylinderGeometry args={[0.20, 0.20, 0.035, 16]} />
-                  <meshStandardMaterial color="#131620" roughness={0.5} metalness={0.6} />
+                  <meshStandardMaterial color="#181920" roughness={0.5} metalness={0.6} />
                 </mesh>
-                {/* Warm frosted lens */}
                 <mesh position={[0, -0.015, 0]}>
                   <cylinderGeometry args={[0.11, 0.11, 0.015, 16]} />
-                  <meshBasicMaterial color="#fef3c7" />
+                  <meshBasicMaterial color="#FFE2B8" />
                 </mesh>
               </group>
 
-              {/* Right Aisle Downlight */}
               <group position={[8.8, -0.18, pz]}>
-                {/* Matte slate outer trim ring */}
                 <mesh>
                   <cylinderGeometry args={[0.20, 0.20, 0.035, 16]} />
-                  <meshStandardMaterial color="#131620" roughness={0.5} metalness={0.6} />
+                  <meshStandardMaterial color="#181920" roughness={0.5} metalness={0.6} />
                 </mesh>
-                {/* Warm frosted lens */}
                 <mesh position={[0, -0.015, 0]}>
                   <cylinderGeometry args={[0.11, 0.11, 0.015, 16]} />
-                  <meshBasicMaterial color="#fef3c7" />
+                  <meshBasicMaterial color="#FFE2B8" />
                 </mesh>
               </group>
             </group>
           ))}
         </group>
 
-      {/* 7. Low Front Stage Platform */}
+      {/* 7. Low Front Stage Platform + Thin Warm Amber LED Strip along Stage Base */}
       <mesh position={[0, 0.15, -13.0]}>
         <boxGeometry args={[20, 0.3, 2.5]} />
         <meshStandardMaterial color="#0c0e16" roughness={0.8} />
+      </mesh>
+      <mesh position={[0, 0.03, -11.74]}>
+        <boxGeometry args={[19.8, 0.018, 0.025]} />
+        <meshStandardMaterial color="#FFB86B" emissive="#F5B335" emissiveIntensity={1.15} roughness={0.4} />
       </mesh>
     </group>
   );
@@ -907,7 +1175,7 @@ const TierSeatsMesh: React.FC<TierSeatsMeshProps> = ({
     seatsData.forEach((seat, idx) => {
       dummy.position.set(...seat.position);
       dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(1, 1, 1);
+      dummy.scale.set(0.90, 0.90, 0.90);
       dummy.updateMatrix();
       mesh.setMatrixAt(idx, dummy.matrix);
 
@@ -967,10 +1235,10 @@ const TierSeatsMesh: React.FC<TierSeatsMeshProps> = ({
     >
       <meshStandardMaterial
         vertexColors
-        roughness={0.85}
-        metalness={0.03}
-        envMapIntensity={0.4}
-        normalMap={bumpMap}
+        roughness={tierKey === 'recliner' ? 0.55 : 0.85}
+        metalness={tierKey === 'recliner' ? 0.08 : 0.03}
+        envMapIntensity={tierKey === 'recliner' ? 0.65 : 0.4}
+        normalMap={tierKey === 'recliner' ? undefined : bumpMap}
         normalScale={_fabricNormalScale}
       />
     </instancedMesh>
@@ -1159,9 +1427,9 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
 
       for (let r = 0; r < section.rows; r++) {
         const rowLetter = String.fromCharCode(startLetterCode + r);
-        // Even row spacing 108 cm (1.08m), flush on riser top
+        // Even row spacing 105 cm (1.05m), flush on riser top
         const letterIndex = Math.max(0, rowLetter.charCodeAt(0) - 'A'.charCodeAt(0));
-        const rowZ = -3.80 + letterIndex * 1.08;
+        const rowZ = -3.80 + letterIndex * 1.05;
         const rowY = 0.38 + letterIndex * 0.28;
         const halfSeats = Math.ceil(section.seatsPerRow / 2);
         const seatPitch = tierKey === 'recliner' ? 1.24 : tierKey === 'premium' ? 0.98 : 0.88;
@@ -1250,9 +1518,9 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
     if (onSelectSection) onSelectSection(seat.sectionId);
   };
 
-  // Overview Camera position: Closer & lower (~5.6m height) so seats fill ~60% width and screen stays visible
-  const overviewPos: [number, number, number] = [6.8, 5.6, 10.6];
-  const overviewTarget: [number, number, number] = [-0.4, 2.5, -3.5];
+  // Overview Camera position: Pulled back & lower so rows recede cleanly and foreground recliners are <=25% of frame
+  const overviewPos: [number, number, number] = [7.6, 5.4, 12.2];
+  const overviewTarget: [number, number, number] = [-0.3, 2.0, -2.5];
 
   const targetPos = activeSeat ? activeSeat.cameraPosition : overviewPos;
   const targetLookAt = activeSeat ? activeSeat.cameraTarget : overviewTarget;
@@ -1327,7 +1595,7 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
       <Canvas
         frameloop="demand"
         dpr={[1, 1.5]}
-        camera={{ position: overviewPos, fov: 54 }}
+        camera={{ position: overviewPos, fov: 50 }}
         className={`w-full h-full ${isSeatView ? 'cursor-grab active:cursor-grabbing' : ''}`}
         gl={{
           antialias: true,
@@ -1350,16 +1618,8 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
         {/* Screen Light Spill onto front rows, side walls, and floor */}
         <CinemaAmbienceGlow isSeatView={isSeatView} isLiteMode={isLiteMode} />
 
-        {/* Cool Hemisphere + Raised Ambient Fill so darkest surfaces sit at 8-10% + Warm Rear Rim */}
-        <hemisphereLight args={['#758ba8', '#252120', 1.55]} />
-        <ambientLight intensity={0.95} color="#a0aec0" />
-        <directionalLight position={[2, 12, 16]} intensity={1.75} color="#f0d6b8" />
-        {/* Front Screen Rim Spill */}
-        <directionalLight
-          position={[0, 4.3, -13.5]}
-          intensity={isSeatView ? 1.15 : 0.90}
-          color="#a8c0e0"
-        />
+        {/* Strictly ONE Real-Time Light (Cool-Top / Warm-Ground Hemisphere) */}
+        <hemisphereLight args={['#b8cce6', '#4a3d38', 3.6]} />
 
         {/* Dynamic Camera Animation Rig */}
         <CinemaCameraRig
@@ -1386,10 +1646,10 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
         <ModernMultiplexHall carpetTexture={carpetTexture} isSeatView={isSeatView} />
 
         {/* Clean Movie Screen */}
-        <CleanCinematicScreen />
+        <CleanCinematicScreen isLiteMode={isLiteMode} />
 
         {/* Subtle Projector Port on Back Wall */}
-        <group position={[0, 7.8, 15.8]}>
+        <group position={[0, 7.8, 15.72]}>
           <mesh>
             <boxGeometry args={[1.2, 0.6, 0.1]} />
             <meshStandardMaterial color="#111114" roughness={0.85} />
@@ -1398,7 +1658,6 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
             <boxGeometry args={[0.45, 0.2, 0.05]} />
             <meshBasicMaterial color="#cbd5e1" transparent opacity={0.45} />
           </mesh>
-          <pointLight position={[0, 0, -0.5]} intensity={1.6} distance={26} color="#e2e8f0" />
         </group>
 
         {/* Instanced Seats */}
@@ -1447,6 +1706,19 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
         {/* Light Crowd on ~38% of Sold Seats */}
         <CinemaCrowdSpectators seatsData={seatsData} soldKeys={soldKeys} isLiteMode={isLiteMode} />
 
+        {/* Quiet Hover Wireframe Outline (1.5px equivalent, 70% opacity white, no fill) */}
+        {hoveredSeat && !activeSeat && (() => {
+          const tk = getTierKey(hoveredSeat.tier);
+          const geo = tk === 'recliner' ? reclinerGeo : tk === 'premium' ? premiumGeo : standardGeo;
+          return (
+            <group position={hoveredSeat.position}>
+              <mesh geometry={geo} scale={[0.93, 0.93, 0.93]}>
+                <meshBasicMaterial color="#ffffff" wireframe transparent opacity={0.7} />
+              </mesh>
+            </group>
+          );
+        })()}
+
         {/* Selected / Active Seat Warm Amber Emissive + Thin Outline */}
         {(() => {
           const highlighted = seatsData.find((s) => {
@@ -1461,10 +1733,10 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
           const geo = tk === 'recliner' ? reclinerGeo : tk === 'premium' ? premiumGeo : standardGeo;
           return (
             <group position={highlighted.position}>
-              <mesh geometry={geo} scale={[1.03, 1.03, 1.03]}>
+              <mesh geometry={geo} scale={[0.93, 0.93, 0.93]}>
                 <meshBasicMaterial color="#F5B335" side={THREE.BackSide} transparent opacity={0.85} />
               </mesh>
-              <mesh geometry={geo} scale={[1.005, 1.005, 1.005]}>
+              <mesh geometry={geo} scale={[0.905, 0.905, 0.905]}>
                 <meshStandardMaterial
                   color="#F5B335"
                   emissive="#F5B335"

@@ -111,12 +111,12 @@ function createCinematicScreenTexture(): THREE.CanvasTexture {
   canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
 
-  // Deep blue (#1D2E57) to dusk orange (#C77B4E) gradient with faint stars, no pale/white areas
+  // Deep blue (#1D2E57) to muted dusk orange (#B9714A) gradient with faint stars
   const baseGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
   baseGrad.addColorStop(0.0, '#111c38');
   baseGrad.addColorStop(0.45, '#1D2E57');
-  baseGrad.addColorStop(0.76, '#594558');
-  baseGrad.addColorStop(1.0, '#C77B4E');
+  baseGrad.addColorStop(0.76, '#544152');
+  baseGrad.addColorStop(1.0, '#B9714A');
   ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -256,20 +256,20 @@ function buildReclinerGeometry(): THREE.BufferGeometry {
   back.applyMatrix4(backM);
   parts.push(paintGeometry(back, 1.0, 1.0, 1.0));
 
-  // 4. Taller sculpted headrest pillow
+  // 4. Taller sculpted headrest pillow (slight highlight for leather specular)
   const head = createRoundedPart(0.38, 0.20, 0.10, 0.035, 2);
   const headM = new THREE.Matrix4().makeRotationX(0.12);
   headM.setPosition(0, 0.74, 0.25);
   head.applyMatrix4(headM);
-  parts.push(paintGeometry(head, 1.0, 1.0, 1.0));
+  parts.push(paintGeometry(head, 1.08, 1.08, 1.08));
 
-  // 5. Thicker rolled armrests (slightly darker than seat fabric)
+  // 5. Thicker rolled armrests (subtle highlight on top edge)
   const armL = createRoundedPart(0.11, 0.22, 0.56, 0.035, 2);
   armL.translate(-0.32, 0.25, -0.03);
-  parts.push(paintGeometry(armL, 0.76, 0.76, 0.78));
+  parts.push(paintGeometry(armL, 0.86, 0.86, 0.88));
   const armR = createRoundedPart(0.11, 0.22, 0.56, 0.035, 2);
   armR.translate(0.32, 0.25, -0.03);
-  parts.push(paintGeometry(armR, 0.76, 0.76, 0.78));
+  parts.push(paintGeometry(armR, 0.86, 0.86, 0.88));
 
   // 6. Recessed cupholders on both armrests (dark charcoal)
   const cupL = new THREE.CylinderGeometry(0.038, 0.034, 0.025, 12);
@@ -311,12 +311,12 @@ function buildPremiumGeometry(): THREE.BufferGeometry {
   back.applyMatrix4(backM);
   parts.push(paintGeometry(back, 1.0, 1.0, 1.0));
 
-  // 4. Separate headrest pad
+  // 4. Separate headrest pad (lighter #34406A top-edge highlight)
   const head = createRoundedPart(0.30, 0.15, 0.085, 0.025, 2);
   const headM = new THREE.Matrix4().makeRotationX(0.08);
   headM.setPosition(0, 0.67, 0.21);
   head.applyMatrix4(headM);
-  parts.push(paintGeometry(head, 1.0, 1.0, 1.0));
+  parts.push(paintGeometry(head, 1.32, 1.32, 1.35));
 
   // 5. Rounded armrests standing slightly proud of the seat
   const armL = createRoundedPart(0.07, 0.19, 0.44, 0.022, 1);
@@ -356,12 +356,12 @@ function buildStandardGeometry(): THREE.BufferGeometry {
   back.applyMatrix4(backM);
   parts.push(paintGeometry(back, 1.0, 1.0, 1.0));
 
-  // 4. Separate headrest pad
+  // 4. Separate headrest pad (lighter #34406A top-edge highlight)
   const head = createRoundedPart(0.28, 0.13, 0.075, 0.02, 2);
   const headM = new THREE.Matrix4().makeRotationX(0.08);
   headM.setPosition(0, 0.62, 0.195);
   head.applyMatrix4(headM);
-  parts.push(paintGeometry(head, 1.0, 1.0, 1.0));
+  parts.push(paintGeometry(head, 1.32, 1.32, 1.35));
 
   // 5. Two armrests standing slightly proud of the seat
   const armL = createRoundedPart(0.06, 0.175, 0.40, 0.018, 1);
@@ -384,20 +384,20 @@ function buildStandardGeometry(): THREE.BufferGeometry {
 // ─── Cinema Seat Palette (Muted Navy #2B3552, Deep Brick Red #6B1F27, Amber #F5B335) ───
 const TIER_COLORS = {
   recliner: {
-    base: new THREE.Color('#782430'),    // Dark burgundy leather (reads clearly under hemisphere light)
+    base: new THREE.Color('#782430'),    // Dark burgundy leather
     hover: new THREE.Color('#912F3D'),   // Gentle brightness lift
     selected: new THREE.Color('#F5B335'),// Warm amber
     sold: new THREE.Color('#1F2129'),    // Darker, desaturated
   },
   premium: {
-    base: new THREE.Color('#384466'),    // Charcoal navy fabric
-    hover: new THREE.Color('#4A5985'),
+    base: new THREE.Color('#2B3659'),    // Charcoal navy fabric
+    hover: new THREE.Color('#3D4C7A'),
     selected: new THREE.Color('#F5B335'),
     sold: new THREE.Color('#1F2129'),
   },
   standard: {
-    base: new THREE.Color('#313C59'),    // Charcoal navy fabric
-    hover: new THREE.Color('#425075'),
+    base: new THREE.Color('#26304F'),    // Navy base (#26304F)
+    hover: new THREE.Color('#36446E'),
     selected: new THREE.Color('#F5B335'),
     sold: new THREE.Color('#1F2129'),
   },
@@ -525,11 +525,11 @@ const CinemaAmbienceGlow: React.FC<{ isSeatView: boolean; isLiteMode: boolean }>
     c.width = 512;
     c.height = 512;
     const ctx = c.getContext('2d')!;
-    // Cool blue screen wash near the screen fading smoothly with distance
+    // Soft blue-orange screen wash near the screen fading smoothly with distance
     const g = ctx.createRadialGradient(256, 40, 10, 256, 180, 320);
-    g.addColorStop(0.00, 'rgba(68, 112, 196, 0.48)');
-    g.addColorStop(0.35, 'rgba(54, 92, 168, 0.28)');
-    g.addColorStop(0.70, 'rgba(38, 66, 128, 0.10)');
+    g.addColorStop(0.00, 'rgba(185, 113, 74, 0.36)');
+    g.addColorStop(0.28, 'rgba(72, 114, 194, 0.42)');
+    g.addColorStop(0.68, 'rgba(40, 68, 128, 0.14)');
     g.addColorStop(1.00, 'rgba(0, 0, 0, 0.0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 512, 512);
@@ -542,8 +542,8 @@ const CinemaAmbienceGlow: React.FC<{ isSeatView: boolean; isLiteMode: boolean }>
     c.height = 256;
     const ctx = c.getContext('2d')!;
     const g = ctx.createRadialGradient(24, 128, 6, 24, 128, 128);
-    g.addColorStop(0.00, 'rgba(68, 112, 196, 0.36)');
-    g.addColorStop(0.50, 'rgba(48, 84, 156, 0.14)');
+    g.addColorStop(0.00, 'rgba(84, 122, 198, 0.34)');
+    g.addColorStop(0.45, 'rgba(150, 105, 86, 0.16)');
     g.addColorStop(1.00, 'rgba(0, 0, 0, 0.0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 256, 256);
@@ -706,14 +706,14 @@ const CleanCinematicScreen: React.FC<{ isLiteMode: boolean }> = ({ isLiteMode })
         <meshStandardMaterial color="#07080c" roughness={0.38} metalness={0.82} />
       </mesh>
 
-      {/* 3. Emissive Screen Surface (55-65% peak brightness, deep blue to dusk orange) */}
+      {/* 3. Emissive Screen Surface (~60-65% peak brightness, deep blue to muted dusk orange #B9714A) */}
       <mesh geometry={curveGeometry}>
         <meshStandardMaterial
           map={activeTexture}
           color="#c2cad8"
-          emissive="#e8ecf4"
+          emissive="#e4e8f2"
           emissiveMap={activeTexture}
-          emissiveIntensity={0.46}
+          emissiveIntensity={0.52}
           roughness={0.85}
           metalness={0.02}
           side={THREE.DoubleSide}
@@ -736,18 +736,47 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
     });
   }, []);
 
-  // Baked vertical gradient texture for transparent additive sconce light cones (#FFE2B8)
+  // Soft sconce cone texture: vertical fade from fixture to tip + horizontal radial edge blur
   const sconceConeTexture = useMemo(() => {
+    const w = 64;
+    const h = 128;
     const canvas = document.createElement('canvas');
-    canvas.width = 32;
-    canvas.height = 128;
+    canvas.width = w;
+    canvas.height = h;
     const ctx = canvas.getContext('2d')!;
-    const grad = ctx.createLinearGradient(0, 0, 0, 128);
-    grad.addColorStop(0, 'rgba(255, 226, 184, 0.95)');
-    grad.addColorStop(0.45, 'rgba(255, 226, 184, 0.35)');
-    grad.addColorStop(1, 'rgba(255, 226, 184, 0.0)');
+    const img = ctx.createImageData(w, h);
+    for (let y = 0; y < h; y++) {
+      const v = 1 - y / (h - 1); // 1 at fixture, 0 at tip
+      const vertAlpha = Math.pow(v, 1.5);
+      for (let x = 0; x < w; x++) {
+        const u = x / (w - 1); // 0..1 around cone
+        const horizAlpha = Math.pow(Math.sin(u * Math.PI), 1.6);
+        const a = Math.round(255 * vertAlpha * horizAlpha);
+        const idx = (y * w + x) * 4;
+        img.data[idx] = 255;
+        img.data[idx + 1] = 226;
+        img.data[idx + 2] = 184;
+        img.data[idx + 3] = a;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }, []);
+
+  // Soft radial downlight glow sprite texture (no hard edge)
+  const downlightGlowTexture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d')!;
+    const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 32);
+    grad.addColorStop(0.0, 'rgba(255, 226, 184, 0.85)');
+    grad.addColorStop(0.35, 'rgba(255, 226, 184, 0.25)');
+    grad.addColorStop(1.0, 'rgba(255, 226, 184, 0.0)');
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 32, 128);
+    ctx.fillRect(0, 0, 64, 64);
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
@@ -774,30 +803,31 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
     return () => {
       sconceConeTexture.dispose();
       sconcePoolTexture.dispose();
+      downlightGlowTexture.dispose();
     };
-  }, [sconceConeTexture, sconcePoolTexture]);
+  }, [sconceConeTexture, sconcePoolTexture, downlightGlowTexture]);
 
   return (
     <group>
-      {/* 1. Main Dark Carpeted Auditorium Subfloor (#1A1B22) */}
+      {/* 1. Main Dark Carpeted Auditorium Subfloor (#1A1B22, clearly visible under front recliners) */}
       <mesh position={[0, -0.3, 0]}>
         <boxGeometry args={[26, 0.6, 32]} />
-        <meshStandardMaterial map={carpetTexture} roughness={0.92} color="#1A1B22" emissive="#14151c" emissiveIntensity={0.30} />
+        <meshStandardMaterial map={carpetTexture} roughness={0.92} color="#1A1B22" emissive="#1c1d26" emissiveIntensity={0.45} />
       </mesh>
 
       {/* Continuous Center Aisle Runner along Subfloor */}
       <mesh position={[0, 0.005, 3.5]}>
         <boxGeometry args={[1.7, 0.01, 26]} />
-        <meshStandardMaterial color="#15161c" roughness={0.95} />
+        <meshStandardMaterial color="#16171f" emissive="#15161e" emissiveIntensity={0.40} roughness={0.95} />
       </mesh>
 
-      {/* 2. 11 Stepped Tier Risers with Baked AO Strips & Thin Warm Aisle Step-Lights */}
+      {/* 2. 11 Stepped Tier Risers with Baked AO Strips, Step-Edge Lights & Aisle Step Lights */}
       {rowRisers.map((riser, idx) => (
         <group key={`riser-${idx}`}>
           {/* Carpeted riser block (1.05m spacing) */}
           <mesh position={[0, riser.y / 2, riser.z]}>
             <boxGeometry args={[21.5, riser.y, 1.05]} />
-            <meshStandardMaterial map={carpetTexture} roughness={0.92} color="#1A1B22" emissive="#14151c" emissiveIntensity={0.28} />
+            <meshStandardMaterial map={carpetTexture} roughness={0.92} color="#1A1B22" emissive="#1c1d26" emissiveIntensity={0.42} />
           </mesh>
 
           {/* Faint baked AO strip under seat row */}
@@ -809,31 +839,40 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
           {/* Center Aisle Runner */}
           <mesh position={[0, riser.y + 0.003, riser.z]}>
             <boxGeometry args={[1.7, 0.006, 1.05]} />
-            <meshStandardMaterial color="#111217" roughness={0.95} />
+            <meshStandardMaterial color="#16171f" emissive="#15161e" emissiveIntensity={0.40} roughness={0.95} />
           </mesh>
 
           {/* Thin warm light strip along front edge of each step (#FFB86B, low intensity) */}
           <mesh position={[0, riser.y + 0.003, riser.z - 0.525]}>
             <boxGeometry args={[19.2, 0.005, 0.014]} />
-            <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={0.85} roughness={0.45} />
+            <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={0.75} roughness={0.45} />
+          </mesh>
+          {/* Aisle step lights on both sides of the center aisle */}
+          <mesh position={[-0.80, riser.y + 0.006, riser.z - 0.46]}>
+            <boxGeometry args={[0.07, 0.008, 0.04]} />
+            <meshBasicMaterial color="#FFB86B" />
+          </mesh>
+          <mesh position={[0.80, riser.y + 0.006, riser.z - 0.46]}>
+            <boxGeometry args={[0.07, 0.008, 0.04]} />
+            <meshBasicMaterial color="#FFB86B" />
           </mesh>
           <mesh position={[-8.8, riser.y + 0.003, riser.z - 0.525]}>
             <boxGeometry args={[1.35, 0.006, 0.016]} />
-            <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={0.90} roughness={0.45} />
+            <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={0.80} roughness={0.45} />
           </mesh>
           <mesh position={[8.8, riser.y + 0.003, riser.z - 0.525]}>
             <boxGeometry args={[1.35, 0.006, 0.016]} />
-            <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={0.90} roughness={0.45} />
+            <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={0.80} roughness={0.45} />
           </mesh>
 
           {/* Left & Right Aisle Runners */}
           <mesh position={[-8.8, riser.y + 0.002, riser.z]}>
             <boxGeometry args={[1.5, 0.005, 1.05]} />
-            <meshStandardMaterial color="#0b0b0d" roughness={0.95} />
+            <meshStandardMaterial color="#16171f" emissive="#15161e" emissiveIntensity={0.38} roughness={0.95} />
           </mesh>
           <mesh position={[8.8, riser.y + 0.002, riser.z]}>
             <boxGeometry args={[1.5, 0.005, 1.05]} />
-            <meshStandardMaterial color="#0b0b0d" roughness={0.95} />
+            <meshStandardMaterial color="#16171f" emissive="#15161e" emissiveIntensity={0.38} roughness={0.95} />
           </mesh>
 
           {/* Subtle front riser nose trim */}
@@ -1088,38 +1127,32 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
         </group>
       ))}
 
-      {/* Clean Dark Charcoal Ceiling (#181920) + 8 Downlights (no stray diagonal lines) */}
+      {/* Clean Dark Charcoal Ceiling (#14151B) + Even Grid of Flush Circular Downlights with Soft Glow Sprites */}
       <group position={[0, 10.5, 0]}>
           <mesh position={[0, 0, 0]}>
             <boxGeometry args={[26.2, 0.35, 32]} />
-            <meshStandardMaterial color="#181920" roughness={0.94} />
+            <meshStandardMaterial color="#14151B" emissive="#121319" emissiveIntensity={0.35} roughness={0.94} />
           </mesh>
 
-          {/* 8 Architectural Recessed Downlights in 2 clean rows */}
-          {[-7, -2, 3, 8].map((pz, idx) => (
-            <group key={`downlight-row-${idx}`}>
-              <group position={[-8.8, -0.18, pz]}>
-                <mesh>
-                  <cylinderGeometry args={[0.20, 0.20, 0.035, 16]} />
-                  <meshStandardMaterial color="#181920" roughness={0.5} metalness={0.6} />
-                </mesh>
-                <mesh position={[0, -0.015, 0]}>
-                  <cylinderGeometry args={[0.11, 0.11, 0.015, 16]} />
+          {/* Even 3x4 grid of flush circular downlights with soft glow sprites (no edge-on clipping) */}
+          {[-7.5, -2.5, 2.5, 7.5].map((pz, rIdx) => (
+            [-6.5, 0, 6.5].map((px, cIdx) => (
+              <group key={`downlight-${rIdx}-${cIdx}`} position={[px, -0.185, pz]}>
+                <mesh rotation={[Math.PI / 2, 0, 0]}>
+                  <circleGeometry args={[0.09, 16]} />
                   <meshBasicMaterial color="#FFE2B8" />
                 </mesh>
+                <sprite position={[0, -0.05, 0]} scale={[1.15, 1.15, 1]}>
+                  <spriteMaterial
+                    map={downlightGlowTexture}
+                    transparent
+                    opacity={0.22}
+                    blending={THREE.AdditiveBlending}
+                    depthWrite={false}
+                  />
+                </sprite>
               </group>
-
-              <group position={[8.8, -0.18, pz]}>
-                <mesh>
-                  <cylinderGeometry args={[0.20, 0.20, 0.035, 16]} />
-                  <meshStandardMaterial color="#181920" roughness={0.5} metalness={0.6} />
-                </mesh>
-                <mesh position={[0, -0.015, 0]}>
-                  <cylinderGeometry args={[0.11, 0.11, 0.015, 16]} />
-                  <meshBasicMaterial color="#FFE2B8" />
-                </mesh>
-              </group>
-            </group>
+            ))
           ))}
         </group>
 
@@ -1194,7 +1227,10 @@ const TierSeatsMesh: React.FC<TierSeatsMeshProps> = ({
       } else if (isSold) {
         mesh.setColorAt(idx, colors.sold);
       } else {
-        mesh.setColorAt(idx, colors.base);
+        // 5% deterministic per-seat color variation
+        const h = ((Math.sin((idx + 1) * 73.1 + seat.number * 19.7) * 43758.5453) % 1 + 1) % 1;
+        const cTmp = colors.base.clone().multiplyScalar(0.95 + h * 0.10);
+        mesh.setColorAt(idx, cTmp);
       }
     });
 
@@ -1235,9 +1271,9 @@ const TierSeatsMesh: React.FC<TierSeatsMeshProps> = ({
     >
       <meshStandardMaterial
         vertexColors
-        roughness={tierKey === 'recliner' ? 0.55 : 0.85}
-        metalness={tierKey === 'recliner' ? 0.08 : 0.03}
-        envMapIntensity={tierKey === 'recliner' ? 0.65 : 0.4}
+        roughness={tierKey === 'recliner' ? 0.42 : 0.85}
+        metalness={tierKey === 'recliner' ? 0.14 : 0.03}
+        envMapIntensity={tierKey === 'recliner' ? 0.72 : 0.4}
         normalMap={tierKey === 'recliner' ? undefined : bumpMap}
         normalScale={_fabricNormalScale}
       />

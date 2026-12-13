@@ -111,13 +111,12 @@ function createCinematicScreenTexture(): THREE.CanvasTexture {
   canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
 
-  // Deep blue-to-warm-dusk gradient (matches mockup, peaks ~75% without clipping)
+  // Deep blue (#1D2E57) to dusk orange (#C77B4E) gradient with faint stars, no pale/white areas
   const baseGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  baseGrad.addColorStop(0.0, '#0b1628');
-  baseGrad.addColorStop(0.36, '#1c3154');
-  baseGrad.addColorStop(0.68, '#384e73');
-  baseGrad.addColorStop(0.88, '#7b6b6a');
-  baseGrad.addColorStop(1.0, '#b28e78');
+  baseGrad.addColorStop(0.0, '#111c38');
+  baseGrad.addColorStop(0.45, '#1D2E57');
+  baseGrad.addColorStop(0.76, '#594558');
+  baseGrad.addColorStop(1.0, '#C77B4E');
   ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -526,11 +525,11 @@ const CinemaAmbienceGlow: React.FC<{ isSeatView: boolean; isLiteMode: boolean }>
     c.width = 512;
     c.height = 512;
     const ctx = c.getContext('2d')!;
-    // Soft blue-to-warm-orange screen wash fading smoothly with distance
+    // Cool blue screen wash near the screen fading smoothly with distance
     const g = ctx.createRadialGradient(256, 40, 10, 256, 180, 320);
-    g.addColorStop(0.00, 'rgba(186, 154, 130, 0.52)'); // warm dusk horizon spill near screen
-    g.addColorStop(0.32, 'rgba(104, 138, 196, 0.34)'); // cool blue wash across front floor/rows
-    g.addColorStop(0.68, 'rgba(72, 102, 158, 0.12)');
+    g.addColorStop(0.00, 'rgba(68, 112, 196, 0.48)');
+    g.addColorStop(0.35, 'rgba(54, 92, 168, 0.28)');
+    g.addColorStop(0.70, 'rgba(38, 66, 128, 0.10)');
     g.addColorStop(1.00, 'rgba(0, 0, 0, 0.0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 512, 512);
@@ -542,9 +541,9 @@ const CinemaAmbienceGlow: React.FC<{ isSeatView: boolean; isLiteMode: boolean }>
     c.width = 256;
     c.height = 256;
     const ctx = c.getContext('2d')!;
-    const g = ctx.createRadialGradient(24, 128, 6, 24, 128, 122);
-    g.addColorStop(0.00, 'rgba(130, 152, 198, 0.34)');
-    g.addColorStop(0.45, 'rgba(166, 140, 126, 0.14)');
+    const g = ctx.createRadialGradient(24, 128, 6, 24, 128, 128);
+    g.addColorStop(0.00, 'rgba(68, 112, 196, 0.36)');
+    g.addColorStop(0.50, 'rgba(48, 84, 156, 0.14)');
     g.addColorStop(1.00, 'rgba(0, 0, 0, 0.0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 256, 256);
@@ -707,13 +706,14 @@ const CleanCinematicScreen: React.FC<{ isLiteMode: boolean }> = ({ isLiteMode })
         <meshStandardMaterial color="#07080c" roughness={0.38} metalness={0.82} />
       </mesh>
 
-      {/* 3. Emissive Screen Surface (70-80% brightness, looping abstract clip or static gradient in Lite mode) */}
+      {/* 3. Emissive Screen Surface (55-65% peak brightness, deep blue to dusk orange) */}
       <mesh geometry={curveGeometry}>
         <meshStandardMaterial
           map={activeTexture}
-          emissive="#ffffff"
+          color="#c2cad8"
+          emissive="#e8ecf4"
           emissiveMap={activeTexture}
-          emissiveIntensity={0.78}
+          emissiveIntensity={0.46}
           roughness={0.85}
           metalness={0.02}
           side={THREE.DoubleSide}
@@ -782,7 +782,7 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
       {/* 1. Main Dark Carpeted Auditorium Subfloor (#1A1B22) */}
       <mesh position={[0, -0.3, 0]}>
         <boxGeometry args={[26, 0.6, 32]} />
-        <meshStandardMaterial map={carpetTexture} roughness={0.92} color="#1A1B22" />
+        <meshStandardMaterial map={carpetTexture} roughness={0.92} color="#1A1B22" emissive="#14151c" emissiveIntensity={0.30} />
       </mesh>
 
       {/* Continuous Center Aisle Runner along Subfloor */}
@@ -797,7 +797,7 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
           {/* Carpeted riser block (1.05m spacing) */}
           <mesh position={[0, riser.y / 2, riser.z]}>
             <boxGeometry args={[21.5, riser.y, 1.05]} />
-            <meshStandardMaterial map={carpetTexture} roughness={0.92} color="#232530" />
+            <meshStandardMaterial map={carpetTexture} roughness={0.92} color="#1A1B22" emissive="#14151c" emissiveIntensity={0.28} />
           </mesh>
 
           {/* Faint baked AO strip under seat row */}
@@ -812,18 +812,18 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
             <meshStandardMaterial color="#111217" roughness={0.95} />
           </mesh>
 
-          {/* Thin warm light strip along front edge of each step (#FFB86B) */}
+          {/* Thin warm light strip along front edge of each step (#FFB86B, low intensity) */}
           <mesh position={[0, riser.y + 0.003, riser.z - 0.525]}>
             <boxGeometry args={[19.2, 0.005, 0.014]} />
-            <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={1.05} roughness={0.45} />
+            <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={0.85} roughness={0.45} />
           </mesh>
           <mesh position={[-8.8, riser.y + 0.003, riser.z - 0.525]}>
             <boxGeometry args={[1.35, 0.006, 0.016]} />
-            <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={1.15} roughness={0.45} />
+            <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={0.90} roughness={0.45} />
           </mesh>
           <mesh position={[8.8, riser.y + 0.003, riser.z - 0.525]}>
             <boxGeometry args={[1.35, 0.006, 0.016]} />
-            <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={1.15} roughness={0.45} />
+            <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={0.90} roughness={0.45} />
           </mesh>
 
           {/* Left & Right Aisle Runners */}
@@ -1288,7 +1288,7 @@ const AccessibleSeatMarks: React.FC<{
   );
 };
 
-// ─── Light Crowd on ~38% of Sold Seats (Muted colors, InstancedMesh, skipped in Lite mode) ───
+// ─── Light Crowd Silhouettes on ~30% of Sold Seats (Muted dark tones, InstancedMesh, skipped in Lite mode) ───
 const CinemaCrowdSpectators: React.FC<{
   seatsData: CinemaSeatInstance[];
   soldKeys: string[];
@@ -1299,17 +1299,18 @@ const CinemaCrowdSpectators: React.FC<{
     const soldSet = new Set(soldKeys);
     return seatsData.filter((s, idx) => {
       if (!soldSet.has(`${s.row}-${s.number}`)) return false;
-      // ~38% of sold seats have a seated person
+      // ~30% of sold seats have a seated viewer
       const h = ((Math.sin((s.number * 31 + idx * 17) * 12.9898) * 43758.5453) % 1 + 1) % 1;
-      return h < 0.38;
+      return h < 0.30;
     });
   }, [seatsData, soldKeys, isLiteMode]);
 
   const personGeo = useMemo(() => {
-    const torso = new THREE.BoxGeometry(0.32, 0.36, 0.22).toNonIndexed();
-    torso.translate(0, 0.34, -0.02);
-    const head = new THREE.SphereGeometry(0.105, 8, 8).toNonIndexed();
-    head.translate(0, 0.62, -0.02);
+    const torso = new THREE.CapsuleGeometry(0.135, 0.16, 4, 8).toNonIndexed();
+    torso.scale(1.05, 1.0, 0.72);
+    torso.translate(0, 0.25, -0.04);
+    const head = new THREE.SphereGeometry(0.085, 8, 8).toNonIndexed();
+    head.translate(0, 0.47, -0.04);
     const merged = mergeGeometries([torso, head], false);
     merged.computeVertexNormals();
     return merged;
@@ -1322,12 +1323,10 @@ const CinemaCrowdSpectators: React.FC<{
     if (!mesh || crowdSeats.length === 0) return;
 
     const palette = [
-      new THREE.Color('#475569'),
-      new THREE.Color('#52525b'),
-      new THREE.Color('#78716c'),
-      new THREE.Color('#6b3f47'),
-      new THREE.Color('#3f4e45'),
-      new THREE.Color('#8c8274'),
+      new THREE.Color('#2A2A33'),
+      new THREE.Color('#2F2E38'),
+      new THREE.Color('#35303B'),
+      new THREE.Color('#3A3340'),
     ];
 
     if (!mesh.instanceColor || mesh.instanceColor.count !== crowdSeats.length) {
@@ -1518,9 +1517,9 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
     if (onSelectSection) onSelectSection(seat.sectionId);
   };
 
-  // Overview Camera position: Pulled back & lower so rows recede cleanly and foreground recliners are <=25% of frame
-  const overviewPos: [number, number, number] = [7.6, 5.4, 12.2];
-  const overviewTarget: [number, number, number] = [-0.3, 2.0, -2.5];
+  // Overview Camera position: Behind & ~4.8m above last row (Row K at y=3.18, z=6.70), seats ~60% frame width
+  const overviewPos: [number, number, number] = [2.4, 8.0, 13.8];
+  const overviewTarget: [number, number, number] = [0.0, 2.2, -3.5];
 
   const targetPos = activeSeat ? activeSeat.cameraPosition : overviewPos;
   const targetLookAt = activeSeat ? activeSeat.cameraTarget : overviewTarget;
@@ -1595,7 +1594,7 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
       <Canvas
         frameloop="demand"
         dpr={[1, 1.5]}
-        camera={{ position: overviewPos, fov: 50 }}
+        camera={{ position: overviewPos, fov: 52 }}
         className={`w-full h-full ${isSeatView ? 'cursor-grab active:cursor-grabbing' : ''}`}
         gl={{
           antialias: true,

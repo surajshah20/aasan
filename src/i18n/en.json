@@ -20,6 +20,8 @@
   "screen_this_way": "CINEMA SCREEN",
   "pitch_center": "PITCH CENTER",
   "seats_selected": "seats selected",
+  "seats_selected_one": "{{count}} seat selected",
+  "seats_selected_other": "{{count}} seats selected",
   "no_seats_selected": "No seats selected yet",
   "row": "Row",
   "seat": "Seat",

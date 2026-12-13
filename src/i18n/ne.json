@@ -20,6 +20,8 @@
   "screen_this_way": "सिनेमाको पर्दा यता छ",
   "pitch_center": "क्रिकेट पिच केन्द्र",
   "seats_selected": "सिट छानियो",
+  "seats_selected_one": "{{count}} सिट छानियो",
+  "seats_selected_other": "{{count}} सिटहरू छानिए",
   "no_seats_selected": "कुनै सिट छानिएको छैन",
   "row": "रो",
   "seat": "सिट",

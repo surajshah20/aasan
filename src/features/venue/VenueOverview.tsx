@@ -240,9 +240,8 @@ export const VenueOverview: React.FC = () => {
       {/* Overview Discovery Hint (cinema only, fades after 4s or interaction) */}
       {!isInSeatView && currentVenue.type === 'cinema' && (
         <div
-          className={`absolute top-14 left-1/2 -translate-x-1/2 z-20 pointer-events-none transition-opacity duration-300 ease-studio ${
-            hintVisible ? 'opacity-100' : 'opacity-0'
-          }`}
+          className={`absolute top-14 left-1/2 -translate-x-1/2 z-20 pointer-events-none transition-opacity duration-300 ease-studio ${hintVisible ? 'opacity-100' : 'opacity-0'
+            }`}
         >
           <Pill className="text-[11px] text-[#8A8A90] whitespace-nowrap">
             {language === 'ne' ? 'सिटमा क्लिक गरी दृश्य हेर्नुहोस्' : 'Click any seat to inspect its view'}
@@ -261,11 +260,10 @@ export const VenueOverview: React.FC = () => {
                   key={st}
                   type="button"
                   onClick={() => setShowtime(st)}
-                  className={`px-2 py-0.5 rounded-full text-[11px] tabular-nums transition-colors duration-150 cursor-pointer ${
-                    isActive
-                      ? 'bg-[#F5B335] text-[#0A0A0B] font-medium'
-                      : 'text-[#8A8A90] hover:text-[#EDEDED]'
-                  }`}
+                  className={`px-2 py-0.5 rounded-full text-[11px] tabular-nums transition-colors duration-150 cursor-pointer ${isActive
+                    ? 'bg-[#F5B335] text-[#0A0A0B] font-medium'
+                    : 'text-[#8A8A90] hover:text-[#EDEDED]'
+                    }`}
                 >
                   {st}
                 </button>
@@ -339,7 +337,7 @@ export const VenueOverview: React.FC = () => {
             <Panel className="rounded-b-none sm:rounded-[14px] p-4 bg-[#111113]/95 backdrop-blur-md">
               <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
                 <span className="text-xs font-medium text-[#EDEDED]">
-                  {selectedSeats.length} {t('seats_selected')}
+                  {t('seats_selected', { count: selectedSeats.length })}
                 </span>
                 <span className="text-[11px] text-[#8A8A90] tabular-nums">
                   {language === 'ne' ? 'अधिकतम ८ सिट' : 'Up to 8 seats'}

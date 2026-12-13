@@ -18,7 +18,6 @@ import {
   Sun,
   Moon,
   ChevronRight,
-  ArrowLeft,
   Filter,
   Check,
 } from 'lucide-react';
@@ -281,13 +280,13 @@ const ProceduralCricketField: React.FC<{ isEvening: boolean }> = ({ isEvening })
     canvas.height = 1024;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      // Desaturated natural grass turf (studio-graded, never neon)
-      ctx.fillStyle = isEvening ? '#1f3624' : '#26442c';
+      // Desaturated natural grass turf with soft low-contrast mowing stripes
+      ctx.fillStyle = isEvening ? '#213926' : '#28462e';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       const stripeH = 32;
       for (let y = 0; y < canvas.height; y += stripeH * 2) {
-        ctx.fillStyle = isEvening ? '#253f2a' : '#2d4f34';
+        ctx.fillStyle = isEvening ? '#233d28' : '#2b4a31';
         ctx.fillRect(0, y, canvas.width, stripeH);
       }
 
@@ -334,22 +333,44 @@ const ProceduralCricketField: React.FC<{ isEvening: boolean }> = ({ isEvening })
     if (ctx) {
       ctx.fillStyle = isEvening ? '#18241d' : '#4a623c';
       ctx.fillRect(0, 0, size, size);
-      for (let i = 0; i < 900; i++) {
-        const x = ((Math.sin(i * 41.3) * 0.5 + 0.5) * size);
-        const y = ((Math.cos(i * 29.7) * 0.5 + 0.5) * size);
-        const r = 4 + (i % 7) * 3;
+
+      // Subtle large-scale organic patches (wrapped across tile borders to avoid seams/circles)
+      for (let i = 0; i < 24; i++) {
+        const cx = ((Math.sin(i * 73.1) * 0.5 + 0.5) * size);
+        const cy = ((Math.cos(i * 41.9) * 0.5 + 0.5) * size);
+        const r = 90 + (i % 4) * 35;
+        const isLight = i % 2 === 0;
+        const col0 = isLight
+          ? (isEvening ? 'rgba(32, 48, 36, 0.14)' : 'rgba(98, 124, 76, 0.14)')
+          : (isEvening ? 'rgba(14, 22, 18, 0.16)' : 'rgba(54, 74, 42, 0.14)');
+        const col1 = isLight
+          ? (isEvening ? 'rgba(32, 48, 36, 0.0)' : 'rgba(98, 124, 76, 0.0)')
+          : (isEvening ? 'rgba(14, 22, 18, 0.0)' : 'rgba(54, 74, 42, 0.0)');
+        for (const ox of [-size, 0, size]) {
+          for (const oy of [-size, 0, size]) {
+            const g = ctx.createRadialGradient(cx + ox, cy + oy, 4, cx + ox, cy + oy, r);
+            g.addColorStop(0, col0);
+            g.addColorStop(1, col1);
+            ctx.fillStyle = g;
+            ctx.fillRect(cx + ox - r, cy + oy - r, r * 2, r * 2);
+          }
+        }
+      }
+
+      // Fine subtle grass grain (no circles)
+      for (let i = 0; i < 4500; i++) {
+        const x = ((Math.sin(i * 127.1 + 1.3) * 0.5 + 0.5) * size);
+        const y = ((Math.cos(i * 311.7 + 2.7) * 0.5 + 0.5) * size);
         ctx.fillStyle = i % 2 === 0
-          ? (isEvening ? 'rgba(30, 44, 34, 0.35)' : 'rgba(92, 118, 72, 0.28)')
-          : (isEvening ? 'rgba(18, 28, 24, 0.35)' : 'rgba(60, 82, 48, 0.28)');
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fill();
+          ? (isEvening ? 'rgba(34, 52, 40, 0.18)' : 'rgba(95, 120, 74, 0.15)')
+          : (isEvening ? 'rgba(16, 26, 20, 0.18)' : 'rgba(52, 72, 40, 0.15)');
+        ctx.fillRect(x, y, 2, 3);
       }
     }
     const tex = new THREE.CanvasTexture(canvas);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(16, 16);
+    tex.repeat.set(14, 14);
     return tex;
   }, [isEvening]);
 
@@ -360,8 +381,8 @@ const ProceduralCricketField: React.FC<{ isEvening: boolean }> = ({ isEvening })
     const ctx = canvas.getContext('2d');
     if (ctx) {
       const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
-      g.addColorStop(0.0, 'rgba(220, 232, 255, 0.42)');
-      g.addColorStop(0.45, 'rgba(190, 210, 245, 0.16)');
+      g.addColorStop(0.0, 'rgba(235, 244, 255, 0.62)');
+      g.addColorStop(0.45, 'rgba(200, 220, 250, 0.24)');
       g.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 128, 128);
@@ -387,55 +408,63 @@ const ProceduralCricketField: React.FC<{ isEvening: boolean }> = ({ isEvening })
 
   return (
     <group position={[0, 0, 0]}>
-      {/* Surrounding Valley Grass Ground (512px tileable) */}
+      {/* Surrounding Valley Grass Ground (512px tileable, blended into fog before edge) */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.06, 0]}>
-        <circleGeometry args={[520, 64]} />
+        <circleGeometry args={[750, 64]} />
         <meshStandardMaterial map={outerGrassTexture} roughness={0.95} metalness={0.0} />
       </mesh>
 
-      {/* Paved Concrete Apron & Ring Road around Stadium */}
+      {/* Narrow Warm Concrete Ring Road around Stadium + Thin Darker Edge Lines */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.04, 0]} scale={[84, 96, 1]}>
-        <ringGeometry args={[0.92, 1.15, 72]} />
-        <meshStandardMaterial color={isEvening ? '#222836' : '#85888c'} roughness={0.92} />
+        <ringGeometry args={[0.94, 1.05, 72]} />
+        <meshStandardMaterial color={isEvening ? '#2a2c36' : '#9e988e'} roughness={0.92} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.036, 0]} scale={[84, 96, 1]}>
+        <ringGeometry args={[0.935, 0.944, 72]} />
+        <meshBasicMaterial color={isEvening ? '#181a22' : '#68645e'} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.036, 0]} scale={[84, 96, 1]}>
+        <ringGeometry args={[1.046, 1.055, 72]} />
+        <meshBasicMaterial color={isEvening ? '#181a22' : '#68645e'} />
       </mesh>
 
       {/* Simple Concrete Access Paths */}
       {[
-        [0, -0.035, 130, 14, 70, 0],
-        [120, -0.035, 0, 65, 10, 0],
-        [-115, -0.035, -35, 60, 9, 0.3],
+        [0, -0.035, 130, 10, 70, 0],
+        [120, -0.035, 0, 65, 8, 0],
+        [-115, -0.035, -35, 60, 8, 0.3],
       ].map(([x, y, z, w, h, rot], i) => (
         <mesh key={`path-${i}`} rotation={[-Math.PI / 2, 0, rot]} position={[x, y, z]}>
           <planeGeometry args={[w, h]} />
-          <meshStandardMaterial color={isEvening ? '#1f2532' : '#7f8388'} roughness={0.92} />
+          <meshStandardMaterial color={isEvening ? '#262832' : '#969087'} roughness={0.92} />
         </mesh>
       ))}
 
       {/* Baked Contact Shadow under Stadium Wall (Day) */}
       {!isEvening && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.03, 0]} scale={[84, 94, 1]}>
-          <ringGeometry args={[0.93, 1.05, 64]} />
-          <meshBasicMaterial color="#181c20" transparent opacity={0.28} depthWrite={false} />
+          <ringGeometry args={[0.93, 1.02, 64]} />
+          <meshBasicMaterial color="#181c20" transparent opacity={0.22} depthWrite={false} />
         </mesh>
       )}
 
       {/* Baked Radial Light Pools under Floodlight Towers (Night) */}
       {isEvening && [
-        [-46, -88], [46, -88], [88, -10], [88, 48], [-88, 48], [-88, -10],
+        [-44, -86], [44, -86], [84, -10], [82, 42], [-82, 42], [-84, -10],
       ].map(([tx, tz], idx) => (
         <mesh key={`tower-pool-${idx}`} rotation={[-Math.PI / 2, 0, 0]} position={[tx, -0.025, tz]}>
-          <planeGeometry args={[32, 32]} />
+          <planeGeometry args={[38, 38]} />
           <meshBasicMaterial map={radialPoolTexture} transparent blending={THREE.AdditiveBlending} depthWrite={false} />
         </mesh>
       ))}
 
       {/* Baked Shadow Blobs under Towers (Day) */}
       {!isEvening && [
-        [-46, -88], [46, -88], [88, -10], [88, 48], [-88, 48], [-88, -10],
+        [-44, -86], [44, -86], [84, -10], [82, 42], [-82, 42], [-84, -10],
       ].map(([tx, tz], idx) => (
-        <mesh key={`tower-shadow-${idx}`} rotation={[-Math.PI / 2, 0, 0]} position={[tx + 3, -0.025, tz + 3]}>
-          <planeGeometry args={[12, 12]} />
-          <meshBasicMaterial map={blobShadowTexture} transparent opacity={0.65} depthWrite={false} />
+        <mesh key={`tower-shadow-${idx}`} rotation={[-Math.PI / 2, 0, 0]} position={[tx + 2.5, -0.025, tz + 2.5]}>
+          <planeGeometry args={[10, 10]} />
+          <meshBasicMaterial map={blobShadowTexture} transparent opacity={0.55} depthWrite={false} />
         </mesh>
       ))}
 
@@ -752,19 +781,44 @@ const ProceduralStadiumBowl: React.FC<{ isEvening?: boolean }> = ({ isEvening })
       for (let i = 0; i < 7; i++) {
         const nextY = y + 0.50;
         const nextR = r + 0.80;
+        // Baked light gradient: brighter on lower rows nearest pitch, cool floodlight tint at night
+        const rowGlow = 1.12 - (i / 14) * 0.28;
+        const coolR = isEvening ? 0.92 : 1.0;
+        const coolG = isEvening ? 0.98 : 1.0;
+        const coolB = isEvening ? 1.12 : 1.0;
+        const cShadow: [number, number, number] = [
+          riserColor[0] * 0.68 * rowGlow,
+          riserColor[1] * 0.68 * rowGlow,
+          riserColor[2] * 0.68 * rowGlow,
+        ];
+        const cRiser: [number, number, number] = [
+          riserColor[0] * rowGlow * coolR,
+          riserColor[1] * rowGlow * coolG,
+          riserColor[2] * rowGlow * coolB,
+        ];
+        const cEdge: [number, number, number] = [
+          treadColor[0] * 1.22 * rowGlow * coolR,
+          treadColor[1] * 1.22 * rowGlow * coolG,
+          treadColor[2] * 1.22 * rowGlow * coolB,
+        ];
+        const cTreadBack: [number, number, number] = [
+          treadColor[0] * 0.72 * rowGlow * coolR,
+          treadColor[1] * 0.72 * rowGlow * coolG,
+          treadColor[2] * 0.72 * rowGlow * coolB,
+        ];
 
         if (!inAisle) {
           const r0: [number, number, number] = [(Rx + r) * cos0, y, (Rz + r) * sin0];
           const r1: [number, number, number] = [(Rx + r) * cos1, y, (Rz + r) * sin1];
           const r2: [number, number, number] = [(Rx + r) * cos1, nextY, (Rz + r) * sin1];
           const r3: [number, number, number] = [(Rx + r) * cos0, nextY, (Rz + r) * sin0];
-          addQuad(r0, r1, r2, r3, inNorm, riserColor);
+          addQuadGrad(r0, r1, r2, r3, inNorm, cRiser, cRiser, cShadow, cShadow);
 
           const t0_: [number, number, number] = [(Rx + r) * cos0, nextY, (Rz + r) * sin0];
           const t1_: [number, number, number] = [(Rx + r) * cos1, nextY, (Rz + r) * sin1];
           const t2_: [number, number, number] = [(Rx + nextR) * cos1, nextY, (Rz + nextR) * sin1];
           const t3_: [number, number, number] = [(Rx + nextR) * cos0, nextY, (Rz + nextR) * sin0];
-          addQuad(t0_, t1_, t2_, t3_, upNorm, treadColor);
+          addQuadGrad(t0_, t1_, t2_, t3_, upNorm, cEdge, cEdge, cTreadBack, cTreadBack);
         } else {
           const midY = y + 0.25;
           const midR = r + 0.40;
@@ -811,19 +865,40 @@ const ProceduralStadiumBowl: React.FC<{ isEvening?: boolean }> = ({ isEvening })
       for (let j = 0; j < 8; j++) {
         const nextY = y + 0.75;
         const nextR = r + 0.80;
+        const rowGlow = 0.92 - (j / 8) * 0.16;
+        const cShadow: [number, number, number] = [
+          riserColor[0] * 0.68 * rowGlow,
+          riserColor[1] * 0.68 * rowGlow,
+          riserColor[2] * 0.68 * rowGlow,
+        ];
+        const cRiser: [number, number, number] = [
+          riserColor[0] * rowGlow,
+          riserColor[1] * rowGlow,
+          riserColor[2] * rowGlow,
+        ];
+        const cEdge: [number, number, number] = [
+          treadColor[0] * 1.20 * rowGlow,
+          treadColor[1] * 1.20 * rowGlow,
+          treadColor[2] * 1.20 * rowGlow,
+        ];
+        const cTreadBack: [number, number, number] = [
+          treadColor[0] * 0.72 * rowGlow,
+          treadColor[1] * 0.72 * rowGlow,
+          treadColor[2] * 0.72 * rowGlow,
+        ];
 
         if (!inAisle) {
           const r0: [number, number, number] = [(Rx + r) * cos0, y, (Rz + r) * sin0];
           const r1: [number, number, number] = [(Rx + r) * cos1, y, (Rz + r) * sin1];
           const r2: [number, number, number] = [(Rx + r) * cos1, nextY, (Rz + r) * sin1];
           const r3: [number, number, number] = [(Rx + r) * cos0, nextY, (Rz + r) * sin0];
-          addQuad(r0, r1, r2, r3, inNorm, riserColor);
+          addQuadGrad(r0, r1, r2, r3, inNorm, cRiser, cRiser, cShadow, cShadow);
 
           const t0_: [number, number, number] = [(Rx + r) * cos0, nextY, (Rz + r) * sin0];
           const t1_: [number, number, number] = [(Rx + r) * cos1, nextY, (Rz + r) * sin1];
           const t2_: [number, number, number] = [(Rx + nextR) * cos1, nextY, (Rz + nextR) * sin1];
           const t3_: [number, number, number] = [(Rx + nextR) * cos0, nextY, (Rz + nextR) * sin0];
-          addQuad(t0_, t1_, t2_, t3_, upNorm, treadColor);
+          addQuadGrad(t0_, t1_, t2_, t3_, upNorm, cEdge, cEdge, cTreadBack, cTreadBack);
         } else {
           const midY = y + 0.375;
           const midR = r + 0.40;
@@ -1260,12 +1335,12 @@ const ProceduralStadiumDetails: React.FC<{
 
   const towers = useMemo(
     () => [
-      { id: 't-nw', pos: [-46, 0, -88] as [number, number, number], target: [16, 0, -22] as [number, number, number] },
-      { id: 't-ne', pos: [46, 0, -88] as [number, number, number], target: [-16, 0, -22] as [number, number, number] },
-      { id: 't-east', pos: [88, 0, -10] as [number, number, number], target: [-25, 0, 2] as [number, number, number] },
-      { id: 't-se', pos: [88, 0, 48] as [number, number, number], target: [-16, 0, 24] as [number, number, number] },
-      { id: 't-sw', pos: [-88, 0, 48] as [number, number, number], target: [16, 0, 24] as [number, number, number] },
-      { id: 't-west', pos: [-88, 0, -10] as [number, number, number], target: [25, 0, 2] as [number, number, number] },
+      { id: 't-nw', pos: [-44, 0, -86] as [number, number, number], target: [16, 0, -22] as [number, number, number] },
+      { id: 't-ne', pos: [44, 0, -86] as [number, number, number], target: [-16, 0, -22] as [number, number, number] },
+      { id: 't-east', pos: [84, 0, -10] as [number, number, number], target: [-25, 0, 2] as [number, number, number] },
+      { id: 't-se', pos: [82, 0, 42] as [number, number, number], target: [-16, 0, 24] as [number, number, number] },
+      { id: 't-sw', pos: [-82, 0, 42] as [number, number, number], target: [16, 0, 24] as [number, number, number] },
+      { id: 't-west', pos: [-84, 0, -10] as [number, number, number], target: [25, 0, 2] as [number, number, number] },
     ],
     []
   );
@@ -1469,44 +1544,25 @@ const _towerHeadGeom = (() => {
   yokeCyl.translate(0, -0.3, 0);
   geoms.push(yokeCyl);
 
-  const arm1 = new THREE.BoxGeometry(0.3, 0.35, 2.2);
-  arm1.rotateY(-0.12);
-  arm1.rotateX(0.48);
-  arm1.translate(-1.6, 0.5, 0.9);
-  geoms.push(arm1);
-
-  const arm2 = new THREE.BoxGeometry(0.3, 0.35, 2.2);
-  arm2.rotateY(0.12);
-  arm2.rotateX(0.48);
-  arm2.translate(1.6, 0.5, 0.9);
-  geoms.push(arm2);
-
-  const cross = new THREE.BoxGeometry(5.2, 0.4, 0.4);
-  cross.translate(0, 1.0, 1.75);
+  const cross = new THREE.BoxGeometry(4.2, 0.45, 1.4);
+  cross.translate(0, 0.9, 1.0);
   geoms.push(cross);
 
-  const housing = new THREE.BoxGeometry(9.6, 5.6, 0.6);
-  housing.translate(0, 1.0, 2.1);
+  // Clean unified dark housing with back & sides closed so back-angled towers look solid
+  const housing = new THREE.BoxGeometry(9.4, 5.4, 0.9);
+  housing.translate(0, 1.0, 1.9);
   geoms.push(housing);
 
-  const topVisor = new THREE.BoxGeometry(9.8, 0.12, 0.45);
-  topVisor.rotateX(0.22);
-  topVisor.translate(0, 3.82, 2.55);
+  const topVisor = new THREE.BoxGeometry(9.6, 0.14, 0.55);
+  topVisor.rotateX(0.18);
+  topVisor.translate(0, 3.72, 2.45);
   geoms.push(topVisor);
 
-  for (const sx of [-4.85, 4.85]) {
-    const sv = new THREE.BoxGeometry(0.12, 5.6, 0.35);
-    sv.translate(sx, 1.0, 2.45);
+  for (const sx of [-4.75, 4.75]) {
+    const sv = new THREE.BoxGeometry(0.14, 5.4, 0.45);
+    sv.translate(sx, 1.0, 2.38);
     geoms.push(sv);
   }
-
-  const catwalk = new THREE.BoxGeometry(8.8, 0.2, 1.0);
-  catwalk.translate(0, -1.4, 1.3);
-  geoms.push(catwalk);
-
-  const lattice = new THREE.BoxGeometry(8.8, 1.0, 0.08);
-  lattice.translate(0, -0.8, 0.8);
-  geoms.push(lattice);
 
   return mergeGeometries(geoms);
 })();
@@ -1537,13 +1593,13 @@ const SingleFloodlightTower: React.FC<{
   lampFaceTexture: _lampFaceTexture,
   lampDayFaceTexture: _lampDayFaceTexture,
 }) => {
-    const starFlareRef = useRef<THREE.Mesh>(null);
+    const starFlareRef = useRef<THREE.Sprite>(null);
     const spotLightRef = useRef<THREE.SpotLight>(null);
     const spotTargetRef = useRef<THREE.Object3D>(null);
 
-    // Exact head world coordinates: top of mast at [tx, 47.2, tz]
+    // Exact head world coordinates: top of mast at [tx, 46.2 * 0.56, tz]
     const headWorldPos = useMemo(() => {
-      return new THREE.Vector3(tower.pos[0], 47.2, tower.pos[2]);
+      return new THREE.Vector3(tower.pos[0], 26.0, tower.pos[2]);
     }, [tower]);
 
     // Compute direction, distance, lookAt quaternion, and angle below horizontal
@@ -1599,12 +1655,11 @@ const SingleFloodlightTower: React.FC<{
       const distToHead = camPos.distanceTo(headWorldPos);
 
       if (starFlareRef.current) {
-        if (!isEvening) {
+        if (!isEvening || _isLiteMode) {
           starFlareRef.current.visible = false;
         } else {
           starFlareRef.current.visible = true;
-          // Soft optical star glare that scales naturally with distance
-          const scaleVal = Math.min(1.7, Math.max(0.65, distToHead * 0.009));
+          const scaleVal = Math.min(11.0, Math.max(5.5, distToHead * 0.055));
           starFlareRef.current.scale.set(scaleVal, scaleVal, 1);
         }
       }
@@ -1660,81 +1715,75 @@ const SingleFloodlightTower: React.FC<{
     }, []);
 
     return (
-      <group position={tower.pos} scale={[0.74, 0.68, 0.74]}>
+      <group position={tower.pos} scale={[0.64, 0.56, 0.64]}>
         {/* 1. Pre-merged Static Tower Mast Geometry */}
-        <mesh geometry={_towerMastGeom} castShadow receiveShadow>
+        <mesh geometry={_towerMastGeom}>
           <meshStandardMaterial
-            color={isEvening ? "#64748b" : "#9ea5ad"}
-            metalness={isEvening ? 0.80 : 0.50}
-            roughness={isEvening ? 0.32 : 0.45}
+            color={isEvening ? "#5b6778" : "#969ea6"}
+            metalness={isEvening ? 0.65 : 0.45}
+            roughness={isEvening ? 0.38 : 0.48}
           />
         </mesh>
 
         {/* 2. Pre-merged Rear Ladder & Cable Conduit Run */}
         <group rotation={[0, -outwardAngle, 0]}>
-          <mesh geometry={_towerLadderGeom} castShadow receiveShadow>
+          <mesh geometry={_towerLadderGeom}>
             <meshStandardMaterial
-              color={isEvening ? "#475569" : "#9aa2aa"}
-              metalness={isEvening ? 0.85 : 0.50}
-              roughness={isEvening ? 0.30 : 0.45}
+              color={isEvening ? "#475569" : "#8b939c"}
+              metalness={isEvening ? 0.7 : 0.45}
+              roughness={isEvening ? 0.35 : 0.48}
             />
           </mesh>
         </group>
 
         {/* 3. Swivel Mounting Yoke & Forward Cantilevered Floodlight Head Unit at [0, 46.2, 0] */}
         <group position={[0, 46.2, 0]} quaternion={headQuaternion}>
-          {/* Pre-merged Cantilever Bracket, Head Housing Frame, Visors, & Catwalk */}
-          <mesh geometry={_towerHeadGeom} castShadow receiveShadow>
+          {/* Shared Dark Housing (zero emissive so back/side views stay clean) */}
+          <mesh geometry={_towerHeadGeom}>
             <meshStandardMaterial
-              color={isEvening ? "#1e293b" : "#b0b8c0"}
-              metalness={isEvening ? 0.75 : 0.52}
-              roughness={isEvening ? 0.35 : 0.42}
-              emissive={isEvening ? "#ffeebb" : "#000000"}
-              emissiveIntensity={isEvening ? 0.08 : 0.0}
+              color={isEvening ? "#1d2430" : "#3a424d"}
+              metalness={0.55}
+              roughness={0.45}
             />
           </mesh>
 
-          {/* Day: pale grey-white panel with lens cell grid + 0.3 emissive; Night: bright emissive */}
-          <mesh position={[0, 1.0, 2.41]}>
-            <planeGeometry args={[9.0, 5.0]} />
+          {/* Day: pale emissive lens-cell panel (0.3); Night: bright emissive lens-cell panel */}
+          <mesh position={[0, 1.0, 2.38]}>
+            <planeGeometry args={[8.8, 4.8]} />
             <meshStandardMaterial
-              map={isEvening ? undefined : lampGridTexture}
+              map={lampGridTexture}
               color={isEvening ? "#fff7e2" : "#d8dde4"}
               emissive={isEvening ? "#fff4d6" : "#eef2f6"}
-              emissiveIntensity={isEvening ? 1.9 : 0.3}
+              emissiveIntensity={isEvening ? 1.85 : 0.3}
               roughness={0.28}
-              metalness={0.25}
+              metalness={0.2}
             />
           </mesh>
 
-          {/* Night: Soft Additive Glow Sprite + Faint Gradient Light Cone toward pitch */}
-          {isEvening && (
+          {/* Night: Billboarded Soft Glow Sprite + Faint Gradient Light Cone toward pitch */}
+          {isEvening && !_isLiteMode && (
             <>
-              <mesh ref={starFlareRef} position={[0, 1.0, 2.50]}>
-                <planeGeometry args={[6.2, 6.2]} />
-                <meshBasicMaterial
+              <sprite ref={starFlareRef} position={[0, 1.0, 2.55]}>
+                <spriteMaterial
                   map={starFlareTexture}
                   color="#fff6dc"
                   transparent
-                  opacity={0.42}
+                  opacity={0.45}
                   blending={THREE.AdditiveBlending}
                   depthWrite={false}
-                  depthTest={true}
+                />
+              </sprite>
+              <mesh position={[0, 1.0, 26.0]} rotation={[-Math.PI / 2, 0, 0]}>
+                <coneGeometry args={[15, 46, 20, 1, true]} />
+                <meshBasicMaterial
+                  map={beamConeTexture}
+                  transparent
+                  opacity={0.075}
+                  blending={THREE.AdditiveBlending}
+                  side={THREE.DoubleSide}
+                  depthWrite={false}
                 />
               </mesh>
-              {!_isLiteMode && (
-                <mesh position={[0, 1.0, 26.0]} rotation={[-Math.PI / 2, 0, 0]}>
-                  <coneGeometry args={[15, 46, 20, 1, true]} />
-                  <meshBasicMaterial
-                    map={beamConeTexture}
-                    transparent
-                    opacity={0.075}
-                    blending={THREE.AdditiveBlending}
-                    side={THREE.DoubleSide}
-                    depthWrite={false}
-                  />
-                </mesh>
-              )}
             </>
           )}
 
@@ -2083,7 +2132,7 @@ const StadiumSeatsMesh: React.FC<{
           selectedKeys.has(key);
         dummy.position.set(s.position[0], s.position[1], s.position[2]);
         dummy.lookAt(0, s.position[1], 0);
-        dummy.scale.setScalar(isSel ? 1.1 : 1.0);
+        dummy.scale.setScalar(isSel ? 1.08 : 1.0);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
       }
@@ -2104,8 +2153,8 @@ const StadiumSeatsMesh: React.FC<{
         );
       }
 
-      const colSelected = new THREE.Color('#FFE8A3'); // soft white-amber
-      const colActive = new THREE.Color('#FFE8A3');
+      const colSelected = new THREE.Color('#F5B335');
+      const colActive = new THREE.Color('#F5B335');
       const colDesatGray = new THREE.Color('#52525b');
       const colTmp = new THREE.Color();
 
@@ -2127,14 +2176,18 @@ const StadiumSeatsMesh: React.FC<{
           hoveredSeat.instanceId === s.instanceId &&
           hoveredSeat.tierType === s.tierType
         ) {
-          colTmp.copy(s.baseColor).multiplyScalar(1.24);
+          colTmp.copy(s.baseColor).multiplyScalar(1.22);
           mesh.setColorAt(i, colTmp);
         } else if (soldSet.has(key)) {
-          // ~40% desaturated & darker for sold seats
-          colTmp.copy(s.baseColor).lerp(colDesatGray, 0.45).multiplyScalar(0.55);
+          // Darker desaturated red/grey for sold seats
+          colTmp.copy(s.baseColor).lerp(colDesatGray, 0.55).multiplyScalar(0.50);
           mesh.setColorAt(i, colTmp);
         } else {
-          mesh.setColorAt(i, s.baseColor);
+          // 5-8% deterministic brightness jitter + ~4% darker empty-seat variation
+          const h = ((Math.sin((i + 1) * 78.233 + s.number * 19.19) * 43758.5453) % 1 + 1) % 1;
+          const jitter = h > 0.96 ? 0.72 : 0.93 + h * 0.14;
+          colTmp.copy(s.baseColor).multiplyScalar(jitter);
+          mesh.setColorAt(i, colTmp);
         }
       }
 
@@ -2152,10 +2205,8 @@ const StadiumSeatsMesh: React.FC<{
         onPointerMove={isInteractive ? (e) => onPointerMove(e, tier) : undefined}
         onPointerOut={isInteractive ? onPointerOut : undefined}
         onClick={isInteractive ? (e) => onClick(e, tier) : undefined}
-        castShadow
-        receiveShadow
       >
-        <meshStandardMaterial roughness={0.84} metalness={0.02} />
+        <meshStandardMaterial vertexColors roughness={0.84} metalness={0.02} />
       </instancedMesh>
     );
   };
@@ -2163,62 +2214,92 @@ const StadiumSeatsMesh: React.FC<{
 // ─── 6a. Low-Poly Instanced Trees (2 InstancedMeshes) & Small Ground Buildings ───
 const StadiumSurroundings: React.FC<{ isEvening: boolean; isLiteMode: boolean }> = ({ isEvening, isLiteMode }) => {
   const trunkRef = useRef<THREE.InstancedMesh>(null);
-  const crownRef = useRef<THREE.InstancedMesh>(null);
+  const roundCrownRef = useRef<THREE.InstancedMesh>(null);
+  const clusterCrownRef = useRef<THREE.InstancedMesh>(null);
+  const tallCrownRef = useRef<THREE.InstancedMesh>(null);
   const shadowRef = useRef<THREE.InstancedMesh>(null);
 
   const treeTransforms = useMemo(() => {
-    const items: Array<{ x: number; z: number; scale: number; rot: number; shade: number }> = [];
-    for (let i = 0; i < 48; i++) {
-      const angle = (i / 48) * Math.PI * 2 + Math.sin(i * 4.7) * 0.14;
-      const dist = 104 + (i % 5) * 14 + Math.cos(i * 3.1) * 6;
+    const towerCoords = [
+      [-44, -86], [44, -86], [84, -10], [82, 42], [-82, 42], [-84, -10],
+    ];
+    const items: Array<{ x: number; z: number; scale: number; rot: number; shade: number; variant: number; tint: number }> = [];
+    for (let i = 0; i < 68; i++) {
+      const angle = (i / 68) * Math.PI * 2 + Math.sin(i * 4.7) * 0.12;
+      const dist = 96 + (i % 5) * 10 + Math.cos(i * 3.1) * 5;
       const x = Math.cos(angle) * dist;
       const z = Math.sin(angle) * (dist * 1.08);
-      // Keep main south entrance path clear
       if (z > 90 && Math.abs(x) < 16) continue;
+      if (towerCoords.some(([tx, tz]) => Math.hypot(x - tx, z - tz) < 10)) continue;
       items.push({
         x,
         z,
-        scale: 0.8 + (i % 4) * 0.22,
+        scale: 0.78 + (i % 4) * 0.18,
         rot: (i * 1.37) % (Math.PI * 2),
-        shade: 0.85 + (i % 3) * 0.1,
+        shade: 0.86 + (i % 4) * 0.08,
+        variant: i % 3,
+        tint: i % 4,
       });
     }
     return items;
   }, []);
 
-  const trunkGeo = useMemo(() => new THREE.CylinderGeometry(0.28, 0.42, 2.8, 6), []);
-  const crownGeo = useMemo(() => new THREE.IcosahedronGeometry(2.6, 1), []);
+  const roundTrees = useMemo(() => treeTransforms.filter((t) => t.variant === 0), [treeTransforms]);
+  const clusterTrees = useMemo(() => treeTransforms.filter((t) => t.variant === 1), [treeTransforms]);
+  const tallTrees = useMemo(() => treeTransforms.filter((t) => t.variant === 2), [treeTransforms]);
+
+  const trunkGeo = useMemo(() => new THREE.CylinderGeometry(0.24, 0.38, 2.6, 6), []);
+  const roundCrownGeo = useMemo(() => {
+    const g = new THREE.SphereGeometry(2.3, 10, 8);
+    g.scale(1.08, 0.88, 1.08);
+    return g;
+  }, []);
+  const clusterCrownGeo = useMemo(() => {
+    const s1 = new THREE.SphereGeometry(2.0, 9, 7);
+    s1.translate(-0.75, 0, 0.3);
+    const s2 = new THREE.SphereGeometry(1.75, 9, 7);
+    s2.translate(0.9, 0.35, -0.35);
+    return mergeGeometries([s1, s2]);
+  }, []);
+  const tallCrownGeo = useMemo(() => new THREE.ConeGeometry(1.4, 5.2, 8), []);
   const shadowGeo = useMemo(() => {
-    const g = new THREE.CircleGeometry(2.8, 12);
+    const g = new THREE.PlaneGeometry(5.6, 5.6);
     g.rotateX(-Math.PI / 2);
     return g;
+  }, []);
+  const treeBlobShadowTex = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 64;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+      grad.addColorStop(0, 'rgba(12, 16, 12, 0.50)');
+      grad.addColorStop(0.65, 'rgba(12, 16, 12, 0.18)');
+      grad.addColorStop(1, 'rgba(12, 16, 12, 0.0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 64, 64);
+    }
+    return new THREE.CanvasTexture(c);
   }, []);
 
   useLayoutEffect(() => {
     if (isLiteMode) return;
     const dummy = new THREE.Object3D();
     const c = new THREE.Color();
-    const baseCrown = new THREE.Color(isEvening ? '#1f3328' : '#3d5e37');
+    const dayPalette = ['#3a5b34', '#46683c', '#32502f', '#4e6c42'];
+    const nightPalette = ['#1d2e24', '#22362a', '#18281f', '#25392d'];
 
     treeTransforms.forEach((t, idx) => {
       if (trunkRef.current) {
-        dummy.position.set(t.x, 1.4 * t.scale, t.z);
+        dummy.position.set(t.x, 1.3 * t.scale, t.z);
         dummy.rotation.set(0, t.rot, 0);
         dummy.scale.setScalar(t.scale);
         dummy.updateMatrix();
         trunkRef.current.setMatrixAt(idx, dummy.matrix);
       }
-      if (crownRef.current) {
-        dummy.position.set(t.x, 4.2 * t.scale, t.z);
-        dummy.rotation.set(0, t.rot, 0);
-        dummy.scale.set(t.scale * 1.05, t.scale * 0.92, t.scale * 1.05);
-        dummy.updateMatrix();
-        crownRef.current.setMatrixAt(idx, dummy.matrix);
-        c.copy(baseCrown).multiplyScalar(t.shade);
-        crownRef.current.setColorAt(idx, c);
-      }
       if (shadowRef.current) {
-        dummy.position.set(t.x + 1.1, 0.01, t.z + 1.1);
+        dummy.position.set(t.x + 1.0, 0.015, t.z + 1.0);
         dummy.rotation.set(0, 0, 0);
         dummy.scale.setScalar(t.scale);
         dummy.updateMatrix();
@@ -2226,13 +2307,28 @@ const StadiumSurroundings: React.FC<{ isEvening: boolean; isLiteMode: boolean }>
       }
     });
 
+    const fillCrown = (ref: React.RefObject<THREE.InstancedMesh>, list: typeof treeTransforms, yMul: number) => {
+      if (!ref.current) return;
+      list.forEach((t, idx) => {
+        dummy.position.set(t.x, yMul * t.scale, t.z);
+        dummy.rotation.set(0, t.rot, 0);
+        dummy.scale.setScalar(t.scale);
+        dummy.updateMatrix();
+        ref.current!.setMatrixAt(idx, dummy.matrix);
+        c.set(isEvening ? nightPalette[t.tint] : dayPalette[t.tint]).multiplyScalar(t.shade);
+        ref.current!.setColorAt(idx, c);
+      });
+      ref.current.instanceMatrix.needsUpdate = true;
+      if (ref.current.instanceColor) ref.current.instanceColor.needsUpdate = true;
+    };
+
+    fillCrown(roundCrownRef, roundTrees, 3.8);
+    fillCrown(clusterCrownRef, clusterTrees, 3.7);
+    fillCrown(tallCrownRef, tallTrees, 4.4);
+
     if (trunkRef.current) trunkRef.current.instanceMatrix.needsUpdate = true;
-    if (crownRef.current) {
-      crownRef.current.instanceMatrix.needsUpdate = true;
-      if (crownRef.current.instanceColor) crownRef.current.instanceColor.needsUpdate = true;
-    }
     if (shadowRef.current) shadowRef.current.instanceMatrix.needsUpdate = true;
-  }, [treeTransforms, isEvening, isLiteMode]);
+  }, [treeTransforms, roundTrees, clusterTrees, tallTrees, isEvening, isLiteMode]);
 
   if (isLiteMode) return null;
 
@@ -2249,12 +2345,18 @@ const StadiumSurroundings: React.FC<{ isEvening: boolean; isLiteMode: boolean }>
       <instancedMesh ref={trunkRef} args={[trunkGeo, undefined, treeTransforms.length]} count={treeTransforms.length}>
         <meshStandardMaterial color={isEvening ? '#2b2420' : '#4a3d33'} roughness={0.9} />
       </instancedMesh>
-      <instancedMesh ref={crownRef} args={[crownGeo, undefined, treeTransforms.length]} count={treeTransforms.length}>
+      <instancedMesh ref={roundCrownRef} args={[roundCrownGeo, undefined, roundTrees.length]} count={roundTrees.length}>
+        <meshStandardMaterial roughness={0.88} metalness={0.0} />
+      </instancedMesh>
+      <instancedMesh ref={clusterCrownRef} args={[clusterCrownGeo, undefined, clusterTrees.length]} count={clusterTrees.length}>
+        <meshStandardMaterial roughness={0.88} metalness={0.0} />
+      </instancedMesh>
+      <instancedMesh ref={tallCrownRef} args={[tallCrownGeo, undefined, tallTrees.length]} count={tallTrees.length}>
         <meshStandardMaterial roughness={0.88} metalness={0.0} />
       </instancedMesh>
       {!isEvening && (
         <instancedMesh ref={shadowRef} args={[shadowGeo, undefined, treeTransforms.length]} count={treeTransforms.length}>
-          <meshBasicMaterial color="#161b18" transparent opacity={0.28} depthWrite={false} />
+          <meshBasicMaterial map={treeBlobShadowTex} transparent opacity={0.85} depthWrite={false} />
         </instancedMesh>
       )}
 
@@ -2336,8 +2438,8 @@ const StadiumLighting: React.FC<{ isEvening: boolean; isLiteMode: boolean }> = (
     }
     if (scene.fog && scene.fog instanceof THREE.Fog) {
       scene.fog.color.lerpColors(_cFogNight, _cFogDay, f);
-      scene.fog.near = THREE.MathUtils.lerp(140, 140, f);
-      scene.fog.far = THREE.MathUtils.lerp(420, 440, f);
+      scene.fog.near = THREE.MathUtils.lerp(120, 120, f);
+      scene.fog.far = THREE.MathUtils.lerp(300, 310, f);
     }
   });
 
@@ -2485,7 +2587,6 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
   const selectedBlockId = useBookingStore((s) => s.selectedBlockId);
   const selectStand = useBookingStore((s) => s.selectStand);
   const selectBlock = useBookingStore((s) => s.selectBlock);
-  const drillBack = useBookingStore((s) => s.drillBack);
   const activeSeat = useBookingStore((s) => s.activeSeat);
   const flyToSeat = useBookingStore((s) => s.flyToSeat);
   const cameraMode = useBookingStore((s) => s.cameraMode);
@@ -2615,13 +2716,13 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
 
     // Level 1: Overview Aerial 3/4 (Framing entire stadium and all 6 floodlight towers cleanly inside the viewport)
     return {
-      targetPos: [74, 72, 146] as [number, number, number],
-      targetLookAt: [0, 4, 0] as [number, number, number],
+      targetPos: [68, 78, 158] as [number, number, number],
+      targetLookAt: [0, 4, -2] as [number, number, number],
       targetFov: 46,
     };
   }, [stadiumLevel, activeSeat, selectedBlockId, selectedStandId, blocksMap, standsMap, customCamera]);
 
-  // Seat Geometry LOD: Rounded-top backrest + cushion with neighbor gap for detail, narrow wedge for overview
+  // Seat Geometry LOD: Two-tone rounded-top backrest + lighter cushion with subtle gradient for detail, wedge for overview
   const seatDetailGeometry = useMemo(() => {
     const cushion = new THREE.BoxGeometry(0.40, 0.08, 0.34).toNonIndexed();
     cushion.translate(0, 0.04, 0.06);
@@ -2637,6 +2738,19 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
 
     const merged = mergeGeometries([cushion, backrest, roundedTop], false);
     merged.computeVertexNormals();
+
+    // Two-tone vertex coloring: lighter cushion (1.14), darker backrest with subtle vertical gradient (0.78..0.94)
+    const pos = merged.attributes.position;
+    const cols = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      const py = pos.getY(i);
+      const pz = pos.getZ(i);
+      const shade = pz > -0.05 ? 1.14 : 0.78 + Math.min(1, Math.max(0, py / 0.42)) * 0.16;
+      cols[i * 3] = shade;
+      cols[i * 3 + 1] = shade;
+      cols[i * 3 + 2] = shade;
+    }
+    merged.setAttribute('color', new THREE.BufferAttribute(cols, 3));
     return merged;
   }, []);
 
@@ -2659,6 +2773,8 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
     ]);
     const geom = new THREE.BufferGeometry();
     geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const cols = new Float32Array((positions.length / 3) * 3).fill(1.0);
+    geom.setAttribute('color', new THREE.BufferAttribute(cols, 3));
     geom.computeVertexNormals();
     return geom;
   }, []);
@@ -2839,7 +2955,7 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
         />
 
         <color attach="background" args={[isEvening ? '#0e1526' : '#b6c4cf']} />
-        <fog attach="fog" args={[isEvening ? '#0e1526' : '#b6c4cf', 140, 420]} />
+        <fog attach="fog" args={[isEvening ? '#0e1526' : '#b6c4cf', 120, isEvening ? 300 : 310]} />
 
         {/* Automatic Resource Disposal on Unmount */}
         <StadiumSceneDisposer />
@@ -2964,12 +3080,12 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
                 const yaw = Math.atan2(-s.position[0], -s.position[2]);
                 return (
                   <group key={`sel-outline-${s.row}-${s.number}`} position={s.position} rotation={[0, yaw, 0]}>
-                    <mesh geometry={seatGeometry} scale={[1.16, 1.16, 1.16]}>
+                    <mesh geometry={seatGeometry} scale={[1.14, 1.14, 1.14]}>
                       <meshBasicMaterial color="#ffffff" side={THREE.BackSide} />
                     </mesh>
-                    <mesh geometry={seatGeometry} scale={[1.11, 1.11, 1.11]}>
+                    <mesh geometry={seatGeometry} scale={[1.08, 1.08, 1.08]}>
                       <meshStandardMaterial
-                        color="#FFF2CC"
+                        color="#F5B335"
                         emissive="#F5B335"
                         emissiveIntensity={0.45}
                         roughness={0.5}
@@ -3020,23 +3136,11 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
       {/* ─── BREADCRUMB & TOP CONTROLS (Hidden in Seat View) ─── */}
       {stadiumLevel !== 'seat' && (
         <div className="absolute top-3.5 left-[54px] sm:left-[156px] right-3 sm:right-4 z-30 pointer-events-none flex items-center justify-between gap-2">
-          {/* Compact Breadcrumb Pill */}
+          {/* Compact Breadcrumb Pill (no duplicate back arrow) */}
           <nav
             aria-label="Breadcrumb"
             className="pointer-events-auto bg-[#111113]/90 backdrop-blur-md px-3 py-1.5 rounded-full flex items-center gap-1.5 text-xs text-[#EDEDED] border border-white/[0.08] shrink overflow-x-auto no-scrollbar whitespace-nowrap max-w-[56%] sm:max-w-none"
           >
-            {stadiumLevel !== 'overview' && (
-              <button
-                type="button"
-                onClick={drillBack}
-                className="p-0.5 -ml-0.5 rounded-full hover:bg-white/[0.08] text-[#8A8A90] hover:text-[#EDEDED] transition-colors flex items-center justify-center cursor-pointer"
-                title="Go back one level"
-                aria-label="Go back one level"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-              </button>
-            )}
-
             <button
               type="button"
               onClick={() => {
@@ -3235,7 +3339,7 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
       {stadiumLevel === 'block' && currentBlock && (
         <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 pointer-events-none text-center">
           <Pill className="text-[11px] text-[#8A8A90]">
-            Block {currentBlock.label} · Click any seat to preview pitch view
+            Click any seat to preview the pitch view
           </Pill>
         </div>
       )}

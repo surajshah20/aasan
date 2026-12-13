@@ -24,16 +24,26 @@ const translations = {
 export function useT() {
   const { language, setLanguage, toggleLanguage } = useI18nStore();
 
-  const t = (key: string): string => {
+  const t = (key: string, params?: Record<string, string | number>): string => {
     const dict = translations[language] || translations.en;
-    if (dict[key]) {
-      return dict[key];
+    let resolvedKey = key;
+    if (params && typeof params.count === 'number') {
+      const rule = new Intl.PluralRules(language === 'ne' ? 'ne' : 'en').select(params.count);
+      const pluralKey = `${key}_${rule}`;
+      if (dict[pluralKey] || translations.en[pluralKey]) {
+        resolvedKey = pluralKey;
+      } else if (dict[`${key}_other`] || translations.en[`${key}_other`]) {
+        resolvedKey = `${key}_other`;
+      }
     }
-    // Fallback to English if missing in current dictionary
-    if (translations.en[key]) {
-      return translations.en[key];
+
+    let str = dict[resolvedKey] ?? translations.en[resolvedKey] ?? key;
+    if (params) {
+      for (const [k, v] of Object.entries(params)) {
+        str = str.replace(new RegExp(`\\{\\{${k}\\}\\}`, 'g'), String(v));
+      }
     }
-    return key;
+    return str;
   };
 
   return {

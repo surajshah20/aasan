@@ -242,17 +242,17 @@ const ProceduralSkyAndTerrain: React.FC<{ isEvening: boolean; isLiteMode: boolea
         <primitive object={daySkyMaterial} attach="material" />
       </mesh>
 
-      {/* Cylindrical Panorama Backdrop (Hills + Kathmandu Skyline) */}
+      {/* Cylindrical Panorama Backdrop (Hills + Kathmandu Skyline, visible in both Day and Night) */}
       {!isEvening && panoDayTex && (
         <mesh position={[0, 32, 0]}>
           <cylinderGeometry args={[285, 285, 115, 64, 1, true]} />
-          <meshBasicMaterial map={panoDayTex} side={THREE.BackSide} transparent opacity={0.95} />
+          <meshBasicMaterial map={panoDayTex} side={THREE.BackSide} transparent opacity={0.96} fog={false} />
         </mesh>
       )}
       {isEvening && panoNightTex && (
         <mesh position={[0, 32, 0]}>
           <cylinderGeometry args={[285, 285, 115, 64, 1, true]} />
-          <meshBasicMaterial map={panoNightTex} side={THREE.BackSide} transparent opacity={0.95} />
+          <meshBasicMaterial map={panoNightTex} side={THREE.BackSide} transparent opacity={0.96} fog={false} />
         </mesh>
       )}
 
@@ -280,13 +280,13 @@ const ProceduralCricketField: React.FC<{ isEvening: boolean }> = ({ isEvening })
     canvas.height = 1024;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      // Desaturated natural grass turf with soft low-contrast mowing stripes
-      ctx.fillStyle = isEvening ? '#213926' : '#28462e';
+      // Fresher mid-green turf with moderate ~13% mowing stripe contrast in day
+      ctx.fillStyle = isEvening ? '#223b27' : '#2F7A33';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       const stripeH = 32;
       for (let y = 0; y < canvas.height; y += stripeH * 2) {
-        ctx.fillStyle = isEvening ? '#233d28' : '#2b4a31';
+        ctx.fillStyle = isEvening ? '#25422b' : '#3C8A3E';
         ctx.fillRect(0, y, canvas.width, stripeH);
       }
 
@@ -380,9 +380,10 @@ const ProceduralCricketField: React.FC<{ isEvening: boolean }> = ({ isEvening })
     canvas.height = 128;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
-      g.addColorStop(0.0, 'rgba(235, 244, 255, 0.62)');
-      g.addColorStop(0.45, 'rgba(200, 220, 250, 0.24)');
+      const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+      g.addColorStop(0.0, 'rgba(215, 232, 255, 0.24)');
+      g.addColorStop(0.35, 'rgba(205, 224, 252, 0.10)');
+      g.addColorStop(0.70, 'rgba(195, 216, 248, 0.02)');
       g.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 128, 128);
@@ -408,9 +409,20 @@ const ProceduralCricketField: React.FC<{ isEvening: boolean }> = ({ isEvening })
 
   return (
     <group position={[0, 0, 0]}>
-      {/* Surrounding Valley Grass Ground (512px tileable, blended into fog before edge) */}
+      {/* Soft Horizon Mist Ring blending ground into the base of the panorama cylinder */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}>
+        <ringGeometry args={[215, 292, 64]} />
+        <meshBasicMaterial
+          color={isEvening ? '#11192e' : '#b6c4cf'}
+          transparent
+          opacity={0.45}
+          depthWrite={false}
+          fog={false}
+        />
+      </mesh>
+      {/* Surrounding Valley Grass Ground (512px tileable) */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.06, 0]}>
-        <circleGeometry args={[750, 64]} />
+        <circleGeometry args={[286, 64]} />
         <meshStandardMaterial map={outerGrassTexture} roughness={0.95} metalness={0.0} />
       </mesh>
 
@@ -448,12 +460,12 @@ const ProceduralCricketField: React.FC<{ isEvening: boolean }> = ({ isEvening })
         </mesh>
       )}
 
-      {/* Baked Radial Light Pools under Floodlight Towers (Night) */}
+      {/* Soft Cool-White Radial Light Pools under Floodlight Towers (Night) */}
       {isEvening && [
         [-44, -86], [44, -86], [84, -10], [82, 42], [-82, 42], [-84, -10],
       ].map(([tx, tz], idx) => (
         <mesh key={`tower-pool-${idx}`} rotation={[-Math.PI / 2, 0, 0]} position={[tx, -0.025, tz]}>
-          <planeGeometry args={[38, 38]} />
+          <planeGeometry args={[56, 56]} />
           <meshBasicMaterial map={radialPoolTexture} transparent blending={THREE.AdditiveBlending} depthWrite={false} />
         </mesh>
       ))}
@@ -1736,8 +1748,8 @@ const SingleFloodlightTower: React.FC<{
           </mesh>
         </group>
 
-        {/* 3. Swivel Mounting Yoke & Forward Cantilevered Floodlight Head Unit at [0, 46.2, 0] */}
-        <group position={[0, 46.2, 0]} quaternion={headQuaternion}>
+        {/* 3. Swivel Mounting Yoke & Enlarged (~1.45x) Floodlight Head Unit at [0, 46.2, 0] */}
+        <group position={[0, 46.2, 0]} quaternion={headQuaternion} scale={[1.45, 1.45, 1.35]}>
           {/* Shared Dark Housing (zero emissive so back/side views stay clean) */}
           <mesh geometry={_towerHeadGeom}>
             <meshStandardMaterial
@@ -1747,28 +1759,28 @@ const SingleFloodlightTower: React.FC<{
             />
           </mesh>
 
-          {/* Day: pale emissive lens-cell panel (0.3); Night: bright emissive lens-cell panel */}
+          {/* Day: pale emissive lens-cell panel (0.35); Night: brighter emissive lens-cell panel */}
           <mesh position={[0, 1.0, 2.38]}>
             <planeGeometry args={[8.8, 4.8]} />
             <meshStandardMaterial
               map={lampGridTexture}
-              color={isEvening ? "#fff7e2" : "#d8dde4"}
+              color={isEvening ? "#fff7e2" : "#dce2e9"}
               emissive={isEvening ? "#fff4d6" : "#eef2f6"}
-              emissiveIntensity={isEvening ? 1.85 : 0.3}
+              emissiveIntensity={isEvening ? 2.35 : 0.35}
               roughness={0.28}
               metalness={0.2}
             />
           </mesh>
 
-          {/* Night: Billboarded Soft Glow Sprite + Faint Gradient Light Cone toward pitch */}
+          {/* Night: Billboarded Warm-White Glow Sprite + Faint Gradient Light Cone toward pitch */}
           {isEvening && !_isLiteMode && (
             <>
               <sprite ref={starFlareRef} position={[0, 1.0, 2.55]}>
                 <spriteMaterial
                   map={starFlareTexture}
-                  color="#fff6dc"
+                  color="#fff5dc"
                   transparent
-                  opacity={0.45}
+                  opacity={0.48}
                   blending={THREE.AdditiveBlending}
                   depthWrite={false}
                 />
@@ -1778,7 +1790,7 @@ const SingleFloodlightTower: React.FC<{
                 <meshBasicMaterial
                   map={beamConeTexture}
                   transparent
-                  opacity={0.075}
+                  opacity={0.095}
                   blending={THREE.AdditiveBlending}
                   side={THREE.DoubleSide}
                   depthWrite={false}
@@ -2097,6 +2109,7 @@ const StadiumSeatsMesh: React.FC<{
   selectedSeats: any[];
   soldKeys: string[];
   activeSeat: any;
+  isEvening: boolean;
   isInteractive: boolean;
   onPointerMove: (e: ThreeEvent<PointerEvent>, tier: 'lower' | 'upper') => void;
   onPointerOut: () => void;
@@ -2109,6 +2122,7 @@ const StadiumSeatsMesh: React.FC<{
   selectedSeats,
   soldKeys,
   activeSeat,
+  isEvening,
   isInteractive,
   onPointerMove,
   onPointerOut,
@@ -2187,13 +2201,18 @@ const StadiumSeatsMesh: React.FC<{
           const h = ((Math.sin((i + 1) * 78.233 + s.number * 19.19) * 43758.5453) % 1 + 1) % 1;
           const jitter = h > 0.96 ? 0.72 : 0.93 + h * 0.14;
           colTmp.copy(s.baseColor).multiplyScalar(jitter);
+          // Night lower-row cool-white ~20% lift so red and yellow remain clearly identifiable
+          if (isEvening && tier === 'lower') {
+            colTmp.multiplyScalar(1.20);
+            colTmp.b = Math.min(1, colTmp.b * 1.06);
+          }
           mesh.setColorAt(i, colTmp);
         }
       }
 
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       invalidate();
-    }, [seatsData, seatGeometry, hoveredSeat, selectedSeats, soldKeys, activeSeat, invalidate]);
+    }, [seatsData, seatGeometry, hoveredSeat, selectedSeats, soldKeys, activeSeat, isEvening, tier, invalidate]);
 
     return (
       <instancedMesh
@@ -2379,13 +2398,13 @@ const StadiumSurroundings: React.FC<{ isEvening: boolean; isLiteMode: boolean }>
 
 // ─── 6b. Dynamic Stadium Lighting (Night Floodlights & Bright Daylight) ───
 // Scratch Color objects hoisted out of useFrame in StadiumLighting
-const _cSkyNight = new THREE.Color('#3b4e70');
+const _cSkyNight = new THREE.Color('#4d658f');
 const _cSkyDay = new THREE.Color('#c2ddf5');
-const _cGroundNight = new THREE.Color('#1a2030');
+const _cGroundNight = new THREE.Color('#1e273a');
 const _cGroundDay = new THREE.Color('#7a7264');
-const _cBgNight = new THREE.Color('#0e1526');
+const _cBgNight = new THREE.Color('#11192e');
 const _cBgDay = new THREE.Color('#b6c4cf');
-const _cFogNight = new THREE.Color('#0e1526');
+const _cFogNight = new THREE.Color('#11192e');
 const _cFogDay = new THREE.Color('#b6c4cf');
 
 const StadiumLighting: React.FC<{ isEvening: boolean; isLiteMode: boolean }> = ({ isEvening, isLiteMode: _isLiteMode }) => {
@@ -2417,7 +2436,7 @@ const StadiumLighting: React.FC<{ isEvening: boolean; isLiteMode: boolean }> = (
       fillRef.current.intensity = THREE.MathUtils.lerp(0.0, 0.68, f);
     }
     if (hemiRef.current) {
-      hemiRef.current.intensity = THREE.MathUtils.lerp(0.95, 1.38, f);
+      hemiRef.current.intensity = THREE.MathUtils.lerp(1.22, 1.38, f);
       hemiRef.current.color.lerpColors(_cSkyNight, _cSkyDay, f);
       hemiRef.current.groundColor.lerpColors(_cGroundNight, _cGroundDay, f);
     }
@@ -2438,8 +2457,8 @@ const StadiumLighting: React.FC<{ isEvening: boolean; isLiteMode: boolean }> = (
     }
     if (scene.fog && scene.fog instanceof THREE.Fog) {
       scene.fog.color.lerpColors(_cFogNight, _cFogDay, f);
-      scene.fog.near = THREE.MathUtils.lerp(120, 120, f);
-      scene.fog.far = THREE.MathUtils.lerp(300, 310, f);
+      scene.fog.near = THREE.MathUtils.lerp(240, 230, f);
+      scene.fog.far = THREE.MathUtils.lerp(600, 560, f);
     }
   });
 
@@ -2954,8 +2973,8 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
           domElementRef={containerRef}
         />
 
-        <color attach="background" args={[isEvening ? '#0e1526' : '#b6c4cf']} />
-        <fog attach="fog" args={[isEvening ? '#0e1526' : '#b6c4cf', 120, isEvening ? 300 : 310]} />
+        <color attach="background" args={[isEvening ? '#11192e' : '#b6c4cf']} />
+        <fog attach="fog" args={[isEvening ? '#11192e' : '#b6c4cf', isEvening ? 240 : 230, isEvening ? 600 : 560]} />
 
         {/* Automatic Resource Disposal on Unmount */}
         <StadiumSceneDisposer />
@@ -3060,6 +3079,7 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
           selectedSeats={selectedSeats}
           soldKeys={soldKeys}
           activeSeat={activeSeat}
+          isEvening={isEvening}
           isInteractive={isSeatInteractionActive}
           onPointerMove={handlePointerMoveSeat}
           onPointerOut={handlePointerOutSeat}
@@ -3117,6 +3137,7 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
           selectedSeats={selectedSeats}
           soldKeys={soldKeys}
           activeSeat={activeSeat}
+          isEvening={isEvening}
           isInteractive={isSeatInteractionActive}
           onPointerMove={handlePointerMoveSeat}
           onPointerOut={handlePointerOutSeat}

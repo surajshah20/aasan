@@ -200,6 +200,23 @@ const ProceduralSkyAndTerrain: React.FC<{ isEvening: boolean; isLiteMode: boolea
     return new THREE.CanvasTexture(canvas);
   }, []);
 
+  // Vertical alpha gradient so the top edge of the panorama cylinder fades seamlessly into the sky dome
+  const panoAlphaTex = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = 4;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      const g = ctx.createLinearGradient(0, 0, 0, 128);
+      g.addColorStop(0.0, '#000000'); // top edge fades completely into sky
+      g.addColorStop(0.42, '#ffffff');
+      g.addColorStop(1.0, '#ffffff');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 4, 128);
+    }
+    return new THREE.CanvasTexture(c);
+  }, []);
+
   const nightSkyMaterial = useMemo(() => {
     return new THREE.MeshBasicMaterial({
       map: nightSkyTexture,
@@ -242,17 +259,17 @@ const ProceduralSkyAndTerrain: React.FC<{ isEvening: boolean; isLiteMode: boolea
         <primitive object={daySkyMaterial} attach="material" />
       </mesh>
 
-      {/* Cylindrical Panorama Backdrop (Hills + Kathmandu Skyline, visible in both Day and Night) */}
+      {/* Cylindrical Panorama Backdrop (Hills + Kathmandu Skyline, top edge alpha-faded to remove sky band) */}
       {!isEvening && panoDayTex && (
-        <mesh position={[0, 32, 0]}>
-          <cylinderGeometry args={[285, 285, 115, 64, 1, true]} />
-          <meshBasicMaterial map={panoDayTex} side={THREE.BackSide} transparent opacity={0.96} fog={false} />
+        <mesh position={[0, 44, 0]}>
+          <cylinderGeometry args={[285, 285, 140, 64, 1, true]} />
+          <meshBasicMaterial map={panoDayTex} alphaMap={panoAlphaTex} side={THREE.BackSide} transparent opacity={0.96} fog={false} depthWrite={false} />
         </mesh>
       )}
       {isEvening && panoNightTex && (
-        <mesh position={[0, 32, 0]}>
-          <cylinderGeometry args={[285, 285, 115, 64, 1, true]} />
-          <meshBasicMaterial map={panoNightTex} side={THREE.BackSide} transparent opacity={0.96} fog={false} />
+        <mesh position={[0, 44, 0]}>
+          <cylinderGeometry args={[285, 285, 140, 64, 1, true]} />
+          <meshBasicMaterial map={panoNightTex} alphaMap={panoAlphaTex} side={THREE.BackSide} transparent opacity={0.96} fog={false} depthWrite={false} />
         </mesh>
       )}
 
@@ -280,13 +297,13 @@ const ProceduralCricketField: React.FC<{ isEvening: boolean }> = ({ isEvening })
     canvas.height = 1024;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      // Fresher mid-green turf with moderate ~13% mowing stripe contrast in day
-      ctx.fillStyle = isEvening ? '#223b27' : '#2F7A33';
+      // Fresher mid-green turf with ~12% contrast mowing stripes
+      ctx.fillStyle = isEvening ? '#243f29' : '#34803A';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       const stripeH = 32;
       for (let y = 0; y < canvas.height; y += stripeH * 2) {
-        ctx.fillStyle = isEvening ? '#25422b' : '#3C8A3E';
+        ctx.fillStyle = isEvening ? '#29472e' : '#3C8A3E';
         ctx.fillRect(0, y, canvas.width, stripeH);
       }
 
@@ -465,7 +482,7 @@ const ProceduralCricketField: React.FC<{ isEvening: boolean }> = ({ isEvening })
         [-44, -86], [44, -86], [84, -10], [82, 42], [-82, 42], [-84, -10],
       ].map(([tx, tz], idx) => (
         <mesh key={`tower-pool-${idx}`} rotation={[-Math.PI / 2, 0, 0]} position={[tx, -0.025, tz]}>
-          <planeGeometry args={[56, 56]} />
+          <planeGeometry args={[64, 64]} />
           <meshBasicMaterial map={radialPoolTexture} transparent blending={THREE.AdditiveBlending} depthWrite={false} />
         </mesh>
       ))}
@@ -496,24 +513,30 @@ const ProceduralCricketField: React.FC<{ isEvening: boolean }> = ({ isEvening })
 
       <group position={[0, 0.025, 0]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[3.05, 20.12]} />
-          <meshStandardMaterial color={isEvening ? '#cca56c' : '#c2a46c'} roughness={0.90} />
+          <planeGeometry args={[3.4, 21.0]} />
+          <meshStandardMaterial color={isEvening ? '#d4b882' : '#ccb078'} roughness={0.88} />
+        </mesh>
+
+        {/* Faint wicket & crease markings */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, 0]}>
+          <planeGeometry args={[1.2, 18.0]} />
+          <meshBasicMaterial color={isEvening ? '#bfa26d' : '#b89a64'} transparent opacity={0.35} />
         </mesh>
 
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, -8.9]}>
-          <planeGeometry args={[3.05, 0.1]} />
+          <planeGeometry args={[3.4, 0.1]} />
           <meshBasicMaterial color="#ffffff" />
         </mesh>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 8.9]}>
-          <planeGeometry args={[3.05, 0.1]} />
+          <planeGeometry args={[3.4, 0.1]} />
           <meshBasicMaterial color="#ffffff" />
         </mesh>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, -10.06]}>
-          <planeGeometry args={[2.64, 0.08]} />
+          <planeGeometry args={[2.8, 0.08]} />
           <meshBasicMaterial color="#ffffff" />
         </mesh>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 10.06]}>
-          <planeGeometry args={[2.64, 0.08]} />
+          <planeGeometry args={[2.8, 0.08]} />
           <meshBasicMaterial color="#ffffff" />
         </mesh>
 
@@ -539,70 +562,139 @@ const ProceduralCricketField: React.FC<{ isEvening: boolean }> = ({ isEvening })
         </mesh>
       </group>
 
-      <mesh receiveShadow>
-        <tubeGeometry args={[ropeCurve, 128, 0.1, 8, true]} />
+      {/* Thin white boundary rope (40% thickness: r=0.04) + faint ground shadow underneath */}
+      <mesh position={[0, -0.025, 0]}>
+        <tubeGeometry args={[ropeCurve, 128, 0.055, 6, true]} />
+        <meshBasicMaterial color="#0a0c0a" transparent opacity={0.28} depthWrite={false} />
+      </mesh>
+      <mesh>
+        <tubeGeometry args={[ropeCurve, 128, 0.04, 8, true]} />
         <meshStandardMaterial color="#f8fafc" roughness={0.35} />
       </mesh>
     </group>
   );
 };
 
-// ─── 1b. Boundary Sponsor Boards ───
+// ─── 1b. Upright Boundary Sponsor Boards (0.9m tall, ~2.0m wide, no wedge ends, sRGB 1024px textures) ───
 const ProceduralSponsorBoards: React.FC<{ isLiteMode: boolean; isEvening: boolean }> = ({
   isLiteMode,
   isEvening,
 }) => {
+  const { gl } = useThree();
+
   const atlasTexture = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 1024;
-    canvas.height = 768;
+    canvas.height = 1024;
     const ctx = canvas.getContext('2d');
-    if (!ctx) return new THREE.CanvasTexture(canvas);
-    ctx.scale(0.5, 0.5);
-
-    const slotH = 256;
-    const w = 2048;
-
-    sponsorsData.forEach((sp, idx) => {
-      const y0 = idx * slotH;
-
-      ctx.fillStyle = sp.bgColor;
-      ctx.fillRect(0, y0, w, slotH);
-
-      ctx.fillStyle = sp.id === 'blushbook' ? '#e2e8f0' : 'rgba(255,255,255,0.12)';
-      ctx.fillRect(0, y0, w, 4);
-      ctx.fillRect(0, y0 + slotH - 4, w, 4);
-
-      if (sp.id === 'blushbook') {
-        ctx.fillStyle = sp.textColor;
-        ctx.font = 'bold 64px system-ui, -apple-system, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('blushbook', w / 2 - 16, y0 + slotH / 2);
-      } else {
-        ctx.fillStyle = sp.textColor;
-        ctx.font = 'bold 46px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(sp.name.toUpperCase(), w / 2, y0 + 104);
-
-        ctx.fillStyle = sp.accentColor;
-        ctx.font = 'bold 20px monospace';
-        ctx.fillText(sp.tagline.toUpperCase(), w / 2, y0 + 162);
-      }
-    });
-
     const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
     tex.wrapS = THREE.ClampToEdgeWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;
+
+    if (!ctx) return tex;
+
+    const slotH = Math.floor(1024 / 6); // ~170px per sponsor slot
+    const w = 1024;
+
+    const drawAll = (blushImg?: HTMLImageElement) => {
+      sponsorsData.forEach((sp, idx) => {
+        const y0 = idx * slotH;
+        ctx.fillStyle = sp.id === 'blushbook' ? '#F4F4F2' : sp.bgColor;
+        ctx.fillRect(0, y0, w, slotH);
+
+        // Thin dark border at bottom of every board
+        ctx.fillStyle = '#151820';
+        ctx.fillRect(0, y0 + slotH - 8, w, 8);
+
+        if (sp.id === 'blushbook') {
+          if (blushImg) {
+            // 18% vertical padding, centered, no stretching
+            const targetH = slotH * 0.64;
+            const targetW = targetH * (blushImg.width / blushImg.height);
+            const dx = (w - targetW) / 2;
+            const dy = y0 + (slotH - 8 - targetH) / 2;
+            ctx.drawImage(blushImg, dx, dy, targetW, targetH);
+          }
+        } else {
+          // Clean vector-style geometric emblem + sans wordmark (no italic, no serif)
+          ctx.save();
+          const cx = 240;
+          const cy = y0 + (slotH - 8) / 2;
+          ctx.fillStyle = sp.accentColor;
+          ctx.strokeStyle = sp.accentColor;
+          ctx.lineWidth = 5;
+
+          if (sp.id === 'himal_leaf') {
+            ctx.beginPath();
+            ctx.moveTo(cx - 26, cy + 16);
+            ctx.quadraticCurveTo(cx - 10, cy - 28, cx + 28, cy - 18);
+            ctx.quadraticCurveTo(cx + 12, cy + 26, cx - 26, cy + 16);
+            ctx.fill();
+          } else if (sp.id === 'shikhar_forge') {
+            ctx.beginPath();
+            ctx.moveTo(cx - 28, cy + 20);
+            ctx.lineTo(cx, cy - 24);
+            ctx.lineTo(cx + 28, cy + 20);
+            ctx.closePath();
+            ctx.stroke();
+          } else if (sp.id === 'himalayan_spring') {
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - 24);
+            ctx.quadraticCurveTo(cx + 26, cy + 8, cx, cy + 24);
+            ctx.quadraticCurveTo(cx - 26, cy + 8, cx, cy - 24);
+            ctx.fill();
+          } else if (sp.id === 'everest_air') {
+            ctx.beginPath();
+            ctx.moveTo(cx - 32, cy + 18);
+            ctx.lineTo(cx - 4, cy - 22);
+            ctx.lineTo(cx + 12, cy + 4);
+            ctx.lineTo(cx + 24, cy - 10);
+            ctx.lineTo(cx + 36, cy + 18);
+            ctx.closePath();
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.arc(cx, cy, 20, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          ctx.fillStyle = sp.textColor;
+          ctx.font = '700 44px "Space Grotesk", "Helvetica Neue", Arial, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(sp.name.toUpperCase(), 300, cy - 8);
+
+          ctx.fillStyle = sp.accentColor;
+          ctx.font = '500 18px "Space Grotesk", "Helvetica Neue", Arial, sans-serif';
+          ctx.fillText(sp.tagline.toUpperCase(), 300, cy + 28);
+        }
+      });
+      tex.needsUpdate = true;
+    };
+
+    drawAll();
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => drawAll(img);
+    img.src = '/images/sponsors/blushbook.png';
+
     return tex;
-  }, []);
+  }, [gl]);
 
   const { boardsGeometry, frameGeometry } = useMemo(() => {
-    const Rx = 56.6;
-    const Rz = 66.6;
-    const N = 72;
-    const H = 0.56;
+    const Rx = 57.2;
+    const Rz = 67.2;
+    const N = 144; // ~2.0m wide per upright board, continuous around boundary
+    const baseH = 0.06;
+    const H = 0.90;
+    const tilt = 0.12;
+    const depth = 0.18;
 
     const frontPositions: number[] = [];
     const frontNormals: number[] = [];
@@ -614,6 +706,17 @@ const ProceduralSponsorBoards: React.FC<{ isLiteMode: boolean; isEvening: boolea
       Array(sp.weight || 1).fill(idx)
     );
 
+    const addFrameQuad = (
+      a: [number, number, number],
+      b: [number, number, number],
+      c: [number, number, number],
+      d: [number, number, number],
+      n: [number, number, number]
+    ) => {
+      framePositions.push(...a, ...b, ...c, ...a, ...c, ...d);
+      for (let k = 0; k < 6; k++) frameNormals.push(...n);
+    };
+
     for (let i = 0; i < N; i++) {
       const t0 = (i / N) * Math.PI * 2;
       const t1 = ((i + 1) / N) * Math.PI * 2;
@@ -622,47 +725,45 @@ const ProceduralSponsorBoards: React.FC<{ isLiteMode: boolean; isEvening: boolea
       const xm = Rx * Math.cos(tm);
       const zm = Rz * Math.sin(tm);
 
-      if (Math.abs(xm) < 5.8 && (zm > 55 || zm < -55)) continue;
-
       let sponsorIndex = regularLoop[i % regularLoop.length];
-      if (zm < -58 && Math.abs(xm) >= 5.8 && Math.abs(xm) <= 18) sponsorIndex = 0;
-      else if (xm > 52 && Math.abs(zm) <= 10) sponsorIndex = 0;
-      else if (zm > 58 && Math.abs(xm) >= 5.8 && Math.abs(xm) <= 18) sponsorIndex = 0;
-      else if (xm < -52 && Math.abs(zm) <= 10) sponsorIndex = 0;
+      if (zm < -58 && Math.abs(xm) <= 22) sponsorIndex = 0;
+      else if (xm > 50 && Math.abs(zm) <= 14) sponsorIndex = 0;
+      else if (zm > 58 && Math.abs(xm) <= 22) sponsorIndex = 0;
+      else if (xm < -50 && Math.abs(zm) <= 14) sponsorIndex = 0;
 
       const cos0 = Math.cos(t0), sin0 = Math.sin(t0);
       const cos1 = Math.cos(t1), sin1 = Math.sin(t1);
 
-      const p00: [number, number, number] = [Rx * cos0, 0.02, Rz * sin0];
-      const p10: [number, number, number] = [Rx * cos1, 0.02, Rz * sin1];
-      const p01: [number, number, number] = [(Rx + 0.18) * cos0, 0.02 + H, (Rz + 0.18) * sin0];
-      const p11: [number, number, number] = [(Rx + 0.18) * cos1, 0.02 + H, (Rz + 0.18) * sin1];
-      const b00: [number, number, number] = [(Rx + 0.38) * cos0, 0.02, (Rz + 0.38) * sin0];
-      const b10: [number, number, number] = [(Rx + 0.38) * cos1, 0.02, (Rz + 0.38) * sin1];
+      // Upright slightly tilted front face resting cleanly on 0.06m dark base
+      const p00: [number, number, number] = [Rx * cos0, baseH, Rz * sin0];
+      const p10: [number, number, number] = [Rx * cos1, baseH, Rz * sin1];
+      const p01: [number, number, number] = [(Rx + tilt) * cos0, baseH + H, (Rz + tilt) * sin0];
+      const p11: [number, number, number] = [(Rx + tilt) * cos1, baseH + H, (Rz + tilt) * sin1];
 
-      const vb = 1.0 - (sponsorIndex + 1) / 6.0;
-      const vt = 1.0 - sponsorIndex / 6.0;
+      // Dark backing & base coordinates
+      const g00: [number, number, number] = [Rx * cos0, 0.0, Rz * sin0];
+      const g10: [number, number, number] = [Rx * cos1, 0.0, Rz * sin1];
+      const b00: [number, number, number] = [(Rx + tilt + depth) * cos0, 0.0, (Rz + tilt + depth) * sin0];
+      const b10: [number, number, number] = [(Rx + tilt + depth) * cos1, 0.0, (Rz + tilt + depth) * sin1];
+      const b01: [number, number, number] = [(Rx + tilt + depth) * cos0, baseH + H, (Rz + tilt + depth) * sin0];
+      const b11: [number, number, number] = [(Rx + tilt + depth) * cos1, baseH + H, (Rz + tilt + depth) * sin1];
 
-      const fnx = -Math.cos(tm) * 0.95;
-      const fny = 0.28;
-      const fnz = -Math.sin(tm) * 0.95;
+      const slotFrac = 170 / 1024;
+      const vt = 1.0 - sponsorIndex * slotFrac;
+      const vb = 1.0 - (sponsorIndex + 1) * slotFrac;
+
+      const fnx = -Math.cos(tm);
+      const fny = 0.13;
+      const fnz = -Math.sin(tm);
 
       frontPositions.push(...p00, ...p10, ...p11, ...p00, ...p11, ...p01);
       for (let k = 0; k < 6; k++) frontNormals.push(fnx, fny, fnz);
       frontUvs.push(0, vb, 1, vb, 1, vt, 0, vb, 1, vt, 0, vt);
 
-      const rnx = Math.cos(tm) * 0.85;
-      const rny = 0.52;
-      const rnz = Math.sin(tm) * 0.85;
-
-      frontPositions.push(...b10, ...b00, ...p01, ...b10, ...p01, ...p11);
-      for (let k = 0; k < 6; k++) frontNormals.push(rnx, rny, rnz);
-      frontUvs.push(0, vb, 1, vb, 1, vt, 0, vb, 1, vt, 0, vt);
-
-      const capNormL = [-Math.sin(t0), 0, Math.cos(t0)];
-      const capNormR = [Math.sin(t1), 0, -Math.cos(t1)];
-      framePositions.push(...p00, ...p01, ...b00, ...p10, ...b10, ...p11);
-      frameNormals.push(...capNormL, ...capNormL, ...capNormL, ...capNormR, ...capNormR, ...capNormR);
+      // Thin dark base front + back face + top cap
+      addFrameQuad(g00, g10, p10, p00, [fnx, 0, fnz]);
+      addFrameQuad(b10, b00, b01, b11, [Math.cos(tm), 0, Math.sin(tm)]);
+      addFrameQuad(p01, p11, b11, b01, [0, 1, 0]);
     }
 
     const bGeom = new THREE.BufferGeometry();
@@ -679,18 +780,18 @@ const ProceduralSponsorBoards: React.FC<{ isLiteMode: boolean; isEvening: boolea
 
   return (
     <group position={[0, 0, 0]}>
-      <mesh geometry={boardsGeometry} receiveShadow>
+      <mesh geometry={boardsGeometry}>
         <meshStandardMaterial
           map={atlasTexture}
           emissiveMap={atlasTexture}
           emissive={isLiteMode || !isEvening ? '#000000' : '#ffffff'}
-          emissiveIntensity={isLiteMode ? 0.0 : isEvening ? 0.46 : 0.08}
-          roughness={0.34}
-          metalness={0.08}
+          emissiveIntensity={isLiteMode ? 0.0 : isEvening ? 0.25 : 0.0}
+          roughness={0.38}
+          metalness={0.05}
         />
       </mesh>
       <mesh geometry={frameGeometry}>
-        <meshStandardMaterial color="#0f172a" roughness={0.75} metalness={0.3} />
+        <meshStandardMaterial color="#151820" roughness={0.78} metalness={0.25} />
       </mesh>
     </group>
   );
@@ -1918,7 +2019,11 @@ const CrowdSpectators: React.FC<{
   const meshRef = useRef<THREE.InstancedMesh>(null);
 
   const soldSeats = useMemo(() => {
-    return seatsData.filter((s) => soldKeys.includes(`${s.row}-${s.number}`));
+    return seatsData.filter((s, idx) => {
+      if (!soldKeys.includes(`${s.row}-${s.number}`)) return false;
+      const h = ((Math.sin((s.number * 31 + idx * 17) * 12.9898) * 43758.5453) % 1 + 1) % 1;
+      return h < 0.35; // 35% of sold seats on nearest tier
+    });
   }, [seatsData, soldKeys]);
 
   const fanGeometry = useMemo(() => {
@@ -1941,13 +2046,10 @@ const CrowdSpectators: React.FC<{
     if (!mesh || soldSeats.length === 0) return;
     const dummy = new THREE.Object3D();
     const fanColors = [
-      new THREE.Color('#475569'), // slate
-      new THREE.Color('#64748b'), // cool grey
-      new THREE.Color('#78716c'), // warm stone
-      new THREE.Color('#57534e'), // charcoal
-      new THREE.Color('#8a4b4f'), // muted rose
-      new THREE.Color('#b5a992'), // muted cream
-      new THREE.Color('#3f4e45'), // muted olive
+      new THREE.Color('#262830'),
+      new THREE.Color('#2d2c36'),
+      new THREE.Color('#34323b'),
+      new THREE.Color('#23252d'),
     ];
 
     if (!mesh.instanceColor) {
@@ -3109,12 +3211,9 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
           isLiteMode={isLiteMode}
         />
 
-        {/* 4. Crowd Spectators on Sold Seats */}
-        {!isLiteMode && (
-          <>
-            <CrowdSpectators seatsData={lowerSeatsData} soldKeys={soldKeys} isOverview={stadiumLevel === 'overview'} />
-            <CrowdSpectators seatsData={upperSeatsData} soldKeys={soldKeys} isOverview={stadiumLevel === 'overview'} />
-          </>
+        {/* 4. Light Dark Crowd Silhouettes on Nearest Tiers Only (skipped in Overview & Lite mode) */}
+        {!isLiteMode && stadiumLevel !== 'overview' && (
+          <CrowdSpectators seatsData={lowerSeatsData} soldKeys={soldKeys} isOverview={false} />
         )}
 
         {/* LEVEL 1: Stand Hit Volumes (only active in 'overview' level) */}

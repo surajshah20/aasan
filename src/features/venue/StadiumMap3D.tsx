@@ -1549,6 +1549,8 @@ const _towerLadderGeom = (() => {
   return mergeGeometries(geoms);
 })();
 
+const _ledCellGeom = new THREE.BoxGeometry(0.72, 0.66, 0.08);
+
 const _towerHeadGeom = (() => {
   const geoms: THREE.BufferGeometry[] = [];
 
@@ -1556,23 +1558,27 @@ const _towerHeadGeom = (() => {
   yokeCyl.translate(0, -0.3, 0);
   geoms.push(yokeCyl);
 
-  const cross = new THREE.BoxGeometry(4.2, 0.45, 1.4);
-  cross.translate(0, 0.9, 1.0);
+  const cross = new THREE.BoxGeometry(4.0, 0.45, 1.4);
+  cross.translate(0, 0.9, 0.4);
   geoms.push(cross);
 
-  // Clean unified dark housing with back & sides closed so back-angled towers look solid
-  const housing = new THREE.BoxGeometry(9.4, 5.4, 0.9);
-  housing.translate(0, 1.0, 1.9);
+  // Dark metal housing with back depth ~0.4x panel width (3.6m depth for 9.0m width)
+  const housing = new THREE.BoxGeometry(9.0, 5.4, 3.6);
+  housing.translate(0, 1.0, 0.58);
   geoms.push(housing);
 
-  const topVisor = new THREE.BoxGeometry(9.6, 0.14, 0.55);
-  topVisor.rotateX(0.18);
-  topVisor.translate(0, 3.72, 2.45);
+  // Thin outer bezel frame around the front face
+  const topVisor = new THREE.BoxGeometry(9.28, 0.16, 0.45);
+  topVisor.translate(0, 3.74, 2.48);
   geoms.push(topVisor);
 
-  for (const sx of [-4.75, 4.75]) {
-    const sv = new THREE.BoxGeometry(0.14, 5.4, 0.45);
-    sv.translate(sx, 1.0, 2.38);
+  const botVisor = new THREE.BoxGeometry(9.28, 0.16, 0.45);
+  botVisor.translate(0, -1.74, 2.48);
+  geoms.push(botVisor);
+
+  for (const sx of [-4.58, 4.58]) {
+    const sv = new THREE.BoxGeometry(0.16, 5.64, 0.45);
+    sv.translate(sx, 1.0, 2.48);
     geoms.push(sv);
   }
 
@@ -1606,6 +1612,7 @@ const SingleFloodlightTower: React.FC<{
   lampDayFaceTexture: _lampDayFaceTexture,
 }) => {
     const starFlareRef = useRef<THREE.Sprite>(null);
+    const ledCellsRef = useRef<THREE.InstancedMesh>(null);
     const spotLightRef = useRef<THREE.SpotLight>(null);
     const spotTargetRef = useRef<THREE.Object3D>(null);
 
@@ -1614,12 +1621,12 @@ const SingleFloodlightTower: React.FC<{
       return new THREE.Vector3(tower.pos[0], 26.0, tower.pos[2]);
     }, [tower]);
 
-    // Compute direction, distance, lookAt quaternion, and angle below horizontal
+    // Tilt each head toward pitch center [0, 0, 0]
     const { headQuaternion, beamLength, angleDeg } = useMemo(() => {
       const localTgt = new THREE.Vector3(
-        tower.target[0] - tower.pos[0],
+        -tower.pos[0],
         -46.2,
-        tower.target[2] - tower.pos[2]
+        -tower.pos[2]
       );
       const len = localTgt.length();
       const D = Math.hypot(localTgt.x, localTgt.z);
@@ -1671,7 +1678,8 @@ const SingleFloodlightTower: React.FC<{
           starFlareRef.current.visible = false;
         } else {
           starFlareRef.current.visible = true;
-          const scaleVal = Math.min(11.0, Math.max(5.5, distToHead * 0.055));
+          // Radius ~1.3x panel width (approx 11.7)
+          const scaleVal = Math.min(12.2, Math.max(9.5, distToHead * 0.068));
           starFlareRef.current.scale.set(scaleVal, scaleVal, 1);
         }
       }
@@ -1692,18 +1700,68 @@ const SingleFloodlightTower: React.FC<{
       return Math.atan2(tower.pos[2], tower.pos[0]);
     }, [tower.pos]);
 
+    // Populate 8x5 = 40 instanced LED cells with dark gaps and ~3% per-cell variation
+    useLayoutEffect(() => {
+      const mesh = ledCellsRef.current;
+      if (!mesh || _isLiteMode) return;
+      const cols = 8;
+      const rows = 5;
+      const stepX = 1.04;
+      const stepY = 0.96;
+      const dummy = new THREE.Object3D();
+      const c = new THREE.Color();
+
+      if (!mesh.instanceColor || mesh.instanceColor.count !== cols * rows) {
+        mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cols * rows * 3), 3);
+      }
+
+      let idx = 0;
+      for (let r = 0; r < rows; r++) {
+        for (let col = 0; col < cols; col++) {
+          const x = (col - (cols - 1) / 2) * stepX;
+          const y = 1.0 + (r - (rows - 1) / 2) * stepY;
+          dummy.position.set(x, y, 2.44);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          mesh.setMatrixAt(idx, dummy.matrix);
+
+          const h = ((Math.sin((idx + 1) * 91.7 + tower.pos[0] * 0.37) * 43758.5453) % 1 + 1) % 1;
+          const v = 0.97 + h * 0.06;
+          if (isEvening) {
+            c.set('#FFF3DC').multiplyScalar(v);
+          } else {
+            c.set('#cfd6df').multiplyScalar(v);
+          }
+          mesh.setColorAt(idx, c);
+          idx++;
+        }
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }, [isEvening, _isLiteMode, tower.pos]);
+
+    // 512px 8x5 LED grid texture for Lite mode (dark gaps + emissive cells)
     const lampGridTexture = useMemo(() => {
       const c = document.createElement('canvas');
-      c.width = 128;
-      c.height = 64;
+      c.width = 512;
+      c.height = 320;
       const ctx = c.getContext('2d');
       if (ctx) {
-        ctx.fillStyle = '#c8cfd8';
-        ctx.fillRect(0, 0, 128, 64);
-        ctx.fillStyle = '#edf2f7';
-        for (let r = 0; r < 4; r++) {
-          for (let col = 0; col < 6; col++) {
-            ctx.fillRect(8 + col * 19, 6 + r * 14, 14, 10);
+        ctx.fillStyle = '#0f141c';
+        ctx.fillRect(0, 0, 512, 320);
+        const cols = 8;
+        const rows = 5;
+        const slotW = 512 / cols;
+        const slotH = 320 / rows;
+        const cellW = slotW * 0.70;
+        const cellH = slotH * 0.70;
+        const padX = (slotW - cellW) / 2;
+        const padY = (slotH - cellH) / 2;
+        ctx.fillStyle = '#FFF3DC';
+        for (let r = 0; r < rows; r++) {
+          for (let col = 0; col < cols; col++) {
+            ctx.fillRect(col * slotW + padX, r * slotH + padY, cellW, cellH);
           }
         }
       }
@@ -1748,49 +1806,67 @@ const SingleFloodlightTower: React.FC<{
           </mesh>
         </group>
 
-        {/* 3. Swivel Mounting Yoke & Enlarged (~1.45x) Floodlight Head Unit at [0, 46.2, 0] */}
-        <group position={[0, 46.2, 0]} quaternion={headQuaternion} scale={[1.45, 1.45, 1.35]}>
-          {/* Shared Dark Housing (zero emissive so back/side views stay clean) */}
+        {/* 3. Swivel Mounting Yoke & Shared Lamp Head Unit at [0, 46.2, 0] (<=3% frame width) */}
+        <group position={[0, 46.2, 0]} quaternion={headQuaternion} scale={[0.92, 0.92, 0.92]}>
+          {/* Shared Dark Metal Housing + Back Depth + Bezel Frame */}
           <mesh geometry={_towerHeadGeom}>
             <meshStandardMaterial
-              color={isEvening ? "#1d2430" : "#3a424d"}
-              metalness={0.55}
-              roughness={0.45}
+              color={isEvening ? "#1b212b" : "#353d47"}
+              metalness={0.62}
+              roughness={0.42}
             />
           </mesh>
 
-          {/* Day: pale emissive lens-cell panel (0.35); Night: brighter emissive lens-cell panel */}
-          <mesh position={[0, 1.0, 2.38]}>
-            <planeGeometry args={[8.8, 4.8]} />
-            <meshStandardMaterial
-              map={lampGridTexture}
-              color={isEvening ? "#fff7e2" : "#dce2e9"}
-              emissive={isEvening ? "#fff4d6" : "#eef2f6"}
-              emissiveIntensity={isEvening ? 2.35 : 0.35}
-              roughness={0.28}
-              metalness={0.2}
-            />
+          {/* Dark Recessed Backing Plate behind LED cells so gaps stay dark */}
+          <mesh position={[0, 1.0, 2.39]}>
+            <planeGeometry args={[8.75, 5.15]} />
+            <meshBasicMaterial color="#0e1218" />
           </mesh>
 
-          {/* Night: Billboarded Warm-White Glow Sprite + Faint Gradient Light Cone toward pitch */}
+          {/* Front Face: 8x5 Instanced LED Cells (1 draw call per head) or 512px texture in Lite mode */}
+          {!_isLiteMode ? (
+            <instancedMesh ref={ledCellsRef} args={[_ledCellGeom, undefined, 40]} count={40}>
+              <meshStandardMaterial
+                color={isEvening ? "#FFF3DC" : "#cfd6df"}
+                emissive={isEvening ? "#FFF3DC" : "#d8e0ea"}
+                emissiveIntensity={isEvening ? 2.0 : 0.25}
+                roughness={0.25}
+                metalness={0.1}
+              />
+            </instancedMesh>
+          ) : (
+            <mesh position={[0, 1.0, 2.41]}>
+              <planeGeometry args={[8.6, 5.0]} />
+              <meshStandardMaterial
+                map={lampGridTexture}
+                emissive="#FFF3DC"
+                emissiveMap={lampGridTexture}
+                emissiveIntensity={isEvening ? 1.8 : 0.25}
+                roughness={0.3}
+              />
+            </mesh>
+          )}
+
+          {/* Night: Soft Additive Glow Sprite placed 5cm IN FRONT of grid (z=2.58, opacity 0.25, no clipping) */}
           {isEvening && !_isLiteMode && (
             <>
-              <sprite ref={starFlareRef} position={[0, 1.0, 2.55]}>
+              <sprite ref={starFlareRef} position={[0, 1.0, 2.58]}>
                 <spriteMaterial
                   map={starFlareTexture}
-                  color="#fff5dc"
+                  color="#FFF3DC"
                   transparent
-                  opacity={0.48}
+                  opacity={0.25}
                   blending={THREE.AdditiveBlending}
                   depthWrite={false}
                 />
               </sprite>
-              <mesh position={[0, 1.0, 26.0]} rotation={[-Math.PI / 2, 0, 0]}>
-                <coneGeometry args={[15, 46, 20, 1, true]} />
+              {/* Thin additive light cone starting strictly in front of head (z=4.5..50.5) */}
+              <mesh position={[0, 1.0, 27.5]} rotation={[-Math.PI / 2, 0, 0]}>
+                <coneGeometry args={[14, 46, 20, 1, true]} />
                 <meshBasicMaterial
                   map={beamConeTexture}
                   transparent
-                  opacity={0.095}
+                  opacity={0.10}
                   blending={THREE.AdditiveBlending}
                   side={THREE.DoubleSide}
                   depthWrite={false}
@@ -2567,7 +2643,8 @@ const StadiumSceneDisposer: React.FC = () => {
           if (
             obj.geometry !== _towerMastGeom &&
             obj.geometry !== _towerLadderGeom &&
-            obj.geometry !== _towerHeadGeom
+            obj.geometry !== _towerHeadGeom &&
+            obj.geometry !== _ledCellGeom
           ) {
             obj.geometry.dispose();
           }

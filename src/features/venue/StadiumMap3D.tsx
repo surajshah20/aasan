@@ -654,13 +654,19 @@ const ProceduralCricketField: React.FC<{ isEvening: boolean; isOverview: boolean
         <meshStandardMaterial color={isEvening ? '#2a2f3b' : '#8d877f'} roughness={0.92} />
       </mesh>
 
-      {/* Baked Contact Shadow under Stadium Wall (Day) */}
-      {!isEvening && (
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.03, 0]} scale={[84, 94, 1]}>
-          <ringGeometry args={[0.93, 1.02, 64]} />
-          <meshBasicMaterial color="#181c20" transparent opacity={0.22} depthWrite={false} />
-        </mesh>
-      )}
+      {/* Paved Concourse Apron (~9m wide concrete between facade and ring road) + Thin Curb + Soft Edge Contact Shadow */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.045, 0]} scale={[82, 92, 1]}>
+        <ringGeometry args={[0.91, 1.02, 72]} />
+        <meshStandardMaterial color={isEvening ? '#2b2f3a' : '#a8a298'} roughness={0.92} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.038, 0]} scale={[82, 92, 1]}>
+        <ringGeometry args={[1.016, 1.024, 72]} />
+        <meshBasicMaterial color={isEvening ? '#181c26' : '#706b63'} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.032, 0]} scale={[80.5, 90.5, 1]}>
+        <ringGeometry args={[0.96, 1.005, 64]} />
+        <meshBasicMaterial color="#0d1016" transparent opacity={isEvening ? 0.24 : 0.16} depthWrite={false} />
+      </mesh>
 
       {/* Soft Cool-White Radial Light Pools under Floodlight Towers (Night, 40% opacity) */}
       {isEvening && [
@@ -1132,7 +1138,6 @@ const ProceduralStadiumBowl: React.FC<{ isEvening?: boolean }> = ({ isEvening })
     const treadColor: [number, number, number] = isEvening ? [0.36, 0.39, 0.44] : [0.50, 0.52, 0.55];
     const riserColor: [number, number, number] = isEvening ? [0.13, 0.14, 0.18] : [0.22, 0.24, 0.28];
     const walkColor: [number, number, number] = isEvening ? [0.32, 0.35, 0.40] : [0.46, 0.48, 0.51];
-    const wallColor: [number, number, number] = isEvening ? [0.22, 0.24, 0.28] : [0.38, 0.39, 0.42];
 
     const aisleHalfWidth = 0.024;
     const isAisleAngle = (theta: number) => {
@@ -1403,35 +1408,83 @@ const ProceduralStadiumBowl: React.FC<{ isEvening?: boolean }> = ({ isEvening })
       const pc3: [number, number, number] = [(Rx + capR) * cos0, fasciaY, (Rz + capR) * sin0];
       addQuad(pc0, pc1, pc2, pc3, upNorm, treadColor);
 
-      // Outer Wall Exterior
-      const ow0: [number, number, number] = [(Rx + capR) * cos0, 0, (Rz + capR) * sin0];
-      const ow1: [number, number, number] = [(Rx + capR) * cos1, 0, (Rz + capR) * sin1];
-      const ow2: [number, number, number] = [(Rx + capR) * cos1, pY, (Rz + capR) * sin1];
-      const ow3: [number, number, number] = [(Rx + capR) * cos0, pY, (Rz + capR) * sin0];
+      // Outer Wall Exterior (fixed outward winding: ow1->ow0->ow3->ow2 so FrontSide is visible from outside!)
+      // Leaves 6 gate openings (wider at main pavilion entrance z > 0)
+      const isGateBay =
+        a === 40 || a === 41 || // Gate 1 (Main Pavilion South)
+        a === 13 ||             // Gate 2 (SE)
+        a === 67 ||             // Gate 3 (SW)
+        a === 120 ||            // Gate 4 (North)
+        a === 146 ||            // Gate 5 (NW)
+        a === 94;               // Gate 6 (West)
+
+      const gateTopY = (a === 40 || a === 41) ? 5.2 : 4.2;
+      const wallTopY = fasciaY;
+      const owR = Rx + capR;
+      const owRz = Rz + capR;
+
+      const ow0: [number, number, number] = [owR * cos0, isGateBay ? gateTopY : 0, owRz * sin0];
+      const ow1: [number, number, number] = [owR * cos1, isGateBay ? gateTopY : 0, owRz * sin1];
+      const ow2: [number, number, number] = [owR * cos1, wallTopY, owRz * sin1];
+      const ow3: [number, number, number] = [owR * cos0, wallTopY, owRz * sin0];
+
+      // Sloped concrete underside (rake) closing the back of the lower/upper tiers to the ground
+      const rakeBotR = Rx + 0.4;
+      const rakeBotRz = Rz + 0.4;
+      const rk0: [number, number, number] = [rakeBotR * cos0, 0, rakeBotRz * sin0];
+      const rk1: [number, number, number] = [rakeBotR * cos1, 0, rakeBotRz * sin1];
+      const rk2: [number, number, number] = [owR * cos1, pY * 0.55, owRz * sin1];
+      const rk3: [number, number, number] = [owR * cos0, pY * 0.55, owRz * sin0];
+      const rakeCol: [number, number, number] = isEvening ? [0.16, 0.19, 0.24] : [0.54, 0.53, 0.51];
+      addQuad(rk0, rk1, rk2, rk3, inNorm, rakeCol);
+
+      if (isGateBay) {
+        // Dark recessed gate alcove interior behind gate opening
+        const recR = owR - 2.6;
+        const recRz = owRz - 2.6;
+        const gr0: [number, number, number] = [recR * cos0, 0, recRz * sin0];
+        const gr1: [number, number, number] = [recR * cos1, 0, recRz * sin1];
+        const gr2: [number, number, number] = [recR * cos1, gateTopY, recRz * sin1];
+        const gr3: [number, number, number] = [recR * cos0, gateTopY, recRz * sin0];
+        addQuad(gr1, gr0, gr3, gr2, outNorm, [0.06, 0.07, 0.10]);
+      }
 
       if (isEvening) {
-        // Night mode: uniform dark tone (100% untouched)
-        addQuad(ow0, ow1, ow2, ow3, outNorm, wallColor);
+        // Night mode: subtle cool-white base uplight wash fading up toward parapet
+        const midPY = wallTopY * 0.42;
+        const owM0: [number, number, number] = [owR * cos0, midPY, owRz * sin0];
+        const owM1: [number, number, number] = [owR * cos1, midPY, owRz * sin1];
+        const nBase: [number, number, number] = [0.52, 0.56, 0.64];
+        const nMid: [number, number, number] = [0.38, 0.42, 0.50];
+        const nTop: [number, number, number] = [0.30, 0.34, 0.42];
+        if (!isGateBay) {
+          addQuadGrad(ow1, ow0, owM0, owM1, outNorm, nBase, nBase, nMid, nMid);
+          addQuadGrad(owM1, owM0, ow3, ow2, outNorm, nMid, nMid, nTop, nTop);
+        } else {
+          addQuadGrad(ow1, ow0, ow3, ow2, outNorm, nMid, nMid, nTop, nTop);
+        }
       } else {
-        // Day mode: Concrete tone with vertical panel lines, lighter at top, and soft contact shadow at base
+        // Day mode: warm precast concrete with subtle vertical streaking & panel seams
         const isPanelSeam = (a % 3 === 0);
-        const midPY = pY * 0.45;
+        const streak = ((a * 37) % 5) * 0.012;
+        const midPY = wallTopY * 0.42;
 
-        // Base contact shadow where wall meets the ground (soft warm precast concrete, no black pool)
-        const cBase0: [number, number, number] = isPanelSeam ? [0.48, 0.49, 0.48] : [0.56, 0.57, 0.56];
-        const cBase1: [number, number, number] = [0.56, 0.57, 0.56];
-        const cMid0: [number, number, number] = isPanelSeam ? [0.58, 0.59, 0.58] : [0.65, 0.66, 0.65];
-        const cMid1: [number, number, number] = [0.65, 0.66, 0.65];
-        const cTop0: [number, number, number] = isPanelSeam ? [0.68, 0.69, 0.68] : [0.74, 0.75, 0.74];
-        const cTop1: [number, number, number] = [0.74, 0.75, 0.74];
+        const cBase0: [number, number, number] = isPanelSeam ? [0.52, 0.51, 0.49] : [0.62 - streak, 0.60 - streak, 0.57 - streak];
+        const cBase1: [number, number, number] = [0.62 - streak, 0.60 - streak, 0.57 - streak];
+        const cMid0: [number, number, number] = isPanelSeam ? [0.62, 0.61, 0.59] : [0.71 - streak, 0.69 - streak, 0.66 - streak];
+        const cMid1: [number, number, number] = [0.71 - streak, 0.69 - streak, 0.66 - streak];
+        const cTop0: [number, number, number] = isPanelSeam ? [0.70, 0.69, 0.67] : [0.79 - streak, 0.77 - streak, 0.74 - streak];
+        const cTop1: [number, number, number] = [0.79 - streak, 0.77 - streak, 0.74 - streak];
 
-        const owM0: [number, number, number] = [(Rx + capR) * cos0, midPY, (Rz + capR) * sin0];
-        const owM1: [number, number, number] = [(Rx + capR) * cos1, midPY, (Rz + capR) * sin1];
+        const owM0: [number, number, number] = [owR * cos0, midPY, owRz * sin0];
+        const owM1: [number, number, number] = [owR * cos1, midPY, owRz * sin1];
 
-        // Lower panel quad (ground contact shadow to mid-height)
-        addQuadGrad(ow0, ow1, owM1, owM0, outNorm, cBase0, cBase1, cMid1, cMid0);
-        // Upper panel quad (mid-height to light sunlit parapet)
-        addQuadGrad(owM0, owM1, ow2, ow3, outNorm, cMid0, cMid1, cTop1, cTop0);
+        if (!isGateBay) {
+          addQuadGrad(ow1, ow0, owM0, owM1, outNorm, cBase1, cBase0, cMid0, cMid1);
+          addQuadGrad(owM1, owM0, ow3, ow2, outNorm, cMid1, cMid0, cTop0, cTop1);
+        } else {
+          addQuadGrad(ow1, ow0, ow3, ow2, outNorm, cMid1, cMid0, cTop0, cTop1);
+        }
       }
     }
 
@@ -1528,6 +1581,278 @@ const ProceduralStadiumBowl: React.FC<{ isEvening?: boolean }> = ({ isEvening })
           </group>
         );
       })}
+    </group>
+  );
+};
+
+// ─── 2b. Stadium Exterior Facade (Columns, Mid-Ledge, Windows, Stair Towers, Gate Signs, Main Name) ───
+const StadiumExteriorFacade: React.FC<{ isEvening: boolean; isLiteMode: boolean }> = ({
+  isEvening,
+  isLiteMode,
+}) => {
+  const { gl } = useThree();
+  const colRef = useRef<THREE.InstancedMesh>(null);
+  const ledgeRef = useRef<THREE.InstancedMesh>(null);
+  const railRef = useRef<THREE.InstancedMesh>(null);
+  const winRef = useRef<THREE.InstancedMesh>(null);
+  const pipeRef = useRef<THREE.InstancedMesh>(null);
+  const fixtureRef = useRef<THREE.InstancedMesh>(null);
+
+  const Rx = 80.35;
+  const Rz = 90.35;
+  const bayCount = 80; // ~6.6m spacing around ~535m exterior perimeter
+
+  // Gate positions aligned with outer wall gate bays
+  const gates = useMemo(
+    () => [
+      { id: 'GATE 1', angle: (40.5 / 160) * Math.PI * 2, isMain: true },
+      { id: 'GATE 2', angle: (13.5 / 160) * Math.PI * 2, isMain: false },
+      { id: 'GATE 3', angle: (67.5 / 160) * Math.PI * 2, isMain: false },
+      { id: 'GATE 4', angle: (120.5 / 160) * Math.PI * 2, isMain: false },
+      { id: 'GATE 5', angle: (146.5 / 160) * Math.PI * 2, isMain: false },
+      { id: 'GATE 6', angle: (94.5 / 160) * Math.PI * 2, isMain: false },
+    ],
+    []
+  );
+
+  // Canvas textures for Gate Signage ("GATE 1" .. "GATE 6") & Main Stadium Name
+  const gateTextures = useMemo(() => {
+    return gates.map((g) => {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 64;
+      const ctx = c.getContext('2d')!;
+      ctx.fillStyle = '#181b22';
+      ctx.fillRect(0, 0, 256, 64);
+      ctx.strokeStyle = g.isMain ? '#F5B335' : '#6b7280';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(2, 2, 252, 60);
+      ctx.fillStyle = g.isMain ? '#F5B335' : '#f1f5f9';
+      ctx.font = '700 32px "Space Grotesk", "Helvetica Neue", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(g.id, 128, 33);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
+      return tex;
+    });
+  }, [gates, gl]);
+
+  const stadiumNameTex = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = 1024;
+    c.height = 128;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#181b22';
+    ctx.fillRect(0, 0, 1024, 128);
+    ctx.fillStyle = '#F5B335';
+    ctx.fillRect(0, 118, 1024, 10);
+    ctx.fillStyle = '#F4F3EF';
+    ctx.font = '600 44px "Space Grotesk", "Helvetica Neue", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('TU International Cricket Ground', 512, 60);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
+    return tex;
+  }, [gl]);
+
+  const isNearGate = (theta: number) =>
+    gates.some((g) => Math.abs(Math.atan2(Math.sin(theta - g.angle), Math.cos(theta - g.angle))) < 0.045);
+
+  const bayIndices = useMemo(() => Array.from({ length: bayCount }, (_, i) => i), []);
+  const pipeIndices = useMemo(() => bayIndices.filter((i) => i % 3 === 0), [bayIndices]);
+
+  useLayoutEffect(() => {
+    if (isLiteMode) return;
+    const dummy = new THREE.Object3D();
+    const col = new THREE.Color();
+
+    bayIndices.forEach((i) => {
+      const t = (i / bayCount) * Math.PI * 2;
+      const tm = ((i + 0.5) / bayCount) * Math.PI * 2;
+      const x = Rx * Math.cos(t);
+      const z = Rz * Math.sin(t);
+      const xm = Rx * Math.cos(tm);
+      const zm = Rz * Math.sin(tm);
+      const yaw = Math.atan2(x, z);
+      const yawM = Math.atan2(xm, zm);
+
+      // 1. Columns (y = 0 to 4.7m)
+      if (colRef.current) {
+        dummy.position.set(x * 1.003, 2.35, z * 1.003);
+        dummy.rotation.set(0, yaw, 0);
+        dummy.scale.set(0.68, 4.7, 0.72);
+        dummy.updateMatrix();
+        colRef.current.setMatrixAt(i, dummy.matrix);
+      }
+
+      // 2. Mid-level horizontal ledge (y = 4.75m)
+      if (ledgeRef.current) {
+        dummy.position.set(xm * 1.003, 4.75, zm * 1.003);
+        dummy.rotation.set(0, yawM, 0);
+        dummy.scale.set(6.8, 0.32, 0.55);
+        dummy.updateMatrix();
+        ledgeRef.current.setMatrixAt(i, dummy.matrix);
+      }
+
+      // 3. Top parapet rim rail (y = 13.55m)
+      if (railRef.current) {
+        dummy.position.set(xm * 1.001, 13.55, zm * 1.001);
+        dummy.rotation.set(0, yawM, 0);
+        dummy.scale.set(6.8, 0.12, 0.12);
+        dummy.updateMatrix();
+        railRef.current.setMatrixAt(i, dummy.matrix);
+      }
+
+      // 4. Concourse window / dark recess bays (skip gate bays)
+      if (winRef.current) {
+        const nearGate = isNearGate(tm);
+        dummy.position.set(xm * 1.001, 2.35, zm * 1.001);
+        dummy.rotation.set(0, yawM, 0);
+        dummy.scale.set(nearGate ? 0.001 : 4.2, nearGate ? 0.001 : 2.9, 0.16);
+        dummy.updateMatrix();
+        winRef.current.setMatrixAt(i, dummy.matrix);
+
+        const isLit = isEvening && (i * 17) % 10 < 3;
+        col.set(isLit ? '#eab06a' : (isEvening ? '#0d111a' : '#1d222b'));
+        winRef.current.setColorAt(i, col);
+      }
+    });
+
+    pipeIndices.forEach((bayIdx, pIdx) => {
+      const t = (bayIdx / bayCount) * Math.PI * 2;
+      const x = Rx * Math.cos(t);
+      const z = Rz * Math.sin(t);
+      const yaw = Math.atan2(x, z);
+
+      if (pipeRef.current) {
+        dummy.position.set(x * 1.005, 6.5, z * 1.005);
+        dummy.rotation.set(0, yaw, 0);
+        dummy.scale.set(0.14, 13.0, 0.14);
+        dummy.updateMatrix();
+        pipeRef.current.setMatrixAt(pIdx, dummy.matrix);
+      }
+      if (fixtureRef.current) {
+        dummy.position.set(x * 1.008, 4.4, z * 1.008);
+        dummy.rotation.set(0, yaw, 0);
+        dummy.scale.set(0.45, 0.22, 0.28);
+        dummy.updateMatrix();
+        fixtureRef.current.setMatrixAt(pIdx, dummy.matrix);
+      }
+    });
+
+    [colRef, ledgeRef, railRef, winRef, pipeRef, fixtureRef].forEach((r) => {
+      if (r.current) {
+        r.current.instanceMatrix.needsUpdate = true;
+        if (r.current.instanceColor) r.current.instanceColor.needsUpdate = true;
+      }
+    });
+  }, [bayIndices, pipeIndices, isEvening, isLiteMode]);
+
+  if (isLiteMode) return null;
+
+  // 5 External Stair Towers positioned cleanly between gate openings
+  const stairAngles = [0.22, 1.15, 2.25, 3.85, 5.25];
+
+  return (
+    <group>
+      {/* Concourse Columns */}
+      <instancedMesh ref={colRef} args={[undefined, undefined, bayCount]} count={bayCount}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color={isEvening ? '#454e5e' : '#b2ada4'} roughness={0.85} />
+      </instancedMesh>
+
+      {/* Mid-Level Horizontal Ledge */}
+      <instancedMesh ref={ledgeRef} args={[undefined, undefined, bayCount]} count={bayCount}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color={isEvening ? '#4c5668' : '#c2bdb4'} roughness={0.82} />
+      </instancedMesh>
+
+      {/* Top Parapet Handrail */}
+      <instancedMesh ref={railRef} args={[undefined, undefined, bayCount]} count={bayCount}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color={isEvening ? '#64748b' : '#7b828c'} metalness={0.5} roughness={0.45} />
+      </instancedMesh>
+
+      {/* Concourse Bays / Warm Lit Night Windows (only ~30% lit at night via instanceColor) */}
+      <instancedMesh ref={winRef} args={[undefined, undefined, bayCount]} count={bayCount}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshBasicMaterial />
+      </instancedMesh>
+
+      {/* Vertical Downpipes */}
+      <instancedMesh ref={pipeRef} args={[undefined, undefined, pipeIndices.length]} count={pipeIndices.length}>
+        <cylinderGeometry args={[0.5, 0.5, 1, 6]} />
+        <meshStandardMaterial color={isEvening ? '#333b48' : '#6d737d'} roughness={0.7} />
+      </instancedMesh>
+
+      {/* Exterior Wall Light Fixtures */}
+      <instancedMesh ref={fixtureRef} args={[undefined, undefined, pipeIndices.length]} count={pipeIndices.length}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial
+          color={isEvening ? '#ffe2b8' : '#4a505a'}
+          emissive={isEvening ? '#ffe2b8' : '#000000'}
+          emissiveIntensity={isEvening ? 0.85 : 0.0}
+          roughness={0.5}
+        />
+      </instancedMesh>
+
+      {/* 5 External Stair Towers with Handrails */}
+      {stairAngles.map((ang, idx) => {
+        const sx = (Rx + 2.4) * Math.cos(ang);
+        const sz = (Rz + 2.4) * Math.sin(ang);
+        const rotY = Math.atan2(sx, sz);
+        return (
+          <group key={`ext-stair-${idx}`} position={[sx, 0, sz]} rotation={[0, rotY, 0]}>
+            <mesh position={[0, 1.9, 0]} rotation={[-0.38, 0, 0]}>
+              <boxGeometry args={[3.4, 0.45, 7.6]} />
+              <meshStandardMaterial color={isEvening ? '#384152' : '#9c968c'} roughness={0.88} />
+            </mesh>
+            {[-1.65, 1.65].map((rx, rIdx) => (
+              <mesh key={`rail-${rIdx}`} position={[rx, 2.75, 0]} rotation={[-0.38, 0, 0]}>
+                <boxGeometry args={[0.12, 0.85, 7.6]} />
+                <meshStandardMaterial color={isEvening ? '#4c5668' : '#7a7f87'} roughness={0.65} />
+              </mesh>
+            ))}
+          </group>
+        );
+      })}
+
+      {/* 6 Gate Signage Bands ("GATE 1" .. "GATE 6") */}
+      {gates.map((g, idx) => {
+        const gx = (Rx + 0.55) * Math.cos(g.angle);
+        const gz = (Rz + 0.55) * Math.sin(g.angle);
+        const rotY = Math.atan2(gx, gz);
+        const signY = g.isMain ? 5.65 : 4.55;
+        const signW = g.isMain ? 6.4 : 3.8;
+        return (
+          <mesh key={g.id} position={[gx, signY, gz]} rotation={[0, rotY, 0]}>
+            <planeGeometry args={[signW, 1.05]} />
+            <meshStandardMaterial
+              map={gateTextures[idx]}
+              emissiveMap={gateTextures[idx]}
+              emissive={isEvening ? '#ffffff' : '#000000'}
+              emissiveIntensity={isEvening ? 0.65 : 0.0}
+              roughness={0.45}
+            />
+          </mesh>
+        );
+      })}
+
+      {/* Main Facade Stadium Name ("TU International Cricket Ground") at Pavilion Entrance */}
+      <mesh position={[0, 8.2, Rz + 0.55]}>
+        <planeGeometry args={[16.0, 2.0]} />
+        <meshStandardMaterial
+          map={stadiumNameTex}
+          emissiveMap={stadiumNameTex}
+          emissive={isEvening ? '#ffffff' : '#000000'}
+          emissiveIntensity={isEvening ? 0.55 : 0.0}
+          roughness={0.45}
+        />
+      </mesh>
     </group>
   );
 };
@@ -1853,6 +2178,19 @@ const ProceduralStadiumDetails: React.FC<{
           <boxGeometry args={[20.0, 10.4, 0.9]} />
           <meshStandardMaterial color={isEvening ? "#0b0f19" : "#343d48"} metalness={0.7} roughness={0.4} />
         </mesh>
+        {/* Structural Rear Steel Support Frame & Cross-Braces (visible from back low-orbit) */}
+        <mesh position={[0, 2.2, -0.65]}>
+          <boxGeometry args={[18.8, 0.55, 0.45]} />
+          <meshStandardMaterial color={isEvening ? "#334155" : "#78828e"} metalness={0.7} roughness={0.4} />
+        </mesh>
+        <mesh position={[0, -2.2, -0.65]}>
+          <boxGeometry args={[18.8, 0.55, 0.45]} />
+          <meshStandardMaterial color={isEvening ? "#334155" : "#78828e"} metalness={0.7} roughness={0.4} />
+        </mesh>
+        <mesh position={[0, -8.5, -0.25]}>
+          <boxGeometry args={[7.4, 0.55, 0.55]} />
+          <meshStandardMaterial color={isEvening ? "#334155" : "#78828e"} metalness={0.7} roughness={0.4} />
+        </mesh>
         {/* Electronic Display Face: 13.6 * 1.4 = 19.0, 6.8 * 1.4 = 9.5 */}
         <mesh position={[0, 0, 0.48]}>
           <planeGeometry args={[19.2, 9.6]} />
@@ -1866,8 +2204,12 @@ const ProceduralStadiumDetails: React.FC<{
 // ─── Pre-merged Static Tower Geometries & Instanced Lamp Cells ───
 const _towerMastGeom = (() => {
   const geoms: THREE.BufferGeometry[] = [];
+  const plinth = new THREE.BoxGeometry(6.6, 0.6, 6.6);
+  plinth.translate(0, 0.3, 0);
+  geoms.push(plinth);
+
   const footing = new THREE.CylinderGeometry(2.8, 3.2, 1.8, 16);
-  footing.translate(0, 0.9, 0);
+  footing.translate(0, 1.1, 0);
   geoms.push(footing);
 
   const flange = new THREE.CylinderGeometry(2.25, 2.35, 0.16, 16);
@@ -3922,6 +4264,7 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
 
         {/* 2. Stepped Concrete Bowl */}
         <ProceduralStadiumBowl isEvening={isEvening} />
+        <StadiumExteriorFacade isEvening={isEvening} isLiteMode={isLiteMode} />
 
         {/* 3. Details: Canopy, Pavilion, 6 Floodlights, Scoreboard */}
         <ProceduralStadiumDetails

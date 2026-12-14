@@ -39,7 +39,7 @@ async function sleep(ms) {
   // Click on a section (e.g. Grand Pavilion Lower) in 2D to open seat grid
   await page.evaluate(() => {
     const buttons = Array.from(document.querySelectorAll('button'));
-    const secBtn = buttons.find(b => b.textContent && b.textContent.includes('Grand Pavilion — Lower'));
+    const secBtn = buttons.find(b => b.textContent && b.textContent.includes('Grand Pavilion · Lower'));
     if (secBtn) secBtn.click();
   });
   await sleep(1000);
@@ -70,7 +70,7 @@ async function sleep(ms) {
       store.toggleSeat({
         id: 'sec_pavilion_lower_P1_A_1',
         sectionId: 'sec_pavilion_lower',
-        sectionName: 'Grand Pavilion — Lower',
+        sectionName: 'Grand Pavilion · Lower',
         row: 'A',
         number: 1,
         tier: 'VIP',
@@ -80,7 +80,7 @@ async function sleep(ms) {
       store.toggleSeat({
         id: 'sec_pavilion_lower_P1_A_2',
         sectionId: 'sec_pavilion_lower',
-        sectionName: 'Grand Pavilion — Lower',
+        sectionName: 'Grand Pavilion · Lower',
         row: 'A',
         number: 2,
         tier: 'VIP',

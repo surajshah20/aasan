@@ -225,7 +225,7 @@ sampledSeats.forEach((seat) => {
 });
 
 console.log('========================================================================================');
-console.log('TRIBHUVAN UNIVERSITY (TU) CRICKET GROUND — SEAT SIGHTLINE AUDIT REPORT');
+console.log('TRIBHUVAN UNIVERSITY (TU) CRICKET GROUND · SEAT SIGHTLINE AUDIT REPORT');
 console.log('========================================================================================');
 console.log(`Total Stadium Seats Generated: ${allSeats.length}`);
 console.log(`Representative Sample Seats Audited: ${sampledSeats.length} (Rows: ${auditRows.join(', ')} across all 8 stands)`);

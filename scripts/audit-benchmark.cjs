@@ -1,4 +1,4 @@
-// audit-benchmark.cjs  — production perf audit (read-only)
+// audit-benchmark.cjs  · production perf audit (read-only)
 // Usage: node scripts/audit-benchmark.cjs
 'use strict';
 
@@ -94,13 +94,13 @@ async function measureView(page, label, url, setupFn, waitMs) {
   // 1. Landing page
   rows.push(await measureView(page, '1. Landing Page', `${BASE}/`, null, 3000));
 
-  // 2. Stadium aerial — night
+  // 2. Stadium aerial · night
   rows.push(await measureView(page, '2. Stadium Aerial Night', `${BASE}/stadium/tu?mode=night`, async (p) => {
     await setStore({ currentView: 'venue', lightingMode: 'evening' });
     await sleep(3000);
   }, 4000));
 
-  // 3. Stadium aerial — day
+  // 3. Stadium aerial · day
   rows.push(await measureView(page, '3. Stadium Aerial Day', `${BASE}/stadium/tu?mode=day`, async (p) => {
     await setStore({ currentView: 'venue', lightingMode: 'day' });
     await sleep(3000);
@@ -143,7 +143,7 @@ async function measureView(page, label, url, setupFn, waitMs) {
 
   // Print summary table
   console.log('\n\n══════════════════════════════════════════════════════════════════════════════════');
-  console.log('  PERF AUDIT RESULTS — production build (1440×900 @2× DPR, headless Chromium)');
+  console.log('  PERF AUDIT RESULTS · production build (1440×900 @2× DPR, headless Chromium)');
   console.log('══════════════════════════════════════════════════════════════════════════════════');
   console.log('  View                        | FPS avg | FT worst | Calls | Triangles | Geoms | Tex | Heap');
   console.log('  ----------------------------|---------|----------|-------|-----------|-------|-----|-----');

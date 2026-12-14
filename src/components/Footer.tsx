@@ -45,8 +45,8 @@ export const Footer: React.FC = () => {
           <span className="text-white/[0.12]">·</span>
           <span className="text-xs text-[#9A9AA2]">
             {language === 'ne'
-              ? 'डेमो अवधारणा — कुनै पनि स्थानसँग आबद्ध छैन'
-              : 'Demo concept — not affiliated with any venue'}
+              ? 'डेमो अवधारणा · कुनै पनि स्थानसँग आबद्ध छैन'
+              : 'Demo concept · Not affiliated with any venue'}
           </span>
         </div>
       </div>

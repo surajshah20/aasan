@@ -350,7 +350,7 @@ export const VenueOverview: React.FC = () => {
                   const prefix = s.blockLabel
                     ? s.blockLabel
                     : s.standName
-                      ? s.standName.replace(' Stand', '').replace('— Lower', '').replace('— Upper', '').trim()
+                      ? s.standName.replace(' Stand', '').replace(' · Lower', '').replace(' · Upper', '').trim()
                       : s.sectionId;
 
                   return (

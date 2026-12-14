@@ -52,7 +52,7 @@ async function main() {
   // Front-facing seat with a viewpoint line and focal dot
   const symbols = {
     a: {
-      name: 'Option A — The Perspective Seat',
+      name: 'Option A · The Perspective Seat',
       concept: 'Front-facing seat with a viewpoint line and dot',
       // Dark mode: crimson + white
       dark: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
@@ -98,7 +98,7 @@ async function main() {
     // Option B: Sightline Seat
     // Eye inside a seat outline
     b: {
-      name: 'Option B — The Sightline Seat',
+      name: 'Option B · The Sightline Seat',
       concept: 'An eye inside a stadium seat outline',
       dark: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
   <!-- Seat Outer Shell -->
@@ -136,7 +136,7 @@ async function main() {
     // Option C: Stadium Arc + You-Are-Here Dot
     // Concentric stadium bowl tiers with an active vantage dot
     c: {
-      name: 'Option C — The Stadium Vantage',
+      name: 'Option C · The Stadium Vantage',
       concept: 'A stadium arc with a "you are here" dot',
       dark: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
   <!-- Central Pitch / Focal Anchor -->
@@ -182,7 +182,7 @@ async function main() {
     // Option D: Geometric Devanagari "आ" Hinting at a Seat
     // Custom-drawn geometric strokes where the letter "आ" also forms a chair profile
     d: {
-      name: 'Option D — The Devanagari Seat (आ)',
+      name: 'Option D · The Devanagari Seat (आ)',
       concept: 'Custom geometric "आ" built from strokes shaped like a seat',
       dark: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
   <!-- Top Shirorekha Bar -->
@@ -282,7 +282,7 @@ async function main() {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Aasan (आसन) — Brand Identity & Logo Options</title>
+  <title>Aasan (आसन) · Brand Identity & Logo Options</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&family=Noto+Sans+Devanagari:wght@600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
@@ -548,7 +548,7 @@ async function main() {
   <div class="container">
     <header>
       <div class="badge">Brand Identity Design</div>
-      <h1>Aasan (आसन) — Logo Exploration</h1>
+      <h1>Aasan (आसन) · Logo Exploration</h1>
       <p class="subtitle">
         Four distinct flat, geometric brand identity options for Nepal’s 3D seat-selection and ticketing product.
         Every symbol is optimized for pixel-clarity at 16 px (favicon), 64 px (app headers), and 256 px. All wordmark text is converted to vector path outlines.

@@ -3587,7 +3587,7 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
       {stadiumLevel === 'stand' && hoveredBlock && (
         <div className="absolute top-14 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
           <Tooltip
-            label={`Block ${hoveredBlock.label} · Rows ${hoveredBlock.rowStart}–${hoveredBlock.rowEnd}`}
+            label={`Block ${hoveredBlock.label} · Rows ${hoveredBlock.rowStart}-${hoveredBlock.rowEnd}`}
             price={`NPR ${hoveredBlock.priceNPR}`}
           />
         </div>

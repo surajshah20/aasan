@@ -2,7 +2,7 @@
   <img src="public/brand/logo.svg" alt="Aasan आसन Logo" width="320" />
 </p>
 
-# Aasan (आसन) — Immersive Ticketing & Seat-View Platform for Nepal
+# Aasan (आसन) · Immersive Ticketing & Seat-View Platform for Nepal
 
 <p align="center">
   <a href="https://aasan.vercel.app/" target="_blank"><img src="https://img.shields.io/badge/Live%20Demo-aasan.vercel.app-dc143c?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo" /></a>
@@ -16,7 +16,7 @@
 ---
 
 ## 🎨 Brand Identity
-- **Symbol**: A modern geometric front-facing seat with a Nepal crimson backrest (`#dc143c`), crisp white cushion base and armrests, and an upward sightline ray pointing to an elevated perspective dot—symbolizing *"See your seat before you book."*
+- **Symbol**: A modern geometric front-facing seat with a Nepal crimson backrest (`#dc143c`), crisp white cushion base and armrests, and an upward sightline ray pointing to an elevated perspective dot, symbolizing *"See your seat before you book."*
 - **Typography**: Geometric modern wordmark set in *Outfit Bold* paired with clean Devanagari *आसन* set in *Noto Sans Devanagari*.
 - **Palette**: Nepal Crimson (`#dc143c`), Off-White (`#f8fafc`), and Deep Night (`#0a0b10`).
 - **Brand Assets**:
@@ -32,7 +32,7 @@
 **DEMO CONCEPT ONLY.** All venue names, cinema chains, event details, movie titles, seating counts, layouts, prices, and showtimes are placeholder demo data.
 - Not affiliated with, endorsed by, or partnered with Tribhuvan University Cricket Ground, Cricket Association of Nepal (CAN), QFX Cinemas, Civil Mall, CK Cinemas, FCube Cinemas, Big Movies, One Cinemas, or any ticketing agency.
 - All payment gateways (**eSewa**, **Khalti**, **Fonepay**, **IME Pay**) are **simulated mock interfaces**. No real personal data or payment credentials are taken or processed.
-- All digital tickets generated are marked **"DEMO — not valid for entry"**.
+- All digital tickets generated are marked **"DEMO · Not valid for entry"**.
 
 ---
 
@@ -152,7 +152,7 @@ Each venue entry defines its geometry mode (`stadium` or `cinema`), total capaci
   "sections": [
     {
       "id": "tu_pavilion_end",
-      "name": "Grand Pavilion — Lower",
+      "name": "Grand Pavilion · Lower",
       "capacity": 1800,
       "tier": "VIP",
       "basePriceNPR": 1200
@@ -167,8 +167,8 @@ Add matches or movie screenings, along with showtimes and dates:
 {
   "id": "event_tu_cricket_1",
   "venueId": "tu_cricket_ground",
-  "title": "Nepal vs Netherlands — T20 Tri-Series Final",
-  "titleNe": "नेपाल वि विरुद्ध नेदरल्यान्ड्स — टी-२० त्रिकोणीय श्रृंखला फाइनल",
+  "title": "Nepal vs Netherlands: T20 Tri-Series Final",
+  "titleNe": "नेपाल विरुद्ध नेदरल्यान्ड्स: टी-२० त्रिकोणीय श्रृंखला फाइनल",
   "date": "2026-11-28",
   "time": "13:15",
   "showtimes": ["01:15 PM"]

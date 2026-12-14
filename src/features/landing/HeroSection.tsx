@@ -187,7 +187,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ language, onInspectSea
           />
         </div>
 
-        {/* Lower-left Headline (120–140px desktop on stadium; compact lower-left on cinema so screen stays unobstructed) */}
+        {/* Lower-left Headline (120 to 140px desktop on stadium; compact lower-left on cinema so screen stays unobstructed) */}
         <div className="relative z-10 max-w-[1200px] w-full mx-auto mt-auto mb-5 sm:mb-6">
           <div className={current.venueId === 'qfx_civil_audi1' ? 'max-w-[560px]' : 'max-w-[920px]'}>
             <h1

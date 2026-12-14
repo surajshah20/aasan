@@ -1,4 +1,4 @@
-# Tribhuvan University (TU) International Cricket Ground — Design & Reference Notes
+# Tribhuvan University (TU) International Cricket Ground · Design & Reference Notes
 
 > **Source Priority:** User reference photos (`media_1795362590573_a8b63d00.jpg` night drone shot, `media_1795362590590_90cfa26e.jpg` stand photo) are the primary ground truth, supplemented by official stadium documentation and NPL renovation records.
 
@@ -66,12 +66,12 @@ The stadium bowl forms a continuous, closed stepped enclosure around the perimet
 ## 5. Floodlight Positions (6-Tower High-Mast Array)
 Installed for international day-night cricket:
 - **Array:** Exactly 6 high-mast floodlight towers positioned outside the bowl perimeter in an elliptical distribution:
-  1. **Tower 1 — North (12:00):** Behind the North Stand canopy.
-  2. **Tower 2 — North-East (2:00):** Behind the East Stand.
-  3. **Tower 3 — South-East (4:15):** Near the Pavilion and hospitality zone.
-  4. **Tower 4 — South (6:00):** Behind the southern boundary entrance.
-  5. **Tower 5 — South-West (8:00):** Behind the South-West stand.
-  6. **Tower 6 — North-West (10:00):** Behind the West Stand.
+  1. **Tower 1: North (12:00):** Behind the North Stand canopy.
+  2. **Tower 2: North-East (2:00):** Behind the East Stand.
+  3. **Tower 3: South-East (4:15):** Near the Pavilion and hospitality zone.
+  4. **Tower 4: South (6:00):** Behind the southern boundary entrance.
+  5. **Tower 5: South-West (8:00):** Behind the South-West stand.
+  6. **Tower 6: North-West (10:00):** Behind the West Stand.
 - **Mast Specs:** 4 towers at 45 m, 2 towers at 60 m height; structural steel lattice pylons tapering upward to rectangular headframes carrying high-intensity white LED projector fixtures tilted inward towards the pitch.
 
 ---

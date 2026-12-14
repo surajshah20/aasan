@@ -79,7 +79,7 @@ async function run() {
       {
         sectionId: 'tu_pavilion_end',
         standId: 'grand_pavilion',
-        standName: 'Grand Pavilion — Lower',
+        standName: 'Grand Pavilion · Lower',
         blockId: 'P1',
         blockLabel: 'Block P1',
         row: 'A',

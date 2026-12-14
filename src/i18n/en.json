@@ -49,7 +49,7 @@
   "khalti": "Khalti Digital Wallet",
   "fonepay": "Fonepay Direct",
   "imepay": "IME Pay",
-  "demo_payment_warning": "DEMO — No real money will be charged",
+  "demo_payment_warning": "DEMO · No real money will be charged",
   "approve_payment": "Simulate Successful Payment",
   "fail_payment": "Simulate Payment Failure",
   "processing_payment": "Contacting payment gateway...",

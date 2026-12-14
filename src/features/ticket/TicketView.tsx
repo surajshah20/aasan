@@ -104,11 +104,11 @@ export const TicketView: React.FC = () => {
     }
     // Cinema: Hall and chain
     const chain = venue?.chain || 'QFX Cinemas';
-    let rawVenueName = venue?.name?.[language] || venue?.name?.en || 'QFX Cinemas — Civil Mall';
+    let rawVenueName = venue?.name?.[language] || venue?.name?.en || 'QFX Cinemas · Civil Mall';
     rawVenueName = rawVenueName.replace(/\s*\([^)]*Audi[^)]*\)/gi, '').replace(/\s*\([^)]*अडी[^)]*\)/gi, '').trim();
     const displayName = (rawVenueName.startsWith('QFX') || rawVenueName.toLowerCase().startsWith(chain.toLowerCase()))
       ? rawVenueName
-      : `${chain} — ${rawVenueName}`;
+      : `${chain} · ${rawVenueName}`;
     const hallName = event?.hallName ? event.hallName.split('(')[0].trim() : (language === 'ne' ? 'अडी १' : 'Audi 1');
     return {
       venueHeadline: `${displayName} (${hallName})`,
@@ -117,7 +117,7 @@ export const TicketView: React.FC = () => {
   }, [venue, event, language]);
 
   // Seats with exact standard formatting:
-  // Stadium: "<Stand/Tier> · Block <id> · Row <letter> · Seat <number>" (e.g. "Grand Pavilion — Lower · Block P1 · Row A · Seat 1")
+  // Stadium: "<Stand/Tier> · Block <id> · Row <letter> · Seat <number>" (e.g. "Grand Pavilion · Lower · Block P1 · Row A · Seat 1")
   // Cinema: "Audi 1 · Row <letter> · Seat <number>" (e.g. "Audi 1 · Row K · Seat 6")
   const processedSeats = useMemo<ProcessedSeatItem[]>(() => {
     if (!booking?.seats) return [];
@@ -144,12 +144,12 @@ export const TicketView: React.FC = () => {
       let stand = seat.standName;
       if (!stand) {
         const sec = (seat.sectionId || '').toLowerCase();
-        if (sec.includes('pavilion')) stand = 'Grand Pavilion — Lower';
-        else if (sec.includes('canopy')) stand = 'North Stand — VIP Canopy';
-        else if (sec.includes('north_east')) stand = 'East Stand — Lower';
-        else if (sec.includes('west')) stand = 'West Stand — Lower';
+        if (sec.includes('pavilion')) stand = 'Grand Pavilion · Lower';
+        else if (sec.includes('canopy')) stand = 'North Stand · VIP Canopy';
+        else if (sec.includes('north_east')) stand = 'East Stand · Lower';
+        else if (sec.includes('west')) stand = 'West Stand · Lower';
         else if (sec.includes('south_west')) stand = 'South-West Hill Stand';
-        else stand = seat.tier ? `Stand — ${seat.tier}` : 'Grand Pavilion — Lower';
+        else stand = seat.tier ? `Stand · ${seat.tier}` : 'Grand Pavilion · Lower';
       }
 
       let block = seat.blockLabel || (seat.blockId ? `Block ${seat.blockId.toUpperCase()}` : 'Block P1');
@@ -393,7 +393,7 @@ export const TicketView: React.FC = () => {
 
         {/* Discreet footer line */}
         <p className="text-[11px] text-[#8A8A90] text-center mt-5 pt-4 border-t border-white/[0.08]">
-          DEMO — not valid for entry
+          DEMO · Not valid for entry
         </p>
       </Panel>
 
@@ -466,7 +466,7 @@ export const TicketView: React.FC = () => {
                 <div className="print-meta-row">
                   <div><strong>Price:</strong> {formatPrice(seat.priceNPR, language)}</div>
                   <div><strong>Payment:</strong> {formattedPaymentMethod}</div>
-                  <div><strong>Status:</strong> DEMO TICKET — NOT VALID FOR ENTRY</div>
+                  <div><strong>Status:</strong> DEMO TICKET · NOT VALID FOR ENTRY</div>
                 </div>
               </div>
 

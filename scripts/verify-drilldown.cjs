@@ -79,7 +79,7 @@ async function runVerification() {
   });
 
   // 2. Stand view
-  console.log('2. Navigating to Stand View (East Stand — Lower)...');
+  console.log('2. Navigating to Stand View (East Stand · Lower)...');
   await page.evaluate(() => {
     window.__BOOKING_STORE__.getState().selectStand('e_lower');
     if (window.__STADIUM_DRILL__) {

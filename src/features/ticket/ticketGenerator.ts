@@ -136,9 +136,9 @@ export async function createSingleTicketCanvas(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = `900 38px ${FONT_DEVANAGARI}`;
-  ctx.fillText('DEMO TICKET — NOT VALID FOR ENTRY', 0, -14);
+  ctx.fillText('DEMO TICKET · NOT VALID FOR ENTRY', 0, -14);
   ctx.font = `700 20px ${FONT_DEVANAGARI}`;
-  ctx.fillText('डेमो टिकट — वास्तविक प्रवेशको लागि मान्य छैन', 0, 20);
+  ctx.fillText('डेमो टिकट · वास्तविक प्रवेशको लागि मान्य छैन', 0, 20);
   ctx.restore();
 
   // ==========================================
@@ -173,7 +173,7 @@ export async function createSingleTicketCanvas(
   ctx.font = `bold 11px ${FONT_LATIN}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('DEMO TICKET — NOT VALID FOR ENTRY', demoPillX + demoPillW / 2, demoPillY + demoPillH / 2);
+  ctx.fillText('DEMO TICKET · NOT VALID FOR ENTRY', demoPillX + demoPillW / 2, demoPillY + demoPillH / 2);
   ctx.restore();
 
   // Row 2: Event Title in Full
@@ -183,7 +183,7 @@ export async function createSingleTicketCanvas(
   ctx.textBaseline = 'alphabetic';
   const displayTitle = (venue.type === 'cinema' && event.title?.en)
     ? (event.title.en.includes('(') ? event.title.en : `${event.title.en} (${event.title.ne || ''})`)
-    : (event.title?.[language] || event.title?.en || 'Nepal vs Netherlands — T20 Tri-Series Final');
+    : (event.title?.[language] || event.title?.en || 'Nepal vs Netherlands: T20 Tri-Series Final');
   ctx.fillText(displayTitle, 35, 104);
 
   // Subtitle / category

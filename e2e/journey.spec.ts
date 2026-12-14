@@ -42,7 +42,7 @@ test.describe('Aasan Complete End-to-End User Journeys', () => {
       if (store) {
         store.getState().toggleSeat({
           sectionId: 'tu_pavilion_end',
-          sectionName: 'Grand Pavilion — Lower',
+          sectionName: 'Grand Pavilion · Lower',
           row: 'A',
           number: 1,
           priceNPR: 1200,

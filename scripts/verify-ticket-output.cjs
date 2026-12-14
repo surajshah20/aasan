@@ -41,10 +41,10 @@ async function run() {
         eventId: 'event_tu_cricket_1',
         venueId: 'tu_cricket_ground',
         seats: [
-          { sectionId: 'tu_pavilion', standName: 'Grand Pavilion — Lower', blockId: 'P1', blockLabel: 'Block P1', row: 'A', number: 1, tier: 'Lower', priceNPR: 1200 },
-          { sectionId: 'tu_pavilion', standName: 'Grand Pavilion — Lower', blockId: 'P1', blockLabel: 'Block P1', row: 'A', number: 2, tier: 'Lower', priceNPR: 1200 },
-          { sectionId: 'tu_pavilion', standName: 'Grand Pavilion — Lower', blockId: 'P1', blockLabel: 'Block P1', row: 'A', number: 3, tier: 'Lower', priceNPR: 1200 },
-          { sectionId: 'tu_pavilion', standName: 'Grand Pavilion — Lower', blockId: 'P1', blockLabel: 'Block P1', row: 'A', number: 4, tier: 'Lower', priceNPR: 1200 },
+          { sectionId: 'tu_pavilion', standName: 'Grand Pavilion · Lower', blockId: 'P1', blockLabel: 'Block P1', row: 'A', number: 1, tier: 'Lower', priceNPR: 1200 },
+          { sectionId: 'tu_pavilion', standName: 'Grand Pavilion · Lower', blockId: 'P1', blockLabel: 'Block P1', row: 'A', number: 2, tier: 'Lower', priceNPR: 1200 },
+          { sectionId: 'tu_pavilion', standName: 'Grand Pavilion · Lower', blockId: 'P1', blockLabel: 'Block P1', row: 'A', number: 3, tier: 'Lower', priceNPR: 1200 },
+          { sectionId: 'tu_pavilion', standName: 'Grand Pavilion · Lower', blockId: 'P1', blockLabel: 'Block P1', row: 'A', number: 4, tier: 'Lower', priceNPR: 1200 },
         ],
         totalNPR: 4800,
         paymentMethod: 'esewa',
@@ -94,7 +94,7 @@ async function run() {
   const code = jsQR(new Uint8ClampedArray(qrValidation.rgba), qrValidation.width, qrValidation.height);
   if (code) {
     console.log('SUCCESS: Decoded QR code content:', code.data);
-    if (code.data.includes('ASN-931651') && code.data.includes('Grand Pavilion — Lower · Block P1 · Row A · Seat 1')) {
+    if (code.data.includes('ASN-931651') && code.data.includes('Grand Pavilion · Lower · Block P1 · Row A · Seat 1')) {
       console.log('QR Code verification PASSED: contains Booking ID and full Seat description!');
     } else {
       console.warn('QR code decoded but content mismatch:', code.data);
@@ -318,7 +318,7 @@ async function run() {
         eventId: 'event_tu_cricket_1',
         venueId: 'tu_cricket_ground',
         seats: [
-          { sectionId: 'tu_pavilion', standName: 'Grand Pavilion — Lower', blockId: 'P1', blockLabel: 'Block P1', row: 'A', number: 1, tier: 'Lower', priceNPR: 1200 },
+          { sectionId: 'tu_pavilion', standName: 'Grand Pavilion · Lower', blockId: 'P1', blockLabel: 'Block P1', row: 'A', number: 1, tier: 'Lower', priceNPR: 1200 },
         ],
         totalNPR: 1200,
         paymentMethod: 'esewa',

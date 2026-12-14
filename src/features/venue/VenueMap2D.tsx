@@ -240,7 +240,7 @@ export const VenueMap2D: React.FC<VenueMap2DProps> = ({
                     <span className="text-[11px] text-[#8A8A90]">{statusText}</span>
                   </div>
                   <p className="text-xs text-[#8A8A90] tabular-nums">
-                    Rows {blk.rowStart}–{blk.rowEnd}
+                    Rows {blk.rowStart}-{blk.rowEnd}
                   </p>
                   <p className="text-xs text-[#EDEDED] tabular-nums mt-1">
                     {blk.availableSeats} / {blk.totalSeats} seats
@@ -265,7 +265,7 @@ export const VenueMap2D: React.FC<VenueMap2DProps> = ({
                 Block {currentBlock.label} · {currentBlock.standName}
               </h2>
               <p className="text-xs text-[#8A8A90] tabular-nums mt-0.5">
-                NPR {currentBlock.priceNPR} · Rows {currentBlock.rowStart}–{currentBlock.rowEnd} · Up to {maxSeats} seats
+                NPR {currentBlock.priceNPR} · Rows {currentBlock.rowStart}-{currentBlock.rowEnd} · Up to {maxSeats} seats
               </p>
             </div>
 

@@ -16,8 +16,8 @@
       {
         "id": "tu_north_canopy",
         "name": {
-          "en": "North Stand — VIP Canopy",
-          "ne": "उत्तर स्ट्यान्ड — भीआईपी क्यानोपी"
+          "en": "North Stand · VIP Canopy",
+          "ne": "उत्तर स्ट्यान्ड · भीआईपी क्यानोपी"
         },
         "tier": "VIP",
         "priceNPR": 1500,
@@ -70,7 +70,7 @@
       {
         "id": "tu_west_stand",
         "name": {
-          "en": "West Stand — Lower & Upper",
+          "en": "West Stand · Lower & Upper",
           "ne": "पश्चिम स्ट्यान्ड"
         },
         "tier": "Lower",
@@ -128,8 +128,8 @@
     "type": "cinema",
     "chain": "QFX Cinemas",
     "name": {
-      "en": "QFX Cinemas — Civil Mall (Audi 1)",
-      "ne": "QFX सिनेमाज — सिभिल मल (अडी १)"
+      "en": "QFX Cinemas · Civil Mall (Audi 1)",
+      "ne": "QFX सिनेमाज · सिभिल मल (अडी १)"
     },
     "city": "Kathmandu",
     "location": "Sundhara, Kathmandu",
@@ -181,8 +181,8 @@
     "type": "cinema",
     "chain": "QFX Cinemas",
     "name": {
-      "en": "QFX Cinemas — Labim Mall (Screen 2)",
-      "ne": "QFX सिनेमाज — लबिम मल (स्क्रिन २)"
+      "en": "QFX Cinemas · Labim Mall (Screen 2)",
+      "ne": "QFX सिनेमाज · लबिम मल (स्क्रिन २)"
     },
     "city": "Lalitpur",
     "location": "Pulchowk, Lalitpur",
@@ -220,8 +220,8 @@
     "type": "cinema",
     "chain": "Civil Mall cinema",
     "name": {
-      "en": "Civil Mall cinema — Screen 1",
-      "ne": "सिभिल मल सिनेमा — स्क्रिन १"
+      "en": "Civil Mall cinema · Screen 1",
+      "ne": "सिभिल मल सिनेमा · स्क्रिन १"
     },
     "city": "Kathmandu",
     "location": "Sundhara, Kathmandu",
@@ -270,8 +270,8 @@
     "type": "cinema",
     "chain": "CK Cinemas",
     "name": {
-      "en": "CK Cinemas — Banepa",
-      "ne": "सीके सिनेमाज — बनेपा"
+      "en": "CK Cinemas · Banepa",
+      "ne": "सीके सिनेमाज · बनेपा"
     },
     "city": "Banepa",
     "location": "Banepa Chowk, Kavre",
@@ -309,8 +309,8 @@
     "type": "cinema",
     "chain": "FCube Cinemas",
     "name": {
-      "en": "FCube Cinemas — KL Tower",
-      "ne": "एफसीयुब सिनेमाज — केएल टावर"
+      "en": "FCube Cinemas · KL Tower",
+      "ne": "एफसीयुब सिनेमाज · केएल टावर"
     },
     "city": "Kathmandu",
     "location": "Chabahil, Kathmandu",
@@ -348,8 +348,8 @@
     "type": "cinema",
     "chain": "Big Movies",
     "name": {
-      "en": "Big Movies — NLIC City Center",
-      "ne": "बिग मुभिज — एनएलआईसी सिटी सेन्टर"
+      "en": "Big Movies · NLIC City Center",
+      "ne": "बिग मुभिज · एनएलआईसी सिटी सेन्टर"
     },
     "city": "Kathmandu",
     "location": "Kamalpokhari, Kathmandu",
@@ -387,8 +387,8 @@
     "type": "cinema",
     "chain": "One Cinemas",
     "name": {
-      "en": "One Cinemas — Eyeplex Mall",
-      "ne": "वान सिनेमाज — आइप्लेक्स मल"
+      "en": "One Cinemas · Eyeplex Mall",
+      "ne": "वान सिनेमाज · आइप्लेक्स मल"
     },
     "city": "Kathmandu",
     "location": "New Baneshwor, Kathmandu",

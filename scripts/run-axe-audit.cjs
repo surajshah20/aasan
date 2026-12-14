@@ -100,7 +100,7 @@ const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
         seats: [
           {
             sectionId: 'sec_pavilion_lower',
-            sectionName: 'Grand Pavilion — Lower',
+            sectionName: 'Grand Pavilion · Lower',
             row: 'A',
             number: 1,
             priceNPR: 1200,

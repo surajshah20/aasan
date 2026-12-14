@@ -68,7 +68,7 @@ export const Header: React.FC = () => {
 
     const shortTitle = isCinema
       ? title.split('(')[0].trim()
-      : title.split(/[—–-]/)[0].trim();
+      : title.split(':')[0].trim();
 
     let venueStr = '';
     if (isCinema) {

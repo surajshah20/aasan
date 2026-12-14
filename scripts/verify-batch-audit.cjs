@@ -128,7 +128,7 @@ async function runVerification() {
       store.toggleSeat({
         sectionId: 'tu_pavilion_end',
         standId: 'p_lower',
-        standName: 'Grand Pavilion — Lower',
+        standName: 'Grand Pavilion · Lower',
         blockId: 'p_lower_b1',
         blockLabel: 'P1',
         row: 'A',

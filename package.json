@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "lint": "node scripts/no-em-dash.mjs",
     "preview": "vite preview",
     "test:e2e": "playwright test",
     "test:perf": "node scripts/measure-performance.cjs",

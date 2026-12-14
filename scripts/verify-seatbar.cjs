@@ -69,7 +69,7 @@ async function run() {
   console.log('West Stand Upper Tier:', tiersResult.westUpper?.tier, '(Price: NPR', tiersResult.westUpper?.priceNPR, ')');
   console.log('South-West Hill Tier:', tiersResult.swHill?.tier, '(Price: NPR', tiersResult.swHill?.priceNPR, ')');
 
-  // 1. VIP SEAT (Grand Pavilion — Lower, Block P1, Row A, Seat 1)
+  // 1. VIP SEAT (Grand Pavilion · Lower, Block P1, Row A, Seat 1)
   console.log('1. Testing VIP Seat (Grand Pavilion Lower)...');
   await page.evaluate(() => {
     const store = (window).__BOOKING_STORE__.getState();
@@ -183,7 +183,7 @@ async function run() {
       ],
       activeSeat: {
         sectionId: 'tu_pavilion_end',
-        sectionName: 'Grand Pavilion — Lower',
+        sectionName: 'Grand Pavilion · Lower',
         row: 'A',
         number: 2,
         priceNPR: 1200,
@@ -193,7 +193,7 @@ async function run() {
         blockId: 'p_lower_b1',
         blockLabel: 'P1',
         standId: 'p_lower',
-        standName: 'Grand Pavilion — Lower'
+        standName: 'Grand Pavilion · Lower'
       }
     });
   });

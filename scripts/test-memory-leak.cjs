@@ -49,7 +49,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const currentHeap = await page.evaluate(() => performance.memory ? performance.memory.usedJSHeapSize : 0);
     const mb = Number((currentHeap / 1024 / 1024).toFixed(2));
     heapHistory.push(mb);
-    console.log(`Switch ${i}/10 — Heap: ${mb} MB (Delta: ${(mb - initialHeap / 1024 / 1024).toFixed(2)} MB)`);
+    console.log(`Switch ${i}/10 · Heap: ${mb} MB (Delta: ${(mb - initialHeap / 1024 / 1024).toFixed(2)} MB)`);
   }
 
   const finalHeap = heapHistory[heapHistory.length - 1];

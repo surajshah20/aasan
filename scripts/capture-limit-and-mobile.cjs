@@ -47,7 +47,7 @@ async function run() {
       selectedSeats: dummySeats,
       activeSeat: {
         sectionId: 'tu_pavilion_end',
-        sectionName: 'Grand Pavilion — Lower',
+        sectionName: 'Grand Pavilion · Lower',
         row: 'A',
         number: 9,
         priceNPR: 1200,
@@ -57,7 +57,7 @@ async function run() {
         blockId: 'p_lower_b1',
         blockLabel: 'P1',
         standId: 'p_lower',
-        standName: 'Grand Pavilion — Lower'
+        standName: 'Grand Pavilion · Lower'
       }
     });
   });
@@ -89,7 +89,7 @@ async function run() {
       ],
       activeSeat: {
         sectionId: 'tu_pavilion_end',
-        sectionName: 'Grand Pavilion — Lower',
+        sectionName: 'Grand Pavilion · Lower',
         row: 'A',
         number: 2,
         priceNPR: 1200,
@@ -99,7 +99,7 @@ async function run() {
         blockId: 'p_lower_b1',
         blockLabel: 'P1',
         standId: 'p_lower',
-        standName: 'Grand Pavilion — Lower'
+        standName: 'Grand Pavilion · Lower'
       }
     });
   });

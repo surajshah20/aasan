@@ -63,7 +63,7 @@ export const TicketSection: React.FC<TicketSectionProps> = ({ language, onBookSa
                 TU INTERNATIONAL CRICKET GROUND · KIRTIPUR
               </p>
               <h3 className="font-sans text-3xl sm:text-4xl font-medium tracking-[-0.02em]">
-                Nepal vs Netherlands — T20 Final
+                Nepal vs Netherlands: T20 Final
               </h3>
             </div>
 
@@ -104,7 +104,7 @@ export const TicketSection: React.FC<TicketSectionProps> = ({ language, onBookSa
             </div>
 
             <p className="font-mono text-[12px] text-[#15151A]/80 text-center tracking-wide">
-              DEMO — not valid for entry
+              DEMO · Not valid for entry
             </p>
           </div>
         </m.div>

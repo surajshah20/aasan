@@ -475,7 +475,7 @@ export function initUrlRouting(): () => void {
     // Dynamic SEO meta update
     const curState = useBookingStore.getState();
     if (curState.currentView === 'landing') {
-      updateDocumentMeta('Aasan (आसन) — See Your Seat Before You Book | Nepal 3D Ticketing', 'Explore TU Stadium and cinema halls in full 3D with authentic sightlines and instant ticketing.');
+      updateDocumentMeta('Aasan (आसन) · See Your Seat Before You Book | Nepal 3D Ticketing', 'Explore TU Stadium and cinema halls in full 3D with authentic sightlines and instant ticketing.');
     } else if (curState.currentView === 'checkout') {
       updateDocumentMeta('Checkout & Seat Hold | Aasan', 'Complete your booking with eSewa, Khalti, Fonepay, or IME Pay.');
     } else if (curState.currentView === 'ticket') {

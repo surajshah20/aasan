@@ -138,7 +138,7 @@ const ProceduralSkyAndTerrain: React.FC<{ isEvening: boolean; isLiteMode: boolea
     return tex;
   }, []);
 
-  // 2. Day Sky Texture: soft pale-blue gradient with horizon haze
+  // 2. Day Sky Texture: smooth pale-blue at top, warm haze at horizon
   const daySkyTexture = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
@@ -146,12 +146,12 @@ const ProceduralSkyAndTerrain: React.FC<{ isEvening: boolean; isLiteMode: boolea
     const ctx = canvas.getContext('2d');
     if (ctx) {
       const grad = ctx.createLinearGradient(0, 0, 0, 512);
-      grad.addColorStop(0.00, '#6b8cb0');
-      grad.addColorStop(0.24, '#8aa6c2');
-      grad.addColorStop(0.42, '#b6c7d4');
-      grad.addColorStop(0.50, '#d5dfe6');
-      grad.addColorStop(0.55, '#bcc4ca');
-      grad.addColorStop(1.00, '#96a0a8');
+      grad.addColorStop(0.00, '#78A3D0');
+      grad.addColorStop(0.24, '#9CBCD9');
+      grad.addColorStop(0.41, '#C5D5E0');
+      grad.addColorStop(0.50, '#E3DDD2');
+      grad.addColorStop(0.56, '#C4C8C6');
+      grad.addColorStop(1.00, '#969DA2');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 512, 512);
     }
@@ -209,7 +209,7 @@ const ProceduralSkyAndTerrain: React.FC<{ isEvening: boolean; isLiteMode: boolea
     if (ctx) {
       const g = ctx.createLinearGradient(0, 0, 0, 128);
       g.addColorStop(0.0, '#000000'); // top edge fades completely into sky
-      g.addColorStop(0.42, '#ffffff');
+      g.addColorStop(0.52, '#ffffff');
       g.addColorStop(1.0, '#ffffff');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 4, 128);
@@ -259,10 +259,10 @@ const ProceduralSkyAndTerrain: React.FC<{ isEvening: boolean; isLiteMode: boolea
         <primitive object={daySkyMaterial} attach="material" />
       </mesh>
 
-      {/* Cylindrical Panorama Backdrop (Hills + Kathmandu Skyline, top edge alpha-faded to remove sky band) */}
+      {/* Cylindrical Panorama Backdrop (Hills + Kathmandu Skyline, extended above FOV & top-faded) */}
       {!isEvening && panoDayTex && (
-        <mesh position={[0, 44, 0]}>
-          <cylinderGeometry args={[285, 285, 140, 64, 1, true]} />
+        <mesh position={[0, 58, 0]}>
+          <cylinderGeometry args={[285, 285, 185, 64, 1, true]} />
           <meshBasicMaterial map={panoDayTex} alphaMap={panoAlphaTex} side={THREE.BackSide} transparent opacity={0.96} fog={false} depthWrite={false} />
         </mesh>
       )}
@@ -297,13 +297,13 @@ const ProceduralCricketField: React.FC<{ isEvening: boolean }> = ({ isEvening })
     canvas.height = 1024;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      // Fresher mid-green turf with ~12% contrast mowing stripes
-      ctx.fillStyle = isEvening ? '#243f29' : '#34803A';
+      // Natural mid-green turf with ~12% contrast straight parallel mowing stripes
+      ctx.fillStyle = isEvening ? '#243f29' : '#387233';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       const stripeH = 32;
       for (let y = 0; y < canvas.height; y += stripeH * 2) {
-        ctx.fillStyle = isEvening ? '#29472e' : '#3C8A3E';
+        ctx.fillStyle = isEvening ? '#29472e' : '#3F7F3A';
         ctx.fillRect(0, y, canvas.width, stripeH);
       }
 
@@ -328,6 +328,18 @@ const ProceduralCricketField: React.FC<{ isEvening: boolean }> = ({ isEvening })
     tex.wrapT = THREE.ClampToEdgeWrapping;
     return tex;
   }, [isEvening]);
+
+  // World-space planar UVs on CircleGeometry so mowing stripes are parallel straight bands (no radial wedges)
+  const turfGeometry = useMemo(() => {
+    const geom = new THREE.CircleGeometry(1, 128);
+    const pos = geom.attributes.position;
+    const uv = geom.attributes.uv;
+    for (let i = 0; i < pos.count; i++) {
+      uv.setXY(i, pos.getX(i) * 0.5 + 0.5, pos.getY(i) * 0.5 + 0.5);
+    }
+    uv.needsUpdate = true;
+    return geom;
+  }, []);
 
   const ropeCurve = useMemo(() => {
     const pts: THREE.Vector3[] = [];
@@ -498,8 +510,7 @@ const ProceduralCricketField: React.FC<{ isEvening: boolean }> = ({ isEvening })
       ))}
 
       <group scale={[65, 1, 75]}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]} receiveShadow>
-          <circleGeometry args={[1, 128]} />
+        <mesh geometry={turfGeometry} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]} receiveShadow>
           <meshStandardMaterial map={turfTexture} roughness={0.85} />
         </mesh>
       </group>
@@ -687,12 +698,12 @@ const ProceduralSponsorBoards: React.FC<{ isLiteMode: boolean; isEvening: boolea
     return tex;
   }, [gl]);
 
-  const { boardsGeometry, frameGeometry } = useMemo(() => {
+  const { boardsGeometry, frameGeometry, baseGeometry } = useMemo(() => {
     const Rx = 57.2;
     const Rz = 67.2;
     const N = 144; // ~2.0m wide per upright board, continuous around boundary
     const baseH = 0.06;
-    const H = 0.90;
+    const H = 0.86;
     const tilt = 0.12;
     const depth = 0.18;
 
@@ -701,20 +712,24 @@ const ProceduralSponsorBoards: React.FC<{ isLiteMode: boolean; isEvening: boolea
     const frontUvs: number[] = [];
     const framePositions: number[] = [];
     const frameNormals: number[] = [];
+    const basePositions: number[] = [];
+    const baseNormals: number[] = [];
 
     const regularLoop = sponsorsData.flatMap((sp, idx) =>
       Array(sp.weight || 1).fill(idx)
     );
 
-    const addFrameQuad = (
+    const addQuad = (
+      posArr: number[],
+      normArr: number[],
       a: [number, number, number],
       b: [number, number, number],
       c: [number, number, number],
       d: [number, number, number],
       n: [number, number, number]
     ) => {
-      framePositions.push(...a, ...b, ...c, ...a, ...c, ...d);
-      for (let k = 0; k < 6; k++) frameNormals.push(...n);
+      posArr.push(...a, ...b, ...c, ...a, ...c, ...d);
+      for (let k = 0; k < 6; k++) normArr.push(...n);
     };
 
     for (let i = 0; i < N; i++) {
@@ -740,11 +755,13 @@ const ProceduralSponsorBoards: React.FC<{ isLiteMode: boolean; isEvening: boolea
       const p01: [number, number, number] = [(Rx + tilt) * cos0, baseH + H, (Rz + tilt) * sin0];
       const p11: [number, number, number] = [(Rx + tilt) * cos1, baseH + H, (Rz + tilt) * sin1];
 
-      // Dark backing & base coordinates
+      // Thin dark base + neutral light backing housing (no thick black wall from near-side seats)
       const g00: [number, number, number] = [Rx * cos0, 0.0, Rz * sin0];
       const g10: [number, number, number] = [Rx * cos1, 0.0, Rz * sin1];
-      const b00: [number, number, number] = [(Rx + tilt + depth) * cos0, 0.0, (Rz + tilt + depth) * sin0];
-      const b10: [number, number, number] = [(Rx + tilt + depth) * cos1, 0.0, (Rz + tilt + depth) * sin1];
+      const b00: [number, number, number] = [(Rx + tilt + depth) * cos0, baseH, (Rz + tilt + depth) * sin0];
+      const b10: [number, number, number] = [(Rx + tilt + depth) * cos1, baseH, (Rz + tilt + depth) * sin1];
+      const bg00: [number, number, number] = [(Rx + tilt + depth) * cos0, 0.0, (Rz + tilt + depth) * sin0];
+      const bg10: [number, number, number] = [(Rx + tilt + depth) * cos1, 0.0, (Rz + tilt + depth) * sin1];
       const b01: [number, number, number] = [(Rx + tilt + depth) * cos0, baseH + H, (Rz + tilt + depth) * sin0];
       const b11: [number, number, number] = [(Rx + tilt + depth) * cos1, baseH + H, (Rz + tilt + depth) * sin1];
 
@@ -760,10 +777,13 @@ const ProceduralSponsorBoards: React.FC<{ isLiteMode: boolean; isEvening: boolea
       for (let k = 0; k < 6; k++) frontNormals.push(fnx, fny, fnz);
       frontUvs.push(0, vb, 1, vb, 1, vt, 0, vb, 1, vt, 0, vt);
 
-      // Thin dark base front + back face + top cap
-      addFrameQuad(g00, g10, p10, p00, [fnx, 0, fnz]);
-      addFrameQuad(b10, b00, b01, b11, [Math.cos(tm), 0, Math.sin(tm)]);
-      addFrameQuad(p01, p11, b11, b01, [0, 1, 0]);
+      // Thin dark base strip (0.06m tall) on front & back
+      addQuad(basePositions, baseNormals, g00, g10, p10, p00, [fnx, 0, fnz]);
+      addQuad(basePositions, baseNormals, bg10, bg00, b00, b10, [Math.cos(tm), 0, Math.sin(tm)]);
+
+      // Clean neutral housing for back & top cap (not a black band)
+      addQuad(framePositions, frameNormals, b10, b00, b01, b11, [Math.cos(tm), 0, Math.sin(tm)]);
+      addQuad(framePositions, frameNormals, p01, p11, b11, b01, [0, 1, 0]);
     }
 
     const bGeom = new THREE.BufferGeometry();
@@ -775,7 +795,11 @@ const ProceduralSponsorBoards: React.FC<{ isLiteMode: boolean; isEvening: boolea
     fGeom.setAttribute('position', new THREE.Float32BufferAttribute(framePositions, 3));
     fGeom.setAttribute('normal', new THREE.Float32BufferAttribute(frameNormals, 3));
 
-    return { boardsGeometry: bGeom, frameGeometry: fGeom };
+    const baseGeom = new THREE.BufferGeometry();
+    baseGeom.setAttribute('position', new THREE.Float32BufferAttribute(basePositions, 3));
+    baseGeom.setAttribute('normal', new THREE.Float32BufferAttribute(baseNormals, 3));
+
+    return { boardsGeometry: bGeom, frameGeometry: fGeom, baseGeometry: baseGeom };
   }, []);
 
   return (
@@ -786,12 +810,20 @@ const ProceduralSponsorBoards: React.FC<{ isLiteMode: boolean; isEvening: boolea
           emissiveMap={atlasTexture}
           emissive={isLiteMode || !isEvening ? '#000000' : '#ffffff'}
           emissiveIntensity={isLiteMode ? 0.0 : isEvening ? 0.25 : 0.0}
+          side={THREE.FrontSide}
           roughness={0.38}
           metalness={0.05}
         />
       </mesh>
       <mesh geometry={frameGeometry}>
-        <meshStandardMaterial color="#151820" roughness={0.78} metalness={0.25} />
+        <meshStandardMaterial
+          color={isEvening ? '#2c313c' : '#c8cac6'}
+          roughness={0.72}
+          metalness={0.1}
+        />
+      </mesh>
+      <mesh geometry={baseGeometry}>
+        <meshStandardMaterial color="#151820" roughness={0.82} metalness={0.2} />
       </mesh>
     </group>
   );
@@ -1054,19 +1086,54 @@ const ProceduralStadiumBowl: React.FC<{ isEvening?: boolean }> = ({ isEvening })
       addQuad(tc0, tc1, tc2, tc3, upNorm, walkColor);
       r = topR;
 
-      // Parapet Wall
+      // Structured Back Parapet Wall (concrete panel tone + vertical ribs + small overhanging roofline)
       const pY = y + 3.3;
       const pr0: [number, number, number] = [(Rx + r) * cos0, y, (Rz + r) * sin0];
       const pr1: [number, number, number] = [(Rx + r) * cos1, y, (Rz + r) * sin1];
       const pr2: [number, number, number] = [(Rx + r) * cos1, pY, (Rz + r) * sin1];
       const pr3: [number, number, number] = [(Rx + r) * cos0, pY, (Rz + r) * sin0];
-      addQuad(pr0, pr1, pr2, pr3, inNorm, riserColor);
+
+      const isRib = a % 4 === 0;
+      const panelBot: [number, number, number] = isEvening
+        ? [riserColor[0] * 0.9, riserColor[1] * 0.9, riserColor[2] * 0.9]
+        : isRib
+          ? [0.46, 0.48, 0.50]
+          : [0.54, 0.56, 0.58];
+      const panelTop: [number, number, number] = isEvening
+        ? [riserColor[0] * 1.15, riserColor[1] * 1.15, riserColor[2] * 1.15]
+        : isRib
+          ? [0.56, 0.58, 0.60]
+          : [0.68, 0.70, 0.72];
+      addQuadGrad(pr0, pr1, pr2, pr3, inNorm, panelBot, panelBot, panelTop, panelTop);
+
+      // Vertical concrete structural rib protruding inward
+      if (isRib) {
+        const ribR = r - 0.24;
+        const tRib = t0 + (t1 - t0) * 0.28;
+        const cR = Math.cos(tRib), sR = Math.sin(tRib);
+        const rb0: [number, number, number] = [(Rx + ribR) * cos0, y, (Rz + ribR) * sin0];
+        const rb1: [number, number, number] = [(Rx + ribR) * cR, y, (Rz + ribR) * sR];
+        const rb2: [number, number, number] = [(Rx + ribR) * cR, pY + 0.12, (Rz + ribR) * sR];
+        const rb3: [number, number, number] = [(Rx + ribR) * cos0, pY + 0.12, (Rz + ribR) * sin0];
+        const ribCol: [number, number, number] = isEvening ? [0.16, 0.18, 0.22] : [0.44, 0.46, 0.48];
+        addQuad(rb0, rb1, rb2, rb3, inNorm, ribCol);
+      }
+
+      // Small overhanging roofline / fascia rim
+      const fasciaInR = r - 0.55;
+      const fasciaY = pY + 0.16;
+      const rf0: [number, number, number] = [(Rx + fasciaInR) * cos0, pY, (Rz + fasciaInR) * sin0];
+      const rf1: [number, number, number] = [(Rx + fasciaInR) * cos1, pY, (Rz + fasciaInR) * sin1];
+      const rf2: [number, number, number] = [(Rx + fasciaInR) * cos1, fasciaY, (Rz + fasciaInR) * sin1];
+      const rf3: [number, number, number] = [(Rx + fasciaInR) * cos0, fasciaY, (Rz + fasciaInR) * sin0];
+      const fasciaCol: [number, number, number] = isEvening ? [0.22, 0.25, 0.30] : [0.76, 0.77, 0.76];
+      addQuad(rf0, rf1, rf2, rf3, inNorm, fasciaCol);
 
       const capR = r + 0.35;
-      const pc0: [number, number, number] = [(Rx + r) * cos0, pY, (Rz + r) * sin0];
-      const pc1: [number, number, number] = [(Rx + r) * cos1, pY, (Rz + r) * sin1];
-      const pc2: [number, number, number] = [(Rx + capR) * cos1, pY, (Rz + capR) * sin1];
-      const pc3: [number, number, number] = [(Rx + capR) * cos0, pY, (Rz + capR) * sin0];
+      const pc0: [number, number, number] = [(Rx + fasciaInR) * cos0, fasciaY, (Rz + fasciaInR) * sin0];
+      const pc1: [number, number, number] = [(Rx + fasciaInR) * cos1, fasciaY, (Rz + fasciaInR) * sin1];
+      const pc2: [number, number, number] = [(Rx + capR) * cos1, fasciaY, (Rz + capR) * sin1];
+      const pc3: [number, number, number] = [(Rx + capR) * cos0, fasciaY, (Rz + capR) * sin0];
       addQuad(pc0, pc1, pc2, pc3, upNorm, treadColor);
 
       // Outer Wall Exterior
@@ -2324,7 +2391,8 @@ const StadiumSeatsMesh: React.FC<{
           selectedKeys.has(key);
         dummy.position.set(s.position[0], s.position[1], s.position[2]);
         dummy.lookAt(0, s.position[1], 0);
-        dummy.scale.setScalar(isSel ? 1.08 : 1.0);
+        // Keep selected instance at 1.0 so the dedicated 1.06x solid-amber highlight mesh never Z-fights
+        dummy.scale.setScalar(isSel ? 1.0 : 1.0);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
       }
@@ -3276,15 +3344,16 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
                 const yaw = Math.atan2(-s.position[0], -s.position[2]);
                 return (
                   <group key={`sel-outline-${s.row}-${s.number}`} position={s.position} rotation={[0, yaw, 0]}>
-                    <mesh geometry={seatGeometry} scale={[1.14, 1.14, 1.14]}>
+                    <mesh geometry={seatGeometry} scale={[1.11, 1.11, 1.11]}>
                       <meshBasicMaterial color="#ffffff" side={THREE.BackSide} />
                     </mesh>
-                    <mesh geometry={seatGeometry} scale={[1.08, 1.08, 1.08]}>
+                    <mesh geometry={seatGeometry} scale={[1.06, 1.06, 1.06]}>
                       <meshStandardMaterial
                         color="#F5B335"
                         emissive="#F5B335"
-                        emissiveIntensity={0.45}
-                        roughness={0.5}
+                        emissiveIntensity={0.26}
+                        roughness={0.34}
+                        metalness={0.04}
                       />
                     </mesh>
                   </group>

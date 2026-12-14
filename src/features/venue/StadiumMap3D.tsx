@@ -104,7 +104,18 @@ const StadiumCameraRig: React.FC<{
 
 // ─── 0. Sky Dome & Cylindrical Panorama Backdrop (Day & Night) ───
 const ProceduralSkyAndTerrain: React.FC<{ isEvening: boolean; isLiteMode: boolean }> = ({ isEvening, isLiteMode }) => {
-  // 1. Night Sky Texture: deep navy gradient + faint stars + warm city-glow band near horizon
+  const { gl, invalidate } = useThree();
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setPrefersReducedMotion(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  // 1. Night Sky Dome Texture (#0D1424 zenith -> #1B2338 horizon haze + faint stars above crop)
   const nightSkyTexture = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
@@ -112,20 +123,19 @@ const ProceduralSkyAndTerrain: React.FC<{ isEvening: boolean; isLiteMode: boolea
     const ctx = canvas.getContext('2d');
     if (ctx) {
       const grad = ctx.createLinearGradient(0, 0, 0, 512);
-      grad.addColorStop(0.00, '#0b1120');
-      grad.addColorStop(0.32, '#101a30');
-      grad.addColorStop(0.46, '#18243d');
-      grad.addColorStop(0.50, '#2a2634'); // subtle warm city-glow band
-      grad.addColorStop(0.54, '#111829');
-      grad.addColorStop(1.00, '#090e1a');
+      grad.addColorStop(0.00, '#0D1424');
+      grad.addColorStop(0.30, '#121A2E');
+      grad.addColorStop(0.48, '#1B2338');
+      grad.addColorStop(0.55, '#182032');
+      grad.addColorStop(1.00, '#0D1424');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 512, 512);
 
       for (let s = 0; s < 140; s++) {
         const sx = (Math.sin(s * 91.3 + 12.7) * 0.5 + 0.5) * 512;
-        const sy = (Math.cos(s * 73.1 + 8.4) * 0.5 + 0.5) * 235;
-        const sr = 0.4 + (Math.sin(s * 33.7) * 0.5 + 0.5) * 0.7;
-        const sa = 0.16 + (Math.cos(s * 51.9) * 0.5 + 0.5) * 0.35;
+        const sy = (Math.cos(s * 73.1 + 8.4) * 0.5 + 0.5) * 185;
+        const sr = 0.25 + (Math.sin(s * 33.7) * 0.5 + 0.5) * 0.3;
+        const sa = 0.14 + (Math.cos(s * 51.9) * 0.5 + 0.5) * 0.22;
         ctx.fillStyle = `rgba(225, 234, 250, ${sa.toFixed(2)})`;
         ctx.beginPath();
         ctx.arc(sx, sy, sr, 0, Math.PI * 2);
@@ -133,12 +143,13 @@ const ProceduralSkyAndTerrain: React.FC<{ isEvening: boolean; isLiteMode: boolea
       }
     }
     const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = THREE.ClampToEdgeWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;
     return tex;
   }, []);
 
-  // 2. Day Sky Texture: smooth pale-blue at top, warm haze at horizon
+  // 2. Day Sky Dome Texture (#5B8FD0 zenith, #9EC3EC mid, #CFE0F0 horizon haze)
   const daySkyTexture = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
@@ -146,44 +157,40 @@ const ProceduralSkyAndTerrain: React.FC<{ isEvening: boolean; isLiteMode: boolea
     const ctx = canvas.getContext('2d');
     if (ctx) {
       const grad = ctx.createLinearGradient(0, 0, 0, 512);
-      grad.addColorStop(0.00, '#78A3D0');
-      grad.addColorStop(0.24, '#9CBCD9');
-      grad.addColorStop(0.41, '#C5D5E0');
-      grad.addColorStop(0.50, '#E3DDD2');
-      grad.addColorStop(0.56, '#C4C8C6');
-      grad.addColorStop(1.00, '#969DA2');
+      grad.addColorStop(0.00, '#5B8FD0');
+      grad.addColorStop(0.28, '#9EC3EC');
+      grad.addColorStop(0.47, '#CFE0F0');
+      grad.addColorStop(0.55, '#C4D2DD');
+      grad.addColorStop(1.00, '#96A5B0');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 512, 512);
     }
     const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = THREE.ClampToEdgeWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;
     return tex;
   }, []);
 
-  // 3. Cylindrical Panorama Backdrop (hills & Kathmandu skyline)
-  const [panoDayTex, setPanoDayTex] = useState<THREE.Texture | null>(null);
-  const [panoNightTex, setPanoNightTex] = useState<THREE.Texture | null>(null);
-
-  useEffect(() => {
-    const loader = new THREE.TextureLoader();
-    let active = true;
-    loader.load('/images/overview/panorama-day.webp', (tex) => {
-      if (!active) { tex.dispose(); return; }
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.ClampToEdgeWrapping;
-      setPanoDayTex(tex);
-    });
-    loader.load('/images/overview/panorama-night.webp', (tex) => {
-      if (!active) { tex.dispose(); return; }
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.ClampToEdgeWrapping;
-      setPanoNightTex(tex);
-    });
-    return () => { active = false; };
+  // 3. Ring Alpha Mask: top 12% fades into sky dome, bottom 15% fades into ground haze
+  const ringAlphaTex = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = 4;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      const g = ctx.createLinearGradient(0, 0, 0, 256);
+      g.addColorStop(0.00, '#000000');
+      g.addColorStop(0.12, '#ffffff');
+      g.addColorStop(0.85, '#ffffff');
+      g.addColorStop(1.00, '#000000');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 4, 256);
+    }
+    return new THREE.CanvasTexture(c);
   }, []);
 
-  // 4. Simple cloud sprites for day sky
+  // 4. Soft Cloud Sprites (5-6 sprites on the dome)
   const cloudTexture = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 128;
@@ -191,8 +198,8 @@ const ProceduralSkyAndTerrain: React.FC<{ isEvening: boolean; isLiteMode: boolea
     const ctx = canvas.getContext('2d');
     if (ctx) {
       const g = ctx.createRadialGradient(64, 34, 4, 64, 34, 56);
-      g.addColorStop(0, 'rgba(255, 255, 255, 0.55)');
-      g.addColorStop(0.55, 'rgba(240, 245, 250, 0.25)');
+      g.addColorStop(0, 'rgba(255, 255, 255, 0.52)');
+      g.addColorStop(0.55, 'rgba(240, 245, 250, 0.22)');
       g.addColorStop(1, 'rgba(240, 245, 250, 0)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 128, 64);
@@ -200,22 +207,55 @@ const ProceduralSkyAndTerrain: React.FC<{ isEvening: boolean; isLiteMode: boolea
     return new THREE.CanvasTexture(canvas);
   }, []);
 
-  // Vertical alpha gradient so the top edge of the panorama cylinder fades seamlessly into the sky dome
-  const panoAlphaTex = useMemo(() => {
-    const c = document.createElement('canvas');
-    c.width = 4;
-    c.height = 128;
-    const ctx = c.getContext('2d');
-    if (ctx) {
-      const g = ctx.createLinearGradient(0, 0, 0, 128);
-      g.addColorStop(0.0, '#000000'); // top edge fades completely into sky
-      g.addColorStop(0.52, '#ffffff');
-      g.addColorStop(1.0, '#ffffff');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 4, 128);
+  // 5. Lazy-loaded 360 Rings (4096px normal, 2048px Lite; night loaded lazily when needed)
+  const [dayRingTex, setDayRingTex] = useState<THREE.Texture | null>(null);
+  const [nightRingTex, setNightRingTex] = useState<THREE.Texture | null>(null);
+  const [dayLoaded, setDayLoaded] = useState(false);
+
+  const configureRingTex = (tex: THREE.Texture) => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
+    tex.needsUpdate = true;
+  };
+
+  useEffect(() => {
+    const loader = new THREE.TextureLoader();
+    let active = true;
+    const url = isLiteMode ? '/images/env/panorama-day-ring-2048.webp' : '/images/env/panorama-day-ring.webp';
+    loader.load(url, (tex) => {
+      if (!active) { tex.dispose(); return; }
+      configureRingTex(tex);
+      setDayRingTex((prev) => { if (prev) prev.dispose(); return tex; });
+      setDayLoaded(true);
+      invalidate();
+    });
+    return () => { active = false; };
+  }, [isLiteMode, gl, invalidate]);
+
+  useEffect(() => {
+    if (!isEvening && !dayLoaded) return;
+    if (!isEvening && isLiteMode) {
+      // On Lite mode, free unused night texture when returning to day
+      setNightRingTex((prev) => { if (prev) prev.dispose(); return null; });
+      return;
     }
-    return new THREE.CanvasTexture(c);
-  }, []);
+    if (nightRingTex && !isLiteMode) return;
+    const loader = new THREE.TextureLoader();
+    let active = true;
+    const url = isLiteMode ? '/images/env/panorama-night-ring-2048.webp' : '/images/env/panorama-night-ring.webp';
+    loader.load(url, (tex) => {
+      if (!active) { tex.dispose(); return; }
+      configureRingTex(tex);
+      setNightRingTex((prev) => { if (prev) prev.dispose(); return tex; });
+      invalidate();
+    });
+    return () => { active = false; };
+  }, [isEvening, dayLoaded, isLiteMode, gl, invalidate]);
 
   const nightSkyMaterial = useMemo(() => {
     return new THREE.MeshBasicMaterial({
@@ -223,9 +263,11 @@ const ProceduralSkyAndTerrain: React.FC<{ isEvening: boolean; isLiteMode: boolea
       side: THREE.BackSide,
       depthWrite: false,
       transparent: true,
+      toneMapped: false,
+      fog: false,
       opacity: isEvening ? 1.0 : 0.0,
     });
-  }, [nightSkyTexture, isEvening]);
+  }, [nightSkyTexture]);
 
   const daySkyMaterial = useMemo(() => {
     return new THREE.MeshBasicMaterial({
@@ -233,58 +275,114 @@ const ProceduralSkyAndTerrain: React.FC<{ isEvening: boolean; isLiteMode: boolea
       side: THREE.BackSide,
       depthWrite: false,
       transparent: true,
+      toneMapped: false,
+      fog: false,
       opacity: isEvening ? 0.0 : 1.0,
     });
-  }, [daySkyTexture, isEvening]);
+  }, [daySkyTexture]);
+
+  const dayRingMaterial = useMemo(() => {
+    return new THREE.MeshBasicMaterial({
+      map: dayRingTex,
+      alphaMap: ringAlphaTex,
+      side: THREE.BackSide,
+      transparent: true,
+      toneMapped: false,
+      fog: false,
+      depthWrite: false,
+      opacity: isEvening ? 0.0 : 1.0,
+    });
+  }, [dayRingTex, ringAlphaTex]);
+
+  const nightRingMaterial = useMemo(() => {
+    return new THREE.MeshBasicMaterial({
+      map: nightRingTex,
+      alphaMap: ringAlphaTex,
+      side: THREE.BackSide,
+      transparent: true,
+      toneMapped: false,
+      fog: false,
+      depthWrite: false,
+      opacity: isEvening ? 1.0 : 0.0,
+    });
+  }, [nightRingTex, ringAlphaTex]);
+
+  const cloudGroupRef = useRef<THREE.Group>(null);
+  const fadeProgressRef = useRef(isEvening ? 1 : 0);
 
   useFrame((_, delta) => {
-    const targetDay = isEvening ? 0.0 : 1.0;
-    const targetNight = isEvening ? 1.0 : 0.0;
+    const target = isEvening ? 1 : 0;
+    const step = Math.min(1, delta / 0.4); // 400ms cross-fade
+    if (Math.abs(fadeProgressRef.current - target) > 0.002) {
+      fadeProgressRef.current += (target - fadeProgressRef.current) * Math.min(1, step * 2.5);
+      if (Math.abs(fadeProgressRef.current - target) <= 0.005) {
+        fadeProgressRef.current = target;
+      }
+      invalidate();
+    }
 
-    daySkyMaterial.opacity = THREE.MathUtils.damp(daySkyMaterial.opacity, targetDay, 3.2, delta);
+    const p = fadeProgressRef.current;
+    daySkyMaterial.opacity = 1 - p;
     daySkyMaterial.visible = daySkyMaterial.opacity > 0.01;
-
-    nightSkyMaterial.opacity = THREE.MathUtils.damp(nightSkyMaterial.opacity, targetNight, 3.2, delta);
+    nightSkyMaterial.opacity = p;
     nightSkyMaterial.visible = nightSkyMaterial.opacity > 0.01;
+
+    dayRingMaterial.opacity = dayRingTex ? (1 - p) : 0;
+    dayRingMaterial.visible = dayRingMaterial.opacity > 0.01;
+    nightRingMaterial.opacity = nightRingTex ? p : 0;
+    nightRingMaterial.visible = nightRingMaterial.opacity > 0.01;
+
+    if (cloudGroupRef.current && !isLiteMode && !prefersReducedMotion && !isEvening) {
+      cloudGroupRef.current.rotation.y += delta * 0.003;
+    }
   });
+
+  const ringHeight = 520;
 
   return (
     <group position={[0, 0, 0]}>
+      {/* Sky Domes */}
       <mesh position={[0, -20, 0]}>
-        <sphereGeometry args={[700, 32, 16]} />
+        <sphereGeometry args={[680, 32, 16]} />
         <primitive object={nightSkyMaterial} attach="material" />
       </mesh>
       <mesh position={[0, -20, 0]}>
-        <sphereGeometry args={[700, 32, 16]} />
+        <sphereGeometry args={[680, 32, 16]} />
         <primitive object={daySkyMaterial} attach="material" />
       </mesh>
 
-      {/* Cylindrical Panorama Backdrop (Hills + Kathmandu Skyline, extended above FOV & top-faded) */}
-      {!isEvening && panoDayTex && (
-        <mesh position={[0, 58, 0]}>
-          <cylinderGeometry args={[285, 285, 185, 64, 1, true]} />
-          <meshBasicMaterial map={panoDayTex} alphaMap={panoAlphaTex} side={THREE.BackSide} transparent opacity={0.96} fog={false} depthWrite={false} />
+      {/* Full 360-degree Open Cylinder (600m radius, natural proportions, seamless wrap) */}
+      {dayRingTex && (
+        <mesh position={[0, ringHeight / 2 - 75, 0]}>
+          <cylinderGeometry args={[600, 600, ringHeight, 96, 1, true]} />
+          <primitive object={dayRingMaterial} attach="material" />
         </mesh>
       )}
-      {isEvening && panoNightTex && (
-        <mesh position={[0, 44, 0]}>
-          <cylinderGeometry args={[285, 285, 140, 64, 1, true]} />
-          <meshBasicMaterial map={panoNightTex} alphaMap={panoAlphaTex} side={THREE.BackSide} transparent opacity={0.96} fog={false} depthWrite={false} />
+      {nightRingTex && (
+        <mesh position={[0, ringHeight / 2 - 75, 0]}>
+          <cylinderGeometry args={[600, 600, ringHeight, 96, 1, true]} />
+          <primitive object={nightRingMaterial} attach="material" />
         </mesh>
       )}
 
-      {/* Simple Day Cloud Sprites */}
-      {!isEvening && !isLiteMode && [
-        [-140, 95, -220, 120, 40],
-        [40, 105, -240, 140, 44],
-        [180, 92, -190, 110, 38],
-        [-210, 88, -120, 100, 36],
-      ].map(([x, y, z, w, h], idx) => (
-        <mesh key={`sky-cloud-${idx}`} position={[x, y, z]} lookAt={[0, 0, 0] as any}>
-          <planeGeometry args={[w, h]} />
-          <meshBasicMaterial map={cloudTexture} transparent opacity={0.55} depthWrite={false} />
-        </mesh>
-      ))}
+      {/* 6 Soft Cloud Sprites on Dome (Day only, skipped in Lite mode & reduced motion) */}
+      {!isEvening && !isLiteMode && (
+        <group ref={cloudGroupRef}>
+          {[
+            [-240, 210, -420, 220, 72],
+            [80, 235, -460, 260, 82],
+            [360, 200, -340, 210, 68],
+            [-410, 195, 180, 230, 74],
+            [120, 220, 440, 250, 78],
+            [-140, 240, 410, 200, 64],
+          ].map(([x, y, z, w, h], idx) => (
+            <mesh key={`sky-cloud-${idx}`} position={[x, y, z]} lookAt={[0, 0, 0] as any}>
+              <planeGeometry args={[w, h]} />
+              <meshBasicMaterial map={cloudTexture} transparent opacity={0.45} depthWrite={false} fog={false} />
+            </mesh>
+          ))}
+        </group>
+      )}
     </group>
   );
 };
@@ -399,7 +497,7 @@ const ProceduralCricketField: React.FC<{ isEvening: boolean }> = ({ isEvening })
     const tex = new THREE.CanvasTexture(canvas);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(14, 14);
+    tex.repeat.set(30, 30);
     return tex;
   }, [isEvening]);
 
@@ -420,6 +518,24 @@ const ProceduralCricketField: React.FC<{ isEvening: boolean }> = ({ isEvening })
     return new THREE.CanvasTexture(canvas);
   }, []);
 
+  const mistRingTexture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      const g = ctx.createRadialGradient(128, 128, 64, 128, 128, 128);
+      const col = isEvening ? '27, 35, 56' : '207, 224, 240';
+      g.addColorStop(0.0, `rgba(${col}, 0.0)`);
+      g.addColorStop(0.55, `rgba(${col}, 0.18)`);
+      g.addColorStop(0.88, `rgba(${col}, 0.72)`);
+      g.addColorStop(1.0, `rgba(${col}, 0.92)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+    }
+    return new THREE.CanvasTexture(canvas);
+  }, [isEvening]);
+
   const blobShadowTexture = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 128;
@@ -438,20 +554,19 @@ const ProceduralCricketField: React.FC<{ isEvening: boolean }> = ({ isEvening })
 
   return (
     <group position={[0, 0, 0]}>
-      {/* Soft Horizon Mist Ring blending ground into the base of the panorama cylinder */}
+      {/* Smooth Radial Horizon Mist blending ground into the base of the 600m panorama cylinder */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}>
-        <ringGeometry args={[215, 292, 64]} />
+        <planeGeometry args={[1240, 1240]} />
         <meshBasicMaterial
-          color={isEvening ? '#11192e' : '#b6c4cf'}
+          map={mistRingTexture}
           transparent
-          opacity={0.45}
           depthWrite={false}
           fog={false}
         />
       </mesh>
-      {/* Surrounding Valley Grass Ground (512px tileable) */}
+      {/* Surrounding Valley Grass Ground extending to meet the 600m cylinder */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.06, 0]}>
-        <circleGeometry args={[286, 64]} />
+        <circleGeometry args={[605, 64]} />
         <meshStandardMaterial map={outerGrassTexture} roughness={0.95} metalness={0.0} />
       </mesh>
 
@@ -3220,8 +3335,8 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
           domElementRef={containerRef}
         />
 
-        <color attach="background" args={[isEvening ? '#11192e' : '#b6c4cf']} />
-        <fog attach="fog" args={[isEvening ? '#11192e' : '#b6c4cf', isEvening ? 240 : 230, isEvening ? 600 : 560]} />
+        <color attach="background" args={[isEvening ? '#0D1424' : '#CFE0F0']} />
+        <fog attach="fog" args={[isEvening ? '#1B2338' : '#CFE0F0', isEvening ? 280 : 270, isEvening ? 740 : 700]} />
 
         {/* Automatic Resource Disposal on Unmount */}
         <StadiumSceneDisposer />

@@ -337,7 +337,8 @@ const ProceduralSkyAndTerrain: React.FC<{ isEvening: boolean; isLiteMode: boolea
     }
   });
 
-  const ringHeight = 520;
+  // Natural 1:1 crop proportions: circumference (2*PI*600 = 3770m) * (760 / 4096) = 699m
+  const ringHeight = Math.round((2 * Math.PI * 600) * (760 / 4096));
 
   return (
     <group position={[0, 0, 0]}>
@@ -353,13 +354,13 @@ const ProceduralSkyAndTerrain: React.FC<{ isEvening: boolean; isLiteMode: boolea
 
       {/* Full 360-degree Open Cylinder (600m radius, natural proportions, seamless wrap) */}
       {dayRingTex && (
-        <mesh position={[0, ringHeight / 2 - 75, 0]}>
+        <mesh position={[0, ringHeight / 2 - 140, 0]}>
           <cylinderGeometry args={[600, 600, ringHeight, 96, 1, true]} />
           <primitive object={dayRingMaterial} attach="material" />
         </mesh>
       )}
       {nightRingTex && (
-        <mesh position={[0, ringHeight / 2 - 75, 0]}>
+        <mesh position={[0, ringHeight / 2 - 140, 0]}>
           <cylinderGeometry args={[600, 600, ringHeight, 96, 1, true]} />
           <primitive object={nightRingMaterial} attach="material" />
         </mesh>
@@ -688,7 +689,7 @@ const ProceduralCricketField: React.FC<{ isEvening: boolean }> = ({ isEvening })
         </mesh>
       </group>
 
-      {/* Thin white boundary rope (40% thickness: r=0.04) + faint ground shadow underneath */}
+      {/* Thin white boundary rope (4cm) + small posts every ~4m + faint ground shadow underneath */}
       <mesh position={[0, -0.025, 0]}>
         <tubeGeometry args={[ropeCurve, 128, 0.055, 6, true]} />
         <meshBasicMaterial color="#0a0c0a" transparent opacity={0.28} depthWrite={false} />
@@ -697,7 +698,31 @@ const ProceduralCricketField: React.FC<{ isEvening: boolean }> = ({ isEvening })
         <tubeGeometry args={[ropeCurve, 128, 0.04, 8, true]} />
         <meshStandardMaterial color="#f8fafc" roughness={0.35} />
       </mesh>
+      <BoundaryRopePosts curve={ropeCurve} />
     </group>
+  );
+};
+
+const BoundaryRopePosts: React.FC<{ curve: THREE.CatmullRomCurve3 }> = ({ curve }) => {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const count = 99; // ~4m spacing around ~396m boundary ellipse
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < count; i++) {
+      const pt = curve.getPointAt(i / count);
+      dummy.position.set(pt.x, 0.07, pt.z);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  }, [curve]);
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, count]}>
+      <cylinderGeometry args={[0.024, 0.028, 0.14, 8]} />
+      <meshStandardMaterial color="#e2e8f0" roughness={0.55} />
+    </instancedMesh>
   );
 };
 
@@ -815,16 +840,25 @@ const ProceduralSponsorBoards: React.FC<{ isLiteMode: boolean; isEvening: boolea
     return tex;
   }, [gl]);
 
-  // Double-sided thin box (6cm deep, 0.80m tall, ~1.8m wide, tilted back ~8 deg)
-  // PITCH face points inward; AUDIENCE face is rotated 180 deg around Y so both read left-to-right (FrontSide)
+  // Double-sided thin box (6cm deep, 0.78m tall, ~1.8m wide, tilted back ~8 deg)
+  // Placed at R_rope + 2.2m (Rx=60.2, Rz=70.2) -> 2.2m grass strip from rope, 5m+ inside stand wall (Rx=65.4, Rz=75.4)
+  // Leaves gaps at STADIUM_AISLE_ANGLES with neat 6cm end caps
   const { pitchGeometry, audienceGeometry, capGeometry, baseGeometry } = useMemo(() => {
-    const Rx = 57.2;
-    const Rz = 67.2;
-    const N = 160; // ~1.8m wide per board around boundary
-    const baseH = 0.06;
-    const H = 0.80;
+    const Rx = 60.2;
+    const Rz = 70.2;
+    const N = 160; // ~2.5m max arc, ~1.8-2.4m wide per board around boundary
+    const baseH = 0.05;
+    const H = 0.78;
     const tilt = 0.11; // ~8 degrees backward tilt
     const halfD = 0.03; // 6 cm total board thickness
+
+    const isGapAngle = (theta: number) => {
+      for (const a of STADIUM_AISLE_ANGLES) {
+        const diff = Math.abs(Math.atan2(Math.sin(theta - a), Math.cos(theta - a)));
+        if (diff < 0.025) return true;
+      }
+      return false;
+    };
 
     const pitchPos: number[] = [];
     const pitchNorm: number[] = [];
@@ -866,6 +900,10 @@ const ProceduralSponsorBoards: React.FC<{ isLiteMode: boolean; isEvening: boolea
       const t0 = (i / N) * Math.PI * 2;
       const t1 = ((i + 1) / N) * Math.PI * 2;
       const tm = (t0 + t1) / 2;
+      if (isGapAngle(tm)) continue;
+
+      const prevGap = isGapAngle((((i - 1 + N) % N) + 0.5) / N * Math.PI * 2);
+      const nextGap = isGapAngle((((i + 1) % N) + 0.5) / N * Math.PI * 2);
 
       const xm = Rx * Math.cos(tm);
       const zm = Rz * Math.sin(tm);
@@ -920,8 +958,16 @@ const ProceduralSponsorBoards: React.FC<{ isLiteMode: boolean; isEvening: boolea
       addQuad(basePos, baseNorm, gp00, gp10, p10, p00, [pnx, 0, pnz]);
       addQuad(basePos, baseNorm, ga10, ga00, a00, a10, [anx, 0, anz]);
 
-      // Top cap + subtle panel divider seam
+      // Top cap + end caps at stair/aisle gaps
       addQuad(capPos, capNorm, p01, p11, a11, a01, [0, 1, 0]);
+      if (prevGap) {
+        const tx = Math.sin(t0), tz = -Math.cos(t0);
+        addQuad(capPos, capNorm, p00, a00, a01, p01, [tx, 0, tz]);
+      }
+      if (nextGap) {
+        const tx = -Math.sin(t1), tz = Math.cos(t1);
+        addQuad(capPos, capNorm, a10, p10, p11, a11, [tx, 0, tz]);
+      }
     }
 
     const pGeom = new THREE.BufferGeometry();

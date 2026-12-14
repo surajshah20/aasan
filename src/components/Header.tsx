@@ -21,13 +21,23 @@ export const Header: React.FC = () => {
   } = useBookingStore();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [overPaper, setOverPaper] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 16);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 16);
+      const sightlines = document.getElementById('sightlines');
+      if (sightlines) {
+        const rect = sightlines.getBoundingClientRect();
+        setOverPaper(rect.top <= 28 && rect.bottom >= 28);
+      } else {
+        setOverPaper(false);
+      }
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  }, [currentView]);
 
   const venues = venuesData as unknown as Venue[];
   const events = eventsData as unknown as EventItem[];
@@ -101,6 +111,7 @@ export const Header: React.FC = () => {
   };
 
   const isLanding = currentView === 'landing';
+  const useInk = isLanding && overPaper;
 
   return (
     <header
@@ -109,7 +120,9 @@ export const Header: React.FC = () => {
         isLanding ? 'fixed top-0 left-0 right-0' : 'sticky top-0',
         isLanding && !scrolled
           ? 'bg-transparent border-b border-transparent'
-          : 'bg-[#0A0A0B]/92 backdrop-blur-md border-b border-white/[0.08]'
+          : useInk
+            ? 'bg-[#EFEBE3]/92 backdrop-blur-md border-b border-[#15151A]/[0.10]'
+            : 'bg-[#0A0A0B]/92 backdrop-blur-md border-b border-white/[0.08]'
       )}
     >
       <div className="h-full max-w-[1200px] mx-auto flex items-center justify-between gap-4">
@@ -126,7 +139,12 @@ export const Header: React.FC = () => {
             <span className="w-6 h-6 flex items-center justify-center shrink-0">
               <img src="/brand/symbol.svg" alt="Aasan" className="w-5 h-5 object-contain" />
             </span>
-            <span className="font-medium text-sm tracking-tight text-[#F4F3EF]">
+            <span
+              className={cn(
+                'font-medium text-sm tracking-tight transition-colors duration-200',
+                useInk ? 'text-[#15151A]' : 'text-[#F4F3EF]'
+              )}
+            >
               {t('app_name')}
             </span>
           </button>
@@ -140,25 +158,39 @@ export const Header: React.FC = () => {
 
         {/* Center Nav Links on Landing (Desktop) */}
         {isLanding && (
-          <nav className="hidden md:flex items-center gap-7 text-sm text-[#8F9096]">
+          <nav
+            className={cn(
+              'hidden md:flex items-center gap-7 text-[14px] transition-colors duration-200',
+              useInk ? 'text-[#15151A]/85' : 'text-[#F4F3EF]/90'
+            )}
+          >
             <button
               type="button"
               onClick={() => scrollToSection('sightlines')}
-              className="hover:text-[#F4F3EF] transition-colors duration-150 cursor-pointer"
+              className={cn(
+                'transition-colors duration-150 cursor-pointer',
+                useInk ? 'hover:text-[#15151A]' : 'hover:text-white'
+              )}
             >
               {language === 'ne' ? 'दृष्टि-रेखा' : 'Sightlines'}
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('venues-table')}
-              className="hover:text-[#F4F3EF] transition-colors duration-150 cursor-pointer"
+              className={cn(
+                'transition-colors duration-150 cursor-pointer',
+                useInk ? 'hover:text-[#15151A]' : 'hover:text-white'
+              )}
             >
               {language === 'ne' ? 'स्थानहरू' : 'Venues'}
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('ticket-preview')}
-              className="hover:text-[#F4F3EF] transition-colors duration-150 cursor-pointer"
+              className={cn(
+                'transition-colors duration-150 cursor-pointer',
+                useInk ? 'hover:text-[#15151A]' : 'hover:text-white'
+              )}
             >
               {language === 'ne' ? 'पास' : 'Ticket'}
             </button>
@@ -202,18 +234,20 @@ export const Header: React.FC = () => {
               type="button"
               onClick={() => setLanguage('en')}
               className={cn(
-                'transition-opacity duration-150 cursor-pointer text-[#F4F3EF]',
+                'transition-opacity duration-150 cursor-pointer',
+                useInk ? 'text-[#15151A]' : 'text-[#F4F3EF]',
                 language === 'en' ? 'opacity-100 font-medium' : 'opacity-50 hover:opacity-80'
               )}
             >
               EN
             </button>
-            <span className="text-white/[0.18] select-none">|</span>
+            <span className={cn('select-none', useInk ? 'text-[#15151A]/25' : 'text-white/[0.18]')}>|</span>
             <button
               type="button"
               onClick={() => setLanguage('ne')}
               className={cn(
-                'transition-opacity duration-150 cursor-pointer text-[#F4F3EF]',
+                'transition-opacity duration-150 cursor-pointer',
+                useInk ? 'text-[#15151A]' : 'text-[#F4F3EF]',
                 language === 'ne' ? 'opacity-100 font-medium' : 'opacity-50 hover:opacity-80'
               )}
             >
@@ -225,7 +259,10 @@ export const Header: React.FC = () => {
             <button
               type="button"
               onClick={() => setMobileNavOpen(!mobileNavOpen)}
-              className="md:hidden p-1.5 -mr-1.5 rounded-[8px] text-[#8F9096] hover:text-[#F4F3EF] transition-colors"
+              className={cn(
+                'md:hidden p-1.5 -mr-1.5 rounded-[8px] transition-colors',
+                useInk ? 'text-[#15151A]/80 hover:text-[#15151A]' : 'text-[#8F9096] hover:text-[#F4F3EF]'
+              )}
               aria-label="Toggle navigation menu"
             >
               {mobileNavOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}

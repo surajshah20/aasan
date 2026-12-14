@@ -101,19 +101,22 @@ export const VenuesTableSection: React.FC<VenuesTableSectionProps> = ({
                     onSelectVenue(venue.id);
                   }
                 }}
-                className="group grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-4 items-baseline py-5 border-b border-white/[0.08] cursor-pointer transition-colors hover:bg-white/[0.025] px-2 -mx-2 rounded-[6px]"
+                className="group grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-4 items-center min-h-[56px] py-3 border-b border-white/[0.10] cursor-pointer transition-all duration-200 hover:bg-white/[0.03] px-2 -mx-2 rounded-[6px]"
               >
-                <div className="sm:col-span-5 text-xl sm:text-2xl font-medium text-[#F4F3EF] group-hover:text-[#F5B335] transition-colors">
+                <div className="sm:col-span-4 text-[20px] font-medium text-[#F4F3EF] group-hover:text-[#F5B335] group-hover:translate-x-2 transition-all duration-200">
                   {title}
                 </div>
-                <div className="sm:col-span-3 text-sm text-[#8F9096]">{venue.city}</div>
-                <div className="sm:col-span-2 font-mono text-xs text-[#8F9096] uppercase">
+                <div className="sm:col-span-3 text-[16px] text-[#C4C4CA]">{venue.city}</div>
+                <div className="sm:col-span-2 font-mono text-[13px] text-[#C4C4CA] uppercase">
                   {kind}
                 </div>
-                <div className="sm:col-span-2 sm:text-right font-mono text-sm text-[#F4F3EF] tabular-nums mt-1 sm:mt-0">
+                <div className="sm:col-span-2 sm:text-right font-mono text-[14px] text-[#F4F3EF] tabular-nums mt-1 sm:mt-0">
                   {language === 'ne'
                     ? `${formatPrice(minPrice, language)} बाट`
                     : `from ${formatPrice(minPrice, language)}`}
+                </div>
+                <div className="hidden sm:flex sm:col-span-1 justify-end font-mono text-[12px] text-[#F5B335] opacity-0 group-hover:opacity-100 transition-opacity duration-150 whitespace-nowrap">
+                  {language === 'ne' ? 'हेर्नुहोस् →' : 'View seats'}
                 </div>
               </div>
             );

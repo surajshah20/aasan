@@ -116,6 +116,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ language, onInspectSea
 
   useMotionValueEvent(scrollYProgress, 'change', (latest) => {
     if (manualLocked || prefersReduced) return;
+    if (typeof window !== 'undefined' && window.innerWidth < 768) return;
     const idx = Math.min(
       HERO_SEAT_FRAMES.length - 1,
       Math.max(0, Math.floor(latest * HERO_SEAT_FRAMES.length))
@@ -176,25 +177,27 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ language, onInspectSea
             />
           ))}
 
-          {/* Grounded contrast scrim for WCAG AA legibility */}
+          {/* Soft left gradient behind headline (0 to 45% opacity, ~40% width) + subtle bottom legibility band */}
           <div
             className="absolute inset-0 pointer-events-none"
             style={{
               background:
-                'linear-gradient(180deg, rgba(10,10,11,0.52) 0%, rgba(10,10,11,0.12) 45%, rgba(10,10,11,0.88) 100%), linear-gradient(90deg, rgba(10,10,11,0.72) 0%, rgba(10,10,11,0.22) 55%, rgba(10,10,11,0.05) 100%)',
+                'linear-gradient(90deg, rgba(10,10,11,0.45) 0%, rgba(10,10,11,0.20) 24%, rgba(10,10,11,0) 42%), linear-gradient(180deg, rgba(10,10,11,0) 76%, rgba(10,10,11,0.58) 100%)',
             }}
           />
         </div>
 
-        {/* Top-left Headline (Grotesk ~96px desktop) */}
-        <div className="relative z-10 max-w-[1200px] w-full mx-auto mt-auto mb-auto pt-8">
-          <div className="max-w-[780px]">
+        {/* Lower-left Headline (120–140px desktop on stadium; compact lower-left on cinema so screen stays unobstructed) */}
+        <div className="relative z-10 max-w-[1200px] w-full mx-auto mt-auto mb-5 sm:mb-6">
+          <div className={current.venueId === 'qfx_civil_audi1' ? 'max-w-[560px]' : 'max-w-[920px]'}>
             <h1
-              className={`font-sans font-medium text-[#F4F3EF] tracking-[-0.03em] ${
+              className={`font-sans font-medium text-[#F4F3EF] tracking-[-0.035em] ${
                 language === 'ne'
-                  ? 'text-[40px] sm:text-[64px] lg:text-[80px] leading-[1.28]'
-                  : 'text-[44px] sm:text-[72px] lg:text-[96px] leading-[0.98]'
-              } mb-6`}
+                  ? 'text-[40px] sm:text-[64px] lg:text-[84px] leading-[1.22]'
+                  : current.venueId === 'qfx_civil_audi1'
+                    ? 'text-[42px] sm:text-[64px] lg:text-[74px] leading-[0.96]'
+                    : 'text-[48px] sm:text-[84px] lg:text-[124px] leading-[0.94]'
+              } mb-5`}
             >
               {language === 'ne'
                 ? 'त्यहाँ बस्नुअघि यहाँ बसेर हेर्नुहोस्।'
@@ -208,9 +211,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ language, onInspectSea
         </div>
 
         {/* Bottom-left Mono Seat Telemetry + Step Controls */}
-        <div className="relative z-10 max-w-[1200px] w-full mx-auto flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-t border-white/[0.14] pt-4">
+        <div className="relative z-10 max-w-[1200px] w-full mx-auto flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-t border-white/[0.16] pt-4">
           <div className="min-w-0">
-            <p className="font-mono text-[11px] sm:text-[13px] text-[#F4F3EF] tracking-tight leading-relaxed sm:truncate">
+            <p className="font-mono text-[13px] text-[#F4F3EF]/90 tracking-tight leading-relaxed sm:truncate">
               {language === 'ne' ? current.labelNe : current.labelEn}
             </p>
           </div>

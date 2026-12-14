@@ -29,18 +29,18 @@ interface CinemaSeatInstance {
 
 const _fabricNormalScale = new THREE.Vector2(0.38, 0.38);
 
-// ─── Procedural Carpet Floor Texture (Dark Neutral Acoustic Weave) ───
+// ─── Procedural 256px Carpet Floor Texture (Very Low Contrast Dark Weave) ───
 function createCarpetTexture(): THREE.CanvasTexture {
-  const size = 512;
+  const size = 256;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#c8cbd2';
+  ctx.fillStyle = '#c6c9cf';
   ctx.fillRect(0, 0, size, size);
 
-  ctx.strokeStyle = '#b4b8c0';
+  ctx.strokeStyle = '#bec1c8';
   ctx.lineWidth = 1;
   const step = 16;
   for (let i = 0; i <= size; i += step) {
@@ -55,10 +55,10 @@ function createCarpetTexture(): THREE.CanvasTexture {
     ctx.stroke();
   }
 
-  for (let i = 0; i < 4000; i++) {
+  for (let i = 0; i < 1600; i++) {
     const x = Math.random() * size;
     const y = Math.random() * size;
-    const v = 176 + Math.random() * 28;
+    const v = 188 + Math.random() * 14;
     ctx.fillStyle = `rgb(${v},${v},${v + 2})`;
     ctx.fillRect(x, y, 1.5, 1.5);
   }
@@ -66,7 +66,7 @@ function createCarpetTexture(): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(12, 16);
+  tex.repeat.set(14, 18);
   return tex;
 }
 
@@ -304,12 +304,12 @@ function buildPremiumGeometry(): THREE.BufferGeometry {
   cushion.translate(0, 0.13, -0.04);
   parts.push(paintGeometry(cushion, 1.0, 1.0, 1.0));
 
-  // 3. Curved backrest
+  // 3. Curved backrest (subtle #34406A top-edge highlight)
   const back = createRoundedPart(0.46, 0.46, 0.09, 0.022, 2);
   const backM = new THREE.Matrix4().makeRotationX(0.14);
   backM.setPosition(0, 0.42, 0.17);
   back.applyMatrix4(backM);
-  parts.push(paintGeometry(back, 1.0, 1.0, 1.0));
+  parts.push(paintGeometry(back, 1.06, 1.06, 1.08));
 
   // 4. Separate headrest pad (lighter #34406A top-edge highlight)
   const head = createRoundedPart(0.30, 0.15, 0.085, 0.025, 2);
@@ -349,12 +349,12 @@ function buildStandardGeometry(): THREE.BufferGeometry {
   cushion.translate(0, 0.115, -0.03);
   parts.push(paintGeometry(cushion, 1.0, 1.0, 1.0));
 
-  // 3. Curved backrest
+  // 3. Curved backrest (subtle #34406A top-edge highlight)
   const back = createRoundedPart(0.43, 0.42, 0.08, 0.018, 2);
   const backM = new THREE.Matrix4().makeRotationX(0.12);
   backM.setPosition(0, 0.39, 0.16);
   back.applyMatrix4(backM);
-  parts.push(paintGeometry(back, 1.0, 1.0, 1.0));
+  parts.push(paintGeometry(back, 1.06, 1.06, 1.08));
 
   // 4. Separate headrest pad (lighter #34406A top-edge highlight)
   const head = createRoundedPart(0.28, 0.13, 0.075, 0.02, 2);
@@ -815,13 +815,31 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
         <meshStandardMaterial map={carpetTexture} roughness={0.92} color="#1A1B22" emissive="#1c1d26" emissiveIntensity={0.45} />
       </mesh>
 
-      {/* Continuous Center Aisle Runner along Subfloor */}
+      {/* Continuous Center Aisle Runner along Subfloor + Continuous Side Warm Strips */}
       <mesh position={[0, 0.005, 3.5]}>
         <boxGeometry args={[1.7, 0.01, 26]} />
         <meshStandardMaterial color="#16171f" emissive="#15161e" emissiveIntensity={0.40} roughness={0.95} />
       </mesh>
+      <mesh position={[-0.84, 0.012, -6.9]}>
+        <boxGeometry args={[0.014, 0.004, 5.2]} />
+        <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={0.55} roughness={0.45} />
+      </mesh>
+      <mesh position={[0.84, 0.012, -6.9]}>
+        <boxGeometry args={[0.014, 0.004, 5.2]} />
+        <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={0.55} roughness={0.45} />
+      </mesh>
 
-      {/* 2. 11 Stepped Tier Risers with Baked AO Strips, Step-Edge Lights & Aisle Step Lights */}
+      {/* Visible Front Step Edge under Row A so first rows sit on a stepped floor, not in a void */}
+      <mesh position={[0, 0.09, -4.34]}>
+        <boxGeometry args={[21.5, 0.18, 0.06]} />
+        <meshStandardMaterial map={carpetTexture} roughness={0.92} color="#1A1B22" emissive="#1e1f2a" emissiveIntensity={0.48} />
+      </mesh>
+      <mesh position={[0, 0.182, -4.365]}>
+        <boxGeometry args={[19.2, 0.005, 0.016]} />
+        <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={0.60} roughness={0.45} />
+      </mesh>
+
+      {/* 2. 11 Stepped Tier Risers with Baked AO Strips & Continuous Warm Step/Aisle Strips */}
       {rowRisers.map((riser, idx) => (
         <group key={`riser-${idx}`}>
           {/* Carpeted riser block (1.05m spacing) */}
@@ -842,27 +860,27 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
             <meshStandardMaterial color="#16171f" emissive="#15161e" emissiveIntensity={0.40} roughness={0.95} />
           </mesh>
 
-          {/* Thin warm light strip along front edge of each step (#FFB86B, low intensity) */}
+          {/* Continuous thin warm light strip along front edge of each riser (#FFB86B, low intensity) */}
           <mesh position={[0, riser.y + 0.003, riser.z - 0.525]}>
-            <boxGeometry args={[19.2, 0.005, 0.014]} />
-            <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={0.75} roughness={0.45} />
+            <boxGeometry args={[19.2, 0.004, 0.014]} />
+            <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={0.58} roughness={0.45} />
           </mesh>
-          {/* Aisle step lights on both sides of the center aisle */}
-          <mesh position={[-0.80, riser.y + 0.006, riser.z - 0.46]}>
-            <boxGeometry args={[0.07, 0.008, 0.04]} />
-            <meshBasicMaterial color="#FFB86B" />
+          {/* Continuous thin warm strips along both sides of the center aisle */}
+          <mesh position={[-0.84, riser.y + 0.005, riser.z]}>
+            <boxGeometry args={[0.014, 0.004, 1.05]} />
+            <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={0.60} roughness={0.45} />
           </mesh>
-          <mesh position={[0.80, riser.y + 0.006, riser.z - 0.46]}>
-            <boxGeometry args={[0.07, 0.008, 0.04]} />
-            <meshBasicMaterial color="#FFB86B" />
+          <mesh position={[0.84, riser.y + 0.005, riser.z]}>
+            <boxGeometry args={[0.014, 0.004, 1.05]} />
+            <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={0.60} roughness={0.45} />
           </mesh>
           <mesh position={[-8.8, riser.y + 0.003, riser.z - 0.525]}>
-            <boxGeometry args={[1.35, 0.006, 0.016]} />
-            <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={0.80} roughness={0.45} />
+            <boxGeometry args={[1.35, 0.004, 0.014]} />
+            <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={0.58} roughness={0.45} />
           </mesh>
           <mesh position={[8.8, riser.y + 0.003, riser.z - 0.525]}>
-            <boxGeometry args={[1.35, 0.006, 0.016]} />
-            <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={0.80} roughness={0.45} />
+            <boxGeometry args={[1.35, 0.004, 0.014]} />
+            <meshStandardMaterial color="#FFB86B" emissive="#FFB86B" emissiveIntensity={0.58} roughness={0.45} />
           </mesh>
 
           {/* Left & Right Aisle Runners */}

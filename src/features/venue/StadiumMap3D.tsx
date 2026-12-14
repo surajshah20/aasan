@@ -728,7 +728,8 @@ const ProceduralSponsorBoards: React.FC<{ isLiteMode: boolean; isEvening: boolea
     const w = 1024;
 
     const drawAll = (blushImg?: HTMLImageElement) => {
-      sponsorsData.forEach((sp, idx) => {
+      const sorted = [...sponsorsData].sort((a: any, b: any) => (a.order ?? 99) - (b.order ?? 99));
+      sorted.forEach((sp: any, idx: number) => {
         const y0 = idx * slotH;
         ctx.fillStyle = sp.id === 'blushbook' ? '#F4F4F2' : sp.bgColor;
         ctx.fillRect(0, y0, w, slotH);
@@ -804,34 +805,46 @@ const ProceduralSponsorBoards: React.FC<{ isLiteMode: boolean; isEvening: boolea
       tex.needsUpdate = true;
     };
 
-    drawAll();
+    const sortedSponsors = [...sponsorsData].sort((a: any, b: any) => (a.order ?? 99) - (b.order ?? 99));
+    const blushSpec = sortedSponsors.find((s: any) => s.id === 'blushbook') as any;
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => drawAll(img);
-    img.src = '/images/sponsors/blushbook.png';
+    img.src = blushSpec?.logoTexture || '/images/sponsors/blushbook.png';
 
     return tex;
   }, [gl]);
 
-  const { boardsGeometry, frameGeometry, baseGeometry } = useMemo(() => {
+  // Double-sided thin box (6cm deep, 0.80m tall, ~1.8m wide, tilted back ~8 deg)
+  // PITCH face points inward; AUDIENCE face is rotated 180 deg around Y so both read left-to-right (FrontSide)
+  const { pitchGeometry, audienceGeometry, capGeometry, baseGeometry } = useMemo(() => {
     const Rx = 57.2;
     const Rz = 67.2;
-    const N = 144; // ~2.0m wide per upright board, continuous around boundary
+    const N = 160; // ~1.8m wide per board around boundary
     const baseH = 0.06;
-    const H = 0.86;
-    const tilt = 0.12;
-    const depth = 0.18;
+    const H = 0.80;
+    const tilt = 0.11; // ~8 degrees backward tilt
+    const halfD = 0.03; // 6 cm total board thickness
 
-    const frontPositions: number[] = [];
-    const frontNormals: number[] = [];
-    const frontUvs: number[] = [];
-    const framePositions: number[] = [];
-    const frameNormals: number[] = [];
-    const basePositions: number[] = [];
-    const baseNormals: number[] = [];
+    const pitchPos: number[] = [];
+    const pitchNorm: number[] = [];
+    const pitchUv: number[] = [];
 
-    const regularLoop = sponsorsData.flatMap((sp, idx) =>
-      Array(sp.weight || 1).fill(idx)
+    const audPos: number[] = [];
+    const audNorm: number[] = [];
+    const audUv: number[] = [];
+
+    const capPos: number[] = [];
+    const capNorm: number[] = [];
+    const basePos: number[] = [];
+    const baseNorm: number[] = [];
+
+    const sorted = [...sponsorsData].sort((a: any, b: any) => (a.order ?? 99) - (b.order ?? 99));
+    const pitchPool = sorted.flatMap((sp: any, idx: number) =>
+      sp.side === 'audience' ? [] : Array(sp.weight || 1).fill(idx)
+    );
+    const audPool = sorted.flatMap((sp: any, idx: number) =>
+      sp.side === 'pitch' ? [] : Array(sp.weight || 1).fill(idx)
     );
 
     const addQuad = (
@@ -847,6 +860,8 @@ const ProceduralSponsorBoards: React.FC<{ isLiteMode: boolean; isEvening: boolea
       for (let k = 0; k < 6; k++) normArr.push(...n);
     };
 
+    const slotFrac = 170 / 1024;
+
     for (let i = 0; i < N; i++) {
       const t0 = (i / N) * Math.PI * 2;
       const t1 = ((i + 1) / N) * Math.PI * 2;
@@ -855,71 +870,85 @@ const ProceduralSponsorBoards: React.FC<{ isLiteMode: boolean; isEvening: boolea
       const xm = Rx * Math.cos(tm);
       const zm = Rz * Math.sin(tm);
 
-      let sponsorIndex = regularLoop[i % regularLoop.length];
-      if (zm < -58 && Math.abs(xm) <= 22) sponsorIndex = 0;
-      else if (xm > 50 && Math.abs(zm) <= 14) sponsorIndex = 0;
-      else if (zm > 58 && Math.abs(xm) <= 22) sponsorIndex = 0;
-      else if (xm < -50 && Math.abs(zm) <= 14) sponsorIndex = 0;
+      // Default sponsor sequence, offset by +1 on audience face so adjacent/opposite boards alternate
+      let pitchIdx = pitchPool[i % pitchPool.length];
+      let audIdx = audPool[(i + 1) % audPool.length];
+      if ((zm < -58 && Math.abs(xm) <= 22) || (xm > 50 && Math.abs(zm) <= 14) || (zm > 58 && Math.abs(xm) <= 22) || (xm < -50 && Math.abs(zm) <= 14)) {
+        // Prominent blushbook placement at prime sightlines (alternating on even/odd for variety)
+        if (i % 2 === 0) pitchIdx = 0;
+        else audIdx = 0;
+      }
 
       const cos0 = Math.cos(t0), sin0 = Math.sin(t0);
       const cos1 = Math.cos(t1), sin1 = Math.sin(t1);
 
-      // Upright slightly tilted front face resting cleanly on 0.06m dark base
-      const p00: [number, number, number] = [Rx * cos0, baseH, Rz * sin0];
-      const p10: [number, number, number] = [Rx * cos1, baseH, Rz * sin1];
-      const p01: [number, number, number] = [(Rx + tilt) * cos0, baseH + H, (Rz + tilt) * sin0];
-      const p11: [number, number, number] = [(Rx + tilt) * cos1, baseH + H, (Rz + tilt) * sin1];
+      // PITCH face (offset -halfD inward toward pitch, reads left-to-right from pitch)
+      const p00: [number, number, number] = [(Rx - halfD) * cos0, baseH, (Rz - halfD) * sin0];
+      const p10: [number, number, number] = [(Rx - halfD) * cos1, baseH, (Rz - halfD) * sin1];
+      const p01: [number, number, number] = [(Rx - halfD + tilt) * cos0, baseH + H, (Rz - halfD + tilt) * sin0];
+      const p11: [number, number, number] = [(Rx - halfD + tilt) * cos1, baseH + H, (Rz - halfD + tilt) * sin1];
 
-      // Thin dark base + neutral light backing housing (no thick black wall from near-side seats)
-      const g00: [number, number, number] = [Rx * cos0, 0.0, Rz * sin0];
-      const g10: [number, number, number] = [Rx * cos1, 0.0, Rz * sin1];
-      const b00: [number, number, number] = [(Rx + tilt + depth) * cos0, baseH, (Rz + tilt + depth) * sin0];
-      const b10: [number, number, number] = [(Rx + tilt + depth) * cos1, baseH, (Rz + tilt + depth) * sin1];
-      const bg00: [number, number, number] = [(Rx + tilt + depth) * cos0, 0.0, (Rz + tilt + depth) * sin0];
-      const bg10: [number, number, number] = [(Rx + tilt + depth) * cos1, 0.0, (Rz + tilt + depth) * sin1];
-      const b01: [number, number, number] = [(Rx + tilt + depth) * cos0, baseH + H, (Rz + tilt + depth) * sin0];
-      const b11: [number, number, number] = [(Rx + tilt + depth) * cos1, baseH + H, (Rz + tilt + depth) * sin1];
+      // AUDIENCE face (offset +halfD outward toward stands, rotated 180 deg so text reads left-to-right from stands)
+      const a00: [number, number, number] = [(Rx + halfD) * cos0, baseH, (Rz + halfD) * sin0];
+      const a10: [number, number, number] = [(Rx + halfD) * cos1, baseH, (Rz + halfD) * sin1];
+      const a01: [number, number, number] = [(Rx + halfD + tilt) * cos0, baseH + H, (Rz + halfD + tilt) * sin0];
+      const a11: [number, number, number] = [(Rx + halfD + tilt) * cos1, baseH + H, (Rz + halfD + tilt) * sin1];
 
-      const slotFrac = 170 / 1024;
-      const vt = 1.0 - sponsorIndex * slotFrac;
-      const vb = 1.0 - (sponsorIndex + 1) * slotFrac;
+      // Thin 6cm dark base coordinates
+      const gp00: [number, number, number] = [(Rx - halfD) * cos0, 0, (Rz - halfD) * sin0];
+      const gp10: [number, number, number] = [(Rx - halfD) * cos1, 0, (Rz - halfD) * sin1];
+      const ga00: [number, number, number] = [(Rx + halfD) * cos0, 0, (Rz + halfD) * sin0];
+      const ga10: [number, number, number] = [(Rx + halfD) * cos1, 0, (Rz + halfD) * sin1];
 
-      const fnx = -Math.cos(tm);
-      const fny = 0.13;
-      const fnz = -Math.sin(tm);
+      // Pitch face geometry + UVs
+      const pVt = 1.0 - pitchIdx * slotFrac;
+      const pVb = 1.0 - (pitchIdx + 1) * slotFrac;
+      const pnx = -Math.cos(tm), pny = 0.14, pnz = -Math.sin(tm);
+      pitchPos.push(...p00, ...p10, ...p11, ...p00, ...p11, ...p01);
+      for (let k = 0; k < 6; k++) pitchNorm.push(pnx, pny, pnz);
+      pitchUv.push(0, pVb, 1, pVb, 1, pVt, 0, pVb, 1, pVt, 0, pVt);
 
-      frontPositions.push(...p00, ...p10, ...p11, ...p00, ...p11, ...p01);
-      for (let k = 0; k < 6; k++) frontNormals.push(fnx, fny, fnz);
-      frontUvs.push(0, vb, 1, vb, 1, vt, 0, vb, 1, vt, 0, vt);
+      // Audience face geometry + 180-deg flipped UVs (a10->a00->a01->a11 with u:0->1 reads left-to-right from stands)
+      const aVt = 1.0 - audIdx * slotFrac;
+      const aVb = 1.0 - (audIdx + 1) * slotFrac;
+      const anx = Math.cos(tm), any = -0.14, anz = Math.sin(tm);
+      audPos.push(...a10, ...a00, ...a01, ...a10, ...a01, ...a11);
+      for (let k = 0; k < 6; k++) audNorm.push(anx, any, anz);
+      audUv.push(0, aVb, 1, aVb, 1, aVt, 0, aVb, 1, aVt, 0, aVt);
 
-      // Thin dark base strip (0.06m tall) on front & back
-      addQuad(basePositions, baseNormals, g00, g10, p10, p00, [fnx, 0, fnz]);
-      addQuad(basePositions, baseNormals, bg10, bg00, b00, b10, [Math.cos(tm), 0, Math.sin(tm)]);
+      // Thin dark base strip (0.06m) on both sides
+      addQuad(basePos, baseNorm, gp00, gp10, p10, p00, [pnx, 0, pnz]);
+      addQuad(basePos, baseNorm, ga10, ga00, a00, a10, [anx, 0, anz]);
 
-      // Clean neutral housing for back & top cap (not a black band)
-      addQuad(framePositions, frameNormals, b10, b00, b01, b11, [Math.cos(tm), 0, Math.sin(tm)]);
-      addQuad(framePositions, frameNormals, p01, p11, b11, b01, [0, 1, 0]);
+      // Top cap + subtle panel divider seam
+      addQuad(capPos, capNorm, p01, p11, a11, a01, [0, 1, 0]);
     }
 
+    const pGeom = new THREE.BufferGeometry();
+    pGeom.setAttribute('position', new THREE.Float32BufferAttribute(pitchPos, 3));
+    pGeom.setAttribute('normal', new THREE.Float32BufferAttribute(pitchNorm, 3));
+    pGeom.setAttribute('uv', new THREE.Float32BufferAttribute(pitchUv, 2));
+
+    const aGeom = new THREE.BufferGeometry();
+    aGeom.setAttribute('position', new THREE.Float32BufferAttribute(audPos, 3));
+    aGeom.setAttribute('normal', new THREE.Float32BufferAttribute(audNorm, 3));
+    aGeom.setAttribute('uv', new THREE.Float32BufferAttribute(audUv, 2));
+
+    const cGeom = new THREE.BufferGeometry();
+    cGeom.setAttribute('position', new THREE.Float32BufferAttribute(capPos, 3));
+    cGeom.setAttribute('normal', new THREE.Float32BufferAttribute(capNorm, 3));
+
     const bGeom = new THREE.BufferGeometry();
-    bGeom.setAttribute('position', new THREE.Float32BufferAttribute(frontPositions, 3));
-    bGeom.setAttribute('normal', new THREE.Float32BufferAttribute(frontNormals, 3));
-    bGeom.setAttribute('uv', new THREE.Float32BufferAttribute(frontUvs, 2));
+    bGeom.setAttribute('position', new THREE.Float32BufferAttribute(basePos, 3));
+    bGeom.setAttribute('normal', new THREE.Float32BufferAttribute(baseNorm, 3));
 
-    const fGeom = new THREE.BufferGeometry();
-    fGeom.setAttribute('position', new THREE.Float32BufferAttribute(framePositions, 3));
-    fGeom.setAttribute('normal', new THREE.Float32BufferAttribute(frameNormals, 3));
-
-    const baseGeom = new THREE.BufferGeometry();
-    baseGeom.setAttribute('position', new THREE.Float32BufferAttribute(basePositions, 3));
-    baseGeom.setAttribute('normal', new THREE.Float32BufferAttribute(baseNormals, 3));
-
-    return { boardsGeometry: bGeom, frameGeometry: fGeom, baseGeometry: baseGeom };
+    return { pitchGeometry: pGeom, audienceGeometry: aGeom, capGeometry: cGeom, baseGeometry: bGeom };
   }, []);
 
   return (
     <group position={[0, 0, 0]}>
-      <mesh geometry={boardsGeometry}>
+      {/* PITCH-facing printed plane (FrontSide) */}
+      <mesh geometry={pitchGeometry}>
         <meshStandardMaterial
           map={atlasTexture}
           emissiveMap={atlasTexture}
@@ -930,13 +959,23 @@ const ProceduralSponsorBoards: React.FC<{ isLiteMode: boolean; isEvening: boolea
           metalness={0.05}
         />
       </mesh>
-      <mesh geometry={frameGeometry}>
+      {/* AUDIENCE-facing printed plane (FrontSide, rotated 180 deg around Y) */}
+      <mesh geometry={audienceGeometry}>
         <meshStandardMaterial
-          color={isEvening ? '#2c313c' : '#c8cac6'}
-          roughness={0.72}
-          metalness={0.1}
+          map={atlasTexture}
+          emissiveMap={atlasTexture}
+          emissive={isLiteMode || !isEvening ? '#000000' : '#ffffff'}
+          emissiveIntensity={isLiteMode ? 0.0 : isEvening ? 0.25 : 0.0}
+          side={THREE.FrontSide}
+          roughness={0.38}
+          metalness={0.05}
         />
       </mesh>
+      {/* Top cap */}
+      <mesh geometry={capGeometry}>
+        <meshStandardMaterial color={isEvening ? '#2c313c' : '#c8cac6'} roughness={0.72} metalness={0.1} />
+      </mesh>
+      {/* Thin 6cm dark base */}
       <mesh geometry={baseGeometry}>
         <meshStandardMaterial color="#151820" roughness={0.82} metalness={0.2} />
       </mesh>
@@ -1112,8 +1151,16 @@ const ProceduralStadiumBowl: React.FC<{ isEvening?: boolean }> = ({ isEvening })
         y = nextY;
       }
 
-      // Mid-Concourse Walkway
+      // Clear Mid-Concourse Divider & Dark Shadow Lip between Red Lower and Yellow Upper Tiers (keep y unchanged so upper seats sit cleanly on risers)
       const wR = r + 2.0;
+      const divH = 0.34;
+      const dv0: [number, number, number] = [(Rx + r) * cos0, y - divH, (Rz + r) * sin0];
+      const dv1: [number, number, number] = [(Rx + r) * cos1, y - divH, (Rz + r) * sin1];
+      const dv2: [number, number, number] = [(Rx + r) * cos1, y, (Rz + r) * sin1];
+      const dv3: [number, number, number] = [(Rx + r) * cos0, y, (Rz + r) * sin0];
+      const divCol: [number, number, number] = isEvening ? [0.10, 0.12, 0.16] : [0.22, 0.24, 0.28];
+      addQuad(dv0, dv1, dv2, dv3, inNorm, divCol);
+
       const w0: [number, number, number] = [(Rx + r) * cos0, y, (Rz + r) * sin0];
       const w1: [number, number, number] = [(Rx + r) * cos1, y, (Rz + r) * sin1];
       const w2: [number, number, number] = [(Rx + wR) * cos1, y, (Rz + wR) * sin1];
@@ -1121,11 +1168,13 @@ const ProceduralStadiumBowl: React.FC<{ isEvening?: boolean }> = ({ isEvening })
       addQuad(w0, w1, w2, w3, upNorm, walkColor);
       r = wR;
 
-      // Upper Tier: 8 Steps (Rise = 0.75m, Run = 0.80m)
+      // Upper Tier: 8 Steps (Rise = 0.75m, Run = 0.80m) with baked vertical gradient
       for (let j = 0; j < 8; j++) {
         const nextY = y + 0.75;
         const nextR = r + 0.80;
-        const rowGlow = 0.92 - (j / 8) * 0.16;
+        const rowGlow = isEvening
+          ? 1.10 - (j / 7) * 0.30
+          : 1.08 - (j / 7) * 0.22; // sunlit lower/mid, softer shade under roof edge
         const cShadow: [number, number, number] = [
           riserColor[0] * 0.68 * rowGlow,
           riserColor[1] * 0.68 * rowGlow,
@@ -2489,7 +2538,37 @@ const StadiumSeatsMesh: React.FC<{
   onClick,
 }) => {
     const meshRef = useRef<THREE.InstancedMesh>(null);
-    const { invalidate } = useThree();
+    const { gl, invalidate } = useThree();
+
+    // 512px two-tone seat silhouette texture with trilinear filtering & anisotropy 16 for clear far rows
+    const seatDetailTex = useMemo(() => {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#e8e8e8';
+        ctx.fillRect(0, 0, 512, 512);
+        // Subtle two-tone cushion/backrest shading + crisp dark edge gap
+        const g = ctx.createLinearGradient(0, 0, 0, 512);
+        g.addColorStop(0.0, '#ffffff');
+        g.addColorStop(0.45, '#ebebeb');
+        g.addColorStop(0.55, '#dcdcdc');
+        g.addColorStop(1.0, '#c8c8c8');
+        ctx.fillStyle = g;
+        ctx.fillRect(14, 14, 484, 484);
+        ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+        ctx.lineWidth = 14;
+        ctx.strokeRect(7, 7, 498, 498);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.generateMipmaps = true;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.anisotropy = Math.min(16, gl.capabilities.getMaxAnisotropy());
+      return tex;
+    }, [gl]);
 
     // Position, orient, and scale (1.1x for selected/active) each seat towards the pitch center
     useLayoutEffect(() => {
@@ -2586,7 +2665,7 @@ const StadiumSeatsMesh: React.FC<{
         onPointerOut={isInteractive ? onPointerOut : undefined}
         onClick={isInteractive ? (e) => onClick(e, tier) : undefined}
       >
-        <meshStandardMaterial vertexColors roughness={0.84} metalness={0.02} />
+        <meshStandardMaterial map={seatDetailTex} vertexColors roughness={0.82} metalness={0.02} />
       </instancedMesh>
     );
   };
@@ -3322,7 +3401,7 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
         camera={{ position: [70, 56, 96], fov: 46, near: 0.5, far: 2000 }}
         className={`w-full h-full ${stadiumLevel === 'seat' ? 'cursor-grab active:cursor-grabbing' : ''}`}
         gl={{
-          antialias: true,
+          antialias: !isLiteMode,
           alpha: false,
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: isEvening ? 1.3 : 1.1,
@@ -3336,7 +3415,7 @@ export const StadiumMap3D: React.FC<StadiumMap3DProps> = ({
         />
 
         <color attach="background" args={[isEvening ? '#0D1424' : '#CFE0F0']} />
-        <fog attach="fog" args={[isEvening ? '#1B2338' : '#CFE0F0', isEvening ? 280 : 270, isEvening ? 740 : 700]} />
+        <fog attach="fog" args={[isEvening ? '#1B2338' : '#CFE0F0', 250, isEvening ? 740 : 700]} />
 
         {/* Automatic Resource Disposal on Unmount */}
         <StadiumSceneDisposer />

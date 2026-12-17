@@ -3,10 +3,21 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useDemandRenderManager } from '../../lib/performanceManager';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
+
+if (typeof window !== 'undefined') {
+  RectAreaLightUniformsLib.init();
+}
 import { Section, SelectedSeat } from '../../types';
 import { useBookingStore } from '../../store/useBookingStore';
 import { formatPrice } from '../../lib/money';
 import { SeatViewHeadControls } from './SeatViewHeadControls';
+import {
+  SharedRendererConfig,
+  SharedVenueEnvironment,
+  SharedPostProcessing,
+  useSeatViewFov,
+} from './SharedRendering';
 import { Pill, Tooltip } from '../../ui';
 
 interface CinemaMap3DProps {
@@ -104,53 +115,76 @@ function createFabricNormalTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-// ─── Dark Cinematic Screen Texture (Deep blue-to-dusk gradient with soft stars) ───
-function createCinematicScreenTexture(): THREE.CanvasTexture {
+// ─── Pre-show Cinematic Screen Texture (distinct mood per showtime, sRGB, film grain) ───
+function createCinematicScreenTexture(showtime: string = '06:30 PM'): { texture: THREE.CanvasTexture; avgColor: string } {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
   canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
 
-  // Deep blue (#1D2E57) to muted dusk orange (#B9714A) gradient with faint stars
+  const palettes: Record<string, { top: string; mid: string; horizon: string; glow: string; avg: string }> = {
+    '11:15 AM': { top: '#183254', mid: '#3a6289', horizon: '#d6a473', glow: '#f3d2a2', avg: '#8aa7c8' },
+    '02:45 PM': { top: '#142742', mid: '#2d4e73', horizon: '#c88b5a', glow: '#e8bc8e', avg: '#7ba0c4' },
+    '06:30 PM': { top: '#101b36', mid: '#243a68', horizon: '#b9714a', glow: '#e29e6c', avg: '#7ea2d0' },
+    '09:30 PM': { top: '#151226', mid: '#32213d', horizon: '#a85046', glow: '#d87a5e', avg: '#8c6e8e' },
+  };
+  const pal = palettes[showtime] || palettes['06:30 PM'];
+
   const baseGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  baseGrad.addColorStop(0.0, '#111c38');
-  baseGrad.addColorStop(0.45, '#1D2E57');
-  baseGrad.addColorStop(0.76, '#544152');
-  baseGrad.addColorStop(1.0, '#B9714A');
+  baseGrad.addColorStop(0.0, pal.top);
+  baseGrad.addColorStop(0.52, pal.mid);
+  baseGrad.addColorStop(0.84, pal.horizon);
+  baseGrad.addColorStop(1.0, '#18141c');
   ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // A few soft stars in the upper twilight sky
-  for (let s = 0; s < 36; s++) {
+  // Soft atmospheric horizon glow
+  const rad = ctx.createRadialGradient(512, 360, 20, 512, 360, 420);
+  rad.addColorStop(0.0, pal.glow + '44');
+  rad.addColorStop(1.0, 'rgba(0,0,0,0)');
+  ctx.fillStyle = rad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Distant Himalayan ridge silhouette
+  ctx.fillStyle = '#0d111a';
+  ctx.beginPath();
+  ctx.moveTo(0, 512);
+  ctx.lineTo(0, 392);
+  for (let x = 0; x <= 1024; x += 32) {
+    const h = 382 - Math.sin(x * 0.008) * 26 - Math.cos(x * 0.021) * 14 - Math.sin(x * 0.045) * 6;
+    ctx.lineTo(x, h);
+  }
+  ctx.lineTo(1024, 512);
+  ctx.closePath();
+  ctx.fill();
+
+  // Subtle stars in upper twilight sky
+  for (let s = 0; s < 42; s++) {
     const sx = (Math.sin(s * 91.3 + 4.7) * 0.5 + 0.5) * canvas.width;
-    const sy = (Math.cos(s * 57.1 + 9.2) * 0.5 + 0.5) * (canvas.height * 0.62);
-    const sr = 0.8 + (Math.sin(s * 29.7) * 0.5 + 0.5) * 1.4;
-    const sa = 0.18 + (Math.cos(s * 43.9) * 0.5 + 0.5) * 0.35;
+    const sy = (Math.cos(s * 57.1 + 9.2) * 0.5 + 0.5) * (canvas.height * 0.54);
+    const sr = 0.7 + (Math.sin(s * 29.7) * 0.5 + 0.5) * 1.2;
+    const sa = 0.16 + (Math.cos(s * 43.9) * 0.5 + 0.5) * 0.30;
     const starGrad = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr * 2.2);
-    starGrad.addColorStop(0.0, `rgba(215, 228, 248, ${sa.toFixed(2)})`);
-    starGrad.addColorStop(1.0, 'rgba(215, 228, 248, 0.0)');
+    starGrad.addColorStop(0.0, `rgba(220, 232, 250, ${sa.toFixed(2)})`);
+    starGrad.addColorStop(1.0, 'rgba(220, 232, 250, 0.0)');
     ctx.fillStyle = starGrad;
     ctx.beginPath();
     ctx.arc(sx, sy, sr * 2.2, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Subtle dithering noise to eliminate banding
-  const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const data = imgData.data;
-  for (let i = 0; i < data.length; i += 4) {
-    const noise = (Math.random() - 0.5) * 3;
-    data[i] = Math.min(255, Math.max(0, data[i] + noise));
-    data[i + 1] = Math.min(255, Math.max(0, data[i + 1] + noise));
-    data[i + 2] = Math.min(255, Math.max(0, data[i + 2] + noise));
-  }
-  ctx.putImageData(imgData, 0, 0);
+  // Quiet pre-show typography card
+  ctx.fillStyle = 'rgba(244, 243, 239, 0.65)';
+  ctx.font = '500 18px "Space Grotesk", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`FEATURE PRESENTATION · ${showtime}`, 512, 224);
 
   const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.magFilter = THREE.LinearFilter;
-  return texture;
+  return { texture, avgColor: pal.avg };
 }
 
 // ─── Small Wheelchair Icon Geometry for Accessible Seats ───
@@ -384,22 +418,22 @@ function buildStandardGeometry(): THREE.BufferGeometry {
 // ─── Cinema Seat Palette (Muted Navy #2B3552, Deep Brick Red #6B1F27, Amber #F5B335) ───
 const TIER_COLORS = {
   recliner: {
-    base: new THREE.Color('#782430'),    // Dark burgundy leather
-    hover: new THREE.Color('#912F3D'),   // Gentle brightness lift
-    selected: new THREE.Color('#F5B335'),// Warm amber
-    sold: new THREE.Color('#1F2129'),    // Darker, desaturated
+    base: new THREE.Color('#641c27'),    // Deep red velvet
+    hover: new THREE.Color('#802836'),   // Gentle brightness lift
+    selected: new THREE.Color('#8f3638'),// Brightened warm fabric (with amber outline)
+    sold: new THREE.Color('#3b161d'),    // Slightly dimmed velvet (not grey boxes)
   },
   premium: {
-    base: new THREE.Color('#2B3659'),    // Charcoal navy fabric
-    hover: new THREE.Color('#3D4C7A'),
-    selected: new THREE.Color('#F5B335'),
-    sold: new THREE.Color('#1F2129'),
+    base: new THREE.Color('#273254'),    // Dark blue fabric
+    hover: new THREE.Color('#384876'),
+    selected: new THREE.Color('#42568c'),
+    sold: new THREE.Color('#192036'),    // Slightly dimmed navy fabric
   },
   standard: {
-    base: new THREE.Color('#26304F'),    // Navy base (#26304F)
-    hover: new THREE.Color('#36446E'),
-    selected: new THREE.Color('#F5B335'),
-    sold: new THREE.Color('#1F2129'),
+    base: new THREE.Color('#222c4a'),    // Dark blue fabric
+    hover: new THREE.Color('#32406a'),
+    selected: new THREE.Color('#3e5082'),
+    sold: new THREE.Color('#171e32'),    // Slightly dimmed navy fabric
   },
 };
 
@@ -415,8 +449,11 @@ const CinemaToneAndContext: React.FC = () => {
   const { gl } = useThree();
 
   useEffect(() => {
-    gl.toneMapping = THREE.ACESFilmicToneMapping;
-    gl.toneMappingExposure = 1.45;
+    gl.outputColorSpace = THREE.SRGBColorSpace;
+    gl.toneMapping =
+      (THREE as unknown as { AgXToneMapping?: THREE.ToneMapping }).AgXToneMapping ??
+      THREE.ACESFilmicToneMapping;
+    gl.toneMappingExposure = 1.35;
 
     const canvas = gl.domElement;
     const onLost = (e: Event) => {
@@ -487,29 +524,45 @@ const _cinemaTargetL = new THREE.Vector3();
 const CinemaCameraRig: React.FC<{
   targetPos: [number, number, number];
   targetLookAt: [number, number, number];
+  fov: number;
   isSeatView: boolean;
   onArrival?: () => void;
-}> = ({ targetPos, targetLookAt, isSeatView, onArrival }) => {
+}> = ({ targetPos, targetLookAt, fov, isSeatView, onArrival }) => {
   const lookAtRef = useRef(new THREE.Vector3(...targetLookAt));
   const arrivedRef = useRef(false);
+  const reducedMotion = useMemo(
+    () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+    []
+  );
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     _cinemaTargetV.set(targetPos[0], targetPos[1], targetPos[2]);
     _cinemaTargetL.set(targetLookAt[0], targetLookAt[1], targetLookAt[2]);
 
-    // Smooth cubic damping
-    state.camera.position.lerp(_cinemaTargetV, 0.05);
-    lookAtRef.current.lerp(_cinemaTargetL, 0.05);
+    if (reducedMotion) {
+      state.camera.position.copy(_cinemaTargetV);
+      lookAtRef.current.copy(_cinemaTargetL);
+    } else {
+      // ~0.8s eased transition
+      const alpha = 1 - Math.exp(-5.5 * Math.min(delta, 0.05));
+      state.camera.position.lerp(_cinemaTargetV, alpha);
+      lookAtRef.current.lerp(_cinemaTargetL, alpha);
+    }
+
+    if (state.camera instanceof THREE.PerspectiveCamera && Math.abs(state.camera.fov - fov) > 0.1) {
+      state.camera.fov = reducedMotion ? fov : state.camera.fov + (fov - state.camera.fov) * 0.14;
+      state.camera.updateProjectionMatrix();
+    }
 
     if (!isSeatView) {
       state.camera.lookAt(lookAtRef.current);
     }
 
     const dist = state.camera.position.distanceTo(_cinemaTargetV);
-    if (dist < 0.2 && !arrivedRef.current) {
+    if (dist < 0.15 && !arrivedRef.current) {
       arrivedRef.current = true;
       if (onArrival) onArrival();
-    } else if (dist >= 0.2) {
+    } else if (dist >= 0.15) {
       arrivedRef.current = false;
       state.invalidate();
     }
@@ -589,9 +642,15 @@ const CinemaAmbienceGlow: React.FC<{ isSeatView: boolean; isLiteMode: boolean }>
   );
 };
 
-// ─── Step 3: Pure Clean Movie Screen with Sharp Bezel & Cinematic Art ───
-const CleanCinematicScreen: React.FC<{ isLiteMode: boolean }> = ({ isLiteMode }) => {
+// ─── Step 3: Pure Clean Movie Screen with RectAreaLight, Velvet Masking & Pre-show / Video ───
+const CleanCinematicScreen: React.FC<{
+  isLiteMode: boolean;
+  qualityTier: 'high' | 'medium';
+  showtime: string;
+}> = ({ isLiteMode, qualityTier, showtime }) => {
   const invalidate = useThree((s) => s.invalidate);
+  const rectLightRef = useRef<THREE.RectAreaLight>(null);
+
   const curveGeometry = useMemo(() => {
     const width = 18.2;
     const height = 7.6;
@@ -608,11 +667,21 @@ const CleanCinematicScreen: React.FC<{ isLiteMode: boolean }> = ({ isLiteMode })
     return geo;
   }, []);
 
-  const fallbackTexture = useMemo(() => createCinematicScreenTexture(), []);
+  const { texture: fallbackTexture, avgColor } = useMemo(
+    () => createCinematicScreenTexture(showtime),
+    [showtime]
+  );
   const [videoTexture, setVideoTexture] = useState<THREE.VideoTexture | null>(null);
+  const useVideo = !isLiteMode && qualityTier === 'high';
 
   useEffect(() => {
-    if (isLiteMode) {
+    if (rectLightRef.current) {
+      rectLightRef.current.lookAt(0, 2.2, 4.0);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!useVideo) {
       setVideoTexture(null);
       return;
     }
@@ -637,7 +706,7 @@ const CleanCinematicScreen: React.FC<{ isLiteMode: boolean }> = ({ isLiteMode })
         if (!document.hidden && video.readyState >= 2) {
           invalidate();
         }
-      }, 66); // ~15fps gentle refresh for slow abstract gradient in demand mode
+      }, 66); // ~15fps gentle refresh in demand mode
     };
     const stopLoop = () => {
       if (rafTimer !== null) {
@@ -677,45 +746,64 @@ const CleanCinematicScreen: React.FC<{ isLiteMode: boolean }> = ({ isLiteMode })
       video.load();
       tex.dispose();
     };
-  }, [isLiteMode, invalidate]);
+  }, [useVideo, invalidate]);
 
-  const activeTexture = !isLiteMode && videoTexture ? videoTexture : fallbackTexture;
+  const activeTexture = useVideo && videoTexture ? videoTexture : fallbackTexture;
 
   return (
     <group position={[0, 4.3, -13.5]} rotation={[-0.08, 0, 0]}>
-      {/* 1. Outer Backing Plate / Shadow Housing */}
-      <mesh geometry={curveGeometry} position={[0, 0, -0.06]} scale={[1.02, 1.03, 1]}>
-        <meshStandardMaterial color="#040508" roughness={0.9} metalness={0.1} side={THREE.DoubleSide} />
+      {/* Real RectAreaLight from the screen casting soft bounce onto seat backs, armrests & front rows */}
+      <rectAreaLight
+        ref={rectLightRef}
+        position={[0, 0, 0.35]}
+        width={17.6}
+        height={7.2}
+        intensity={5.8}
+        color={avgColor}
+      />
+
+      {/* Velvet-Black Side & Top Masking (light-absorbing matte) */}
+      <mesh position={[-10.6, 0.4, -0.9]}>
+        <boxGeometry args={[2.8, 9.6, 0.25]} />
+        <meshStandardMaterial color="#030305" roughness={0.98} metalness={0.0} />
+      </mesh>
+      <mesh position={[10.6, 0.4, -0.9]}>
+        <boxGeometry args={[2.8, 9.6, 0.25]} />
+        <meshStandardMaterial color="#030305" roughness={0.98} metalness={0.0} />
+      </mesh>
+      <mesh position={[0, 4.9, -0.4]}>
+        <boxGeometry args={[24.0, 2.2, 0.25]} />
+        <meshStandardMaterial color="#030305" roughness={0.98} metalness={0.0} />
       </mesh>
 
-      {/* 2. Thin Dark Architectural Bezel Frame (Sharp, High-Contrast Perimeter) */}
+      {/* 1. Outer Backing Plate / Shadow Housing */}
+      <mesh geometry={curveGeometry} position={[0, 0, -0.06]} scale={[1.02, 1.03, 1]}>
+        <meshStandardMaterial color="#030406" roughness={0.95} metalness={0.05} side={THREE.DoubleSide} />
+      </mesh>
+
+      {/* 2. Thin Dark Architectural Bezel Frame */}
       <mesh position={[0, 3.83, -0.01]}>
         <boxGeometry args={[18.35, 0.06, 0.08]} />
-        <meshStandardMaterial color="#07080c" roughness={0.38} metalness={0.82} />
+        <meshStandardMaterial color="#050608" roughness={0.45} metalness={0.65} />
       </mesh>
       <mesh position={[0, -3.83, -0.01]}>
         <boxGeometry args={[18.35, 0.06, 0.08]} />
-        <meshStandardMaterial color="#07080c" roughness={0.38} metalness={0.82} />
+        <meshStandardMaterial color="#050608" roughness={0.45} metalness={0.65} />
       </mesh>
       <mesh position={[-9.14, 0, -1.74]}>
         <boxGeometry args={[0.07, 7.72, 0.08]} />
-        <meshStandardMaterial color="#07080c" roughness={0.38} metalness={0.82} />
+        <meshStandardMaterial color="#050608" roughness={0.45} metalness={0.65} />
       </mesh>
       <mesh position={[9.14, 0, -1.74]}>
         <boxGeometry args={[0.07, 7.72, 0.08]} />
-        <meshStandardMaterial color="#07080c" roughness={0.38} metalness={0.82} />
+        <meshStandardMaterial color="#050608" roughness={0.45} metalness={0.65} />
       </mesh>
 
-      {/* 3. Emissive Screen Surface (~60-65% peak brightness, deep blue to muted dusk orange #B9714A) */}
+      {/* 3. Emissive Screen Surface (toneMapped: false so it glows and blooms naturally) */}
       <mesh geometry={curveGeometry}>
-        <meshStandardMaterial
+        <meshBasicMaterial
           map={activeTexture}
-          color="#c2cad8"
-          emissive="#e4e8f2"
-          emissiveMap={activeTexture}
-          emissiveIntensity={0.52}
-          roughness={0.85}
-          metalness={0.02}
+          toneMapped={false}
           side={THREE.DoubleSide}
         />
       </mesh>
@@ -725,7 +813,11 @@ const CleanCinematicScreen: React.FC<{ isLiteMode: boolean }> = ({ isLiteMode })
 
 // ─── Step 2: Modern Multiplex Hall Architecture ───
 // Sloped carpet floor, 11 tiered risers, vertical wood acoustic slats, warm sconces, cove ceiling
-const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeatView: boolean }> = ({ carpetTexture, isSeatView: _isSeatView }) => {
+const ModernMultiplexHall: React.FC<{
+  carpetTexture: THREE.CanvasTexture;
+  fabricNormal: THREE.CanvasTexture;
+  isSeatView: boolean;
+}> = ({ carpetTexture, fabricNormal, isSeatView: _isSeatView }) => {
   // 11 dedicated row riser heights & Z positions matching rows A through K (1.05m spacing)
   const rowRisers = useMemo(() => {
     return Array.from({ length: 11 }).map((_, idx) => {
@@ -809,10 +901,18 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
 
   return (
     <group>
-      {/* 1. Main Dark Carpeted Auditorium Subfloor (#1A1B22, clearly visible under front recliners) */}
+      {/* 1. Main Dark Carpeted Auditorium Subfloor (#1A1B22) with subtle normal map */}
       <mesh position={[0, -0.3, 0]}>
         <boxGeometry args={[26, 0.6, 32]} />
-        <meshStandardMaterial map={carpetTexture} roughness={0.92} color="#1A1B22" emissive="#1c1d26" emissiveIntensity={0.45} />
+        <meshStandardMaterial
+          map={carpetTexture}
+          normalMap={fabricNormal}
+          normalScale={_fabricNormalScale}
+          roughness={0.94}
+          color="#1A1B22"
+          emissive="#181922"
+          emissiveIntensity={0.35}
+        />
       </mesh>
 
       {/* Continuous Center Aisle Runner along Subfloor + Continuous Side Warm Strips */}
@@ -963,11 +1063,11 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
           <group key={`acoustic-facet-${i}`}>
             <mesh position={[-12.48, 5.4, z]} rotation={[0, angle, 0]}>
               <boxGeometry args={[0.08, 9.6, 2.08]} />
-              <meshStandardMaterial color={shade} roughness={0.88} />
+              <meshStandardMaterial color={shade} normalMap={fabricNormal} normalScale={_fabricNormalScale} roughness={0.92} />
             </mesh>
             <mesh position={[12.48, 5.4, z]} rotation={[0, -angle, 0]}>
               <boxGeometry args={[0.08, 9.6, 2.08]} />
-              <meshStandardMaterial color={shade} roughness={0.88} />
+              <meshStandardMaterial color={shade} normalMap={fabricNormal} normalScale={_fabricNormalScale} roughness={0.92} />
             </mesh>
           </group>
         );
@@ -1152,19 +1252,19 @@ const ModernMultiplexHall: React.FC<{ carpetTexture: THREE.CanvasTexture; isSeat
             <meshStandardMaterial color="#14151B" emissive="#121319" emissiveIntensity={0.35} roughness={0.94} />
           </mesh>
 
-          {/* Even 3x4 grid of flush circular downlights with soft glow sprites (no edge-on clipping) */}
+          {/* Even 3x4 grid of flush circular downlights dimmed to ~20% */}
           {[-7.5, -2.5, 2.5, 7.5].map((pz, rIdx) => (
             [-6.5, 0, 6.5].map((px, cIdx) => (
               <group key={`downlight-${rIdx}-${cIdx}`} position={[px, -0.185, pz]}>
                 <mesh rotation={[Math.PI / 2, 0, 0]}>
-                  <circleGeometry args={[0.09, 16]} />
-                  <meshBasicMaterial color="#FFE2B8" />
+                  <circleGeometry args={[0.08, 16]} />
+                  <meshBasicMaterial color="#d8ba8e" transparent opacity={0.22} />
                 </mesh>
-                <sprite position={[0, -0.05, 0]} scale={[1.15, 1.15, 1]}>
+                <sprite position={[0, -0.05, 0]} scale={[0.95, 0.95, 1]}>
                   <spriteMaterial
                     map={downlightGlowTexture}
                     transparent
-                    opacity={0.22}
+                    opacity={0.14}
                     blending={THREE.AdditiveBlending}
                     depthWrite={false}
                   />
@@ -1289,10 +1389,10 @@ const TierSeatsMesh: React.FC<TierSeatsMeshProps> = ({
     >
       <meshStandardMaterial
         vertexColors
-        roughness={tierKey === 'recliner' ? 0.42 : 0.85}
-        metalness={tierKey === 'recliner' ? 0.14 : 0.03}
-        envMapIntensity={tierKey === 'recliner' ? 0.72 : 0.4}
-        normalMap={tierKey === 'recliner' ? undefined : bumpMap}
+        roughness={tierKey === 'recliner' ? 0.78 : 0.85}
+        metalness={0.03}
+        envMapIntensity={tierKey === 'recliner' ? 0.45 : 0.35}
+        normalMap={bumpMap}
         normalScale={_fabricNormalScale}
       />
     </instancedMesh>
@@ -1339,6 +1439,120 @@ const AccessibleSeatMarks: React.FC<{
     >
       <meshBasicMaterial color="#f8fafc" />
     </instancedMesh>
+  );
+};
+
+// ─── Seat Numbers on Seat Backs & Row Letters on Aisle-End Seats (Single Merged Draw Call) ───
+const CinemaSeatAndRowLabels: React.FC<{ seatsData: CinemaSeatInstance[] }> = ({ seatsData }) => {
+  const { geometry, texture } = useMemo(() => {
+    const atlas = document.createElement('canvas');
+    atlas.width = 512;
+    atlas.height = 512;
+    const ctx = atlas.getContext('2d')!;
+    ctx.clearRect(0, 0, 512, 512);
+
+    const cols = 8;
+    const cell = 512 / cols;
+    const labels: string[] = [
+      ...Array.from({ length: 32 }, (_, i) => String(i + 1)),
+      ...'ABCDEFGHIJK'.split(''),
+    ];
+    const indexMap = new Map<string, number>();
+
+    labels.forEach((lbl, idx) => {
+      indexMap.set(lbl, idx);
+      const col = idx % cols;
+      const row = Math.floor(idx / cols);
+      const cx = col * cell + cell / 2;
+      const cy = row * cell + cell / 2;
+      ctx.fillStyle = 'rgba(18, 20, 26, 0.88)';
+      ctx.fillRect(col * cell + 6, row * cell + 14, cell - 12, cell - 28);
+      ctx.fillStyle = '#d4d8e0';
+      ctx.font = '600 28px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(lbl, cx, cy);
+    });
+
+    const tex = new THREE.CanvasTexture(atlas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+
+    const quads: THREE.BufferGeometry[] = [];
+    const addBadge = (lbl: string, x: number, y: number, z: number, rotY: number, w: number, h: number) => {
+      const idx = indexMap.get(lbl);
+      if (idx === undefined) return;
+      const col = idx % cols;
+      const row = Math.floor(idx / cols);
+      const u0 = col / cols;
+      const u1 = (col + 1) / cols;
+      const v1 = 1 - row / cols;
+      const v0 = 1 - (row + 1) / cols;
+
+      const q = new THREE.PlaneGeometry(w, h);
+      const uv = q.attributes.uv;
+      uv.setXY(0, u0, v1);
+      uv.setXY(1, u1, v1);
+      uv.setXY(2, u0, v0);
+      uv.setXY(3, u1, v0);
+      q.rotateY(rotY);
+      q.translate(x, y, z);
+      quads.push(q);
+    };
+
+    const rowMap = new Map<string, CinemaSeatInstance[]>();
+    seatsData.forEach((s) => {
+      // Seat number on back of headrest facing row behind (+Z)
+      const isRecliner = getTierKey(s.tier) === 'recliner';
+      addBadge(
+        String(s.number),
+        s.position[0],
+        s.position[1] + (isRecliner ? 0.67 : 0.56),
+        s.position[2] + (isRecliner ? 0.28 : 0.22),
+        0,
+        0.095,
+        0.075
+      );
+      const list = rowMap.get(s.row) || [];
+      list.push(s);
+      rowMap.set(s.row, list);
+    });
+
+    // Row letters on aisle-end seats (closest left and right of center aisle x=0)
+    rowMap.forEach((rowSeats, rowLetter) => {
+      const leftAisle = rowSeats
+        .filter((s) => s.position[0] < 0)
+        .sort((a, b) => b.position[0] - a.position[0])[0];
+      const rightAisle = rowSeats
+        .filter((s) => s.position[0] > 0)
+        .sort((a, b) => a.position[0] - b.position[0])[0];
+
+      if (leftAisle) {
+        addBadge(rowLetter, leftAisle.position[0] + 0.28, leftAisle.position[1] + 0.22, leftAisle.position[2] - 0.12, Math.PI / 2, 0.11, 0.09);
+      }
+      if (rightAisle) {
+        addBadge(rowLetter, rightAisle.position[0] - 0.28, rightAisle.position[1] + 0.22, rightAisle.position[2] - 0.12, -Math.PI / 2, 0.11, 0.09);
+      }
+    });
+
+    const merged = quads.length > 0 ? mergeGeometries(quads, false) : new THREE.BufferGeometry();
+    return { geometry: merged, texture: tex };
+  }, [seatsData]);
+
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+      texture.dispose();
+    };
+  }, [geometry, texture]);
+
+  if (seatsData.length === 0) return null;
+
+  return (
+    <mesh geometry={geometry}>
+      <meshStandardMaterial map={texture} transparent roughness={0.65} />
+    </mesh>
   );
 };
 
@@ -1431,6 +1645,9 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
   const setCameraMode = useBookingStore((s) => s.setCameraMode);
   const selectedSeats = useBookingStore((s) => s.selectedSeats);
   const toggleSeat = useBookingStore((s) => s.toggleSeat);
+  const selectedShowtime = useBookingStore((s) => s.selectedShowtime) || '06:30 PM';
+  const qualityTier = useBookingStore((s) => s.qualityTier);
+  const seatViewFov = useSeatViewFov();
   const getSoldSeatKeys = useBookingStore((s) => s.getSoldSeatKeys);
   const isLiteMode = useBookingStore((s) => s.isLiteMode);
 
@@ -1548,14 +1765,14 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
     const seatKey = `${seat.row}-${seat.number}`;
     if (soldKeys.includes(seatKey)) return;
 
-    // Eye position: seat.x, seat.y + 1.1m, seat.z
+    // Eye position: seat base + 1.15 m, slightly back from seat front
     const eyePos: [number, number, number] = [
       seat.position[0],
-      seat.position[1] + 1.1,
-      seat.position[2],
+      seat.position[1] + 1.15,
+      seat.position[2] + 0.14,
     ];
     // Aim directly at screen center
-    const targetLook: [number, number, number] = [0, 4.3, -13.5];
+    const targetLook: [number, number, number] = [0, 3.6, -15.2];
 
     flyToSeat({
       sectionId: seat.sectionId,
@@ -1650,12 +1867,15 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
         dpr={[1, 1.5]}
         camera={{ position: overviewPos, fov: 52 }}
         className={`w-full h-full ${isSeatView ? 'cursor-grab active:cursor-grabbing' : ''}`}
+        shadows="soft"
         gl={{
-          antialias: true,
+          antialias: false,
           alpha: false,
           powerPreference: 'high-performance',
         }}
       >
+        <SharedRendererConfig exposure={1.35} />
+        <SharedVenueEnvironment venue="cinema" intensity={0.22} />
         {/* Demand rendering and tab visibility coordinator (idle when camera settles) */}
         <CinemaDemandLoopCoordinator
           isContinuousAnimationActive={cameraMode === 'flying'}
@@ -1678,6 +1898,7 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
         <CinemaCameraRig
           targetPos={targetPos}
           targetLookAt={targetLookAt}
+          fov={activeSeat ? seatViewFov : 52}
           isSeatView={isSeatView}
           onArrival={() => {
             if (activeSeat && cameraMode === 'flying') {
@@ -1686,20 +1907,21 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
           }}
         />
 
-        {/* Head Look-Around with organic breathing sway */}
+        {/* Head Look-Around with organic breathing sway (High tier only) */}
         {activeSeat && (
           <SeatViewHeadControls
             enabled={isSeatView}
             baseLookAt={activeSeat.cameraTarget}
             seatPos={activeSeat.cameraPosition}
+            enableBreathing={qualityTier === 'high'}
           />
         )}
 
         {/* High-End Multiplex Hall Architecture */}
-        <ModernMultiplexHall carpetTexture={carpetTexture} isSeatView={isSeatView} />
+        <ModernMultiplexHall carpetTexture={carpetTexture} fabricNormal={fabricBump} isSeatView={isSeatView} />
 
-        {/* Clean Movie Screen */}
-        <CleanCinematicScreen isLiteMode={isLiteMode} />
+        {/* Clean Movie Screen with RectAreaLight */}
+        <CleanCinematicScreen isLiteMode={isLiteMode} qualityTier={qualityTier} showtime={selectedShowtime} />
 
         {/* Subtle Projector Port on Back Wall */}
         <group position={[0, 7.8, 15.72]}>
@@ -1756,8 +1978,22 @@ export const CinemaMap3D: React.FC<CinemaMap3DProps> = ({
         {/* Subtle Wheelchair Icon Badge for Accessible Seats */}
         <AccessibleSeatMarks seatsData={seatsData} soldKeys={soldKeys} />
 
+        {/* Seat Numbers on Seat Backs & Row Letters on Aisle-End Seats */}
+        <CinemaSeatAndRowLabels seatsData={seatsData} />
+
         {/* Light Crowd on ~38% of Sold Seats */}
         <CinemaCrowdSpectators seatsData={seatsData} soldKeys={soldKeys} isLiteMode={isLiteMode} />
+
+        {/* Shared Post-Processing (SMAA, N8AO on High, Bloom, DOF in seat view only, Vignette, Grain) */}
+        <SharedPostProcessing
+          qualityTier={qualityTier}
+          enableDof={isSeatView}
+          focusDistance={0.065}
+          focalLength={0.015}
+          bokehScale={0.65}
+          bloomThreshold={0.94}
+          bloomIntensity={0.36}
+        />
 
         {/* Quiet Hover Wireframe Outline (1.5px equivalent, 70% opacity white, no fill) */}
         {hoveredSeat && !activeSeat && (() => {

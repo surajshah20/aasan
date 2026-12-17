@@ -13,6 +13,7 @@ export const Header: React.FC = () => {
     currentView,
     setView,
     isLiteMode,
+    autoLiteFallback,
     setLiteMode,
     selectedVenueId,
     selectedEventId,
@@ -199,6 +200,16 @@ export const Header: React.FC = () => {
 
         {/* Right: 3D | 2D (venue screen only) + EN | नेपाली language toggle */}
         <div className="flex items-center gap-4 shrink-0">
+          {currentView === 'venue' && isLiteMode && autoLiteFallback && (
+            <button
+              type="button"
+              onClick={() => setLiteMode(false)}
+              className="px-2.5 py-1 rounded-full bg-[#F5B335]/15 border border-[#F5B335]/40 text-[#F5B335] text-[11px] font-medium hover:bg-[#F5B335]/25 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              {language === 'ne' ? '३D दृश्य हेर्नुहोस्' : 'Try 3D view'}
+            </button>
+          )}
+
           {currentView === 'venue' && (
             <div className="flex items-center gap-2 text-xs" role="group" aria-label="View mode">
               <button

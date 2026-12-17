@@ -1,6 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { m, useScroll, useMotionValueEvent, useReducedMotion } from 'framer-motion';
 import { Button } from '../../ui';
+import { computeSeatSightline, STADIUM_PITCH_CENTER, CINEMA_SCREEN_CENTER } from '../../lib/sightline';
+import { toDevanagariDigits } from '../../lib/date';
 
 export interface HeroSeatFrame {
   id: string;
@@ -16,6 +18,32 @@ export interface HeroSeatFrame {
   blur: string;
 }
 
+const makeHeroLabel = (
+  nameEn: string,
+  nameNe: string,
+  row: string,
+  number: number,
+  priceNPR: number,
+  eyePos: [number, number, number],
+  isCinema: boolean
+) => {
+  const m = computeSeatSightline(eyePos, isCinema ? CINEMA_SCREEN_CENTER : STADIUM_PITCH_CENTER);
+  const priceStr = priceNPR.toLocaleString('en-US');
+  const priceNe = toDevanagariDigits(priceStr);
+  if (isCinema) {
+    const angEn = Math.abs(m.angleDeg) < 1.2 ? '0° level' : `${m.angleDeg > 0 ? '+' : ''}${Math.round(m.angleDeg)}° angle`;
+    const angNe = Math.abs(m.angleDeg) < 1.2 ? '०° स्तर' : `${m.angleDeg > 0 ? '+' : ''}${toDevanagariDigits(Math.round(m.angleDeg))}° कोण`;
+    return {
+      labelEn: `${nameEn} · ROW ${row} · SEAT ${number} · ${m.distanceM.toFixed(1)} m to screen · ${angEn} · NPR ${priceStr}`,
+      labelNe: `${nameNe} · पङ्क्ति ${row} · सिट ${toDevanagariDigits(number)} · ${toDevanagariDigits(m.distanceM.toFixed(1))} मि. पर्दा दूरी · ${angNe} · रू ${priceNe}`,
+    };
+  }
+  return {
+    labelEn: `${nameEn} · ROW ${row} · SEAT ${number} · ${Math.round(m.distanceM)} m to the wickets · ${m.elevationM.toFixed(1)} m up · NPR ${priceStr}`,
+    labelNe: `${nameNe} · पङ्क्ति ${row} · सिट ${toDevanagariDigits(number)} · ${toDevanagariDigits(Math.round(m.distanceM))} मि. पिच दूरी · ${toDevanagariDigits(m.elevationM.toFixed(1))} मि. उचाइ · रू ${priceNe}`,
+  };
+};
+
 export const HERO_SEAT_FRAMES: HeroSeatFrame[] = [
   {
     id: 'pavilion-a1',
@@ -24,8 +52,7 @@ export const HERO_SEAT_FRAMES: HeroSeatFrame[] = [
     sectionId: 'tu_pavilion_end',
     row: 'A',
     number: 1,
-    labelEn: 'PAVILION · ROW A · SEAT 1 · 78 m to the wickets · 3.2 m up · NPR 1,200',
-    labelNe: 'प्याभिलियन · पङ्क्ति A · सिट १ · ७८ मि. पिच दूरी · ३.२ मि. उचाइ · रू १,२००',
+    ...makeHeroLabel('PAVILION', 'प्याभिलियन', 'A', 1, 1200, [0, 1.92, 76.2], false),
     image: '/images/landing/seats/pavilion-a1.webp',
     image1200: '/images/landing/seats/pavilion-a1-1200.webp',
     blur: '/images/landing/seats/pavilion-a1-blur.webp',
@@ -33,12 +60,11 @@ export const HERO_SEAT_FRAMES: HeroSeatFrame[] = [
   {
     id: 'east-d12',
     venueId: 'tu_cricket_ground',
-    eventId: 'event_tu_cricket_2',
+    eventId: 'event_tu_cricket_1',
     sectionId: 'tu_north_east',
     row: 'D',
     number: 12,
-    labelEn: 'EAST STAND · ROW D · SEAT 12 · 70 m to the wickets · 4.7 m up · NPR 600',
-    labelNe: 'पूर्व स्ट्यान्ड · पङ्क्ति D · सिट १२ · ७० मि. पिच दूरी · ४.७ मि. उचाइ · रू ६००',
+    ...makeHeroLabel('EAST STAND', 'पूर्व स्ट्यान्ड', 'D', 12, 600, [68.6, 3.42, 0], false),
     image: '/images/landing/seats/east-d12.webp',
     image1200: '/images/landing/seats/east-d12-1200.webp',
     blur: '/images/landing/seats/east-d12-blur.webp',
@@ -50,8 +76,7 @@ export const HERO_SEAT_FRAMES: HeroSeatFrame[] = [
     sectionId: 'tu_pavilion_end',
     row: 'N',
     number: 8,
-    labelEn: 'PAVILION UPPER · ROW N · SEAT 8 · 90 m to the wickets · 10.7 m up · NPR 1,500',
-    labelNe: 'माथिल्लो प्याभिलियन · पङ्क्ति N · सिट ८ · ९० मि. पिच दूरी · १०.७ मि. उचाइ · रू १,५००',
+    ...makeHeroLabel('PAVILION UPPER', 'माथिल्लो प्याभिलियन', 'N', 8, 1500, [0, 10.7, 89.2], false),
     image: '/images/landing/seats/pavilion-upper-n8.webp',
     image1200: '/images/landing/seats/pavilion-upper-n8-1200.webp',
     blur: '/images/landing/seats/pavilion-upper-n8-blur.webp',
@@ -59,12 +84,11 @@ export const HERO_SEAT_FRAMES: HeroSeatFrame[] = [
   {
     id: 'west-f4',
     venueId: 'tu_cricket_ground',
-    eventId: 'event_tu_cricket_2',
+    eventId: 'event_tu_cricket_1',
     sectionId: 'tu_west_stand',
     row: 'F',
     number: 4,
-    labelEn: 'WEST STAND · ROW F · SEAT 4 · 72 m to the wickets · 5.7 m up · NPR 500',
-    labelNe: 'पश्चिम स्ट्यान्ड · पङ्क्ति F · सिट ४ · ७२ मि. पिच दूरी · ५.७ मि. उचाइ · रू ५००',
+    ...makeHeroLabel('WEST STAND', 'पश्चिम स्ट्यान्ड', 'F', 4, 500, [-70.2, 4.42, 0], false),
     image: '/images/landing/seats/west-f4.webp',
     image1200: '/images/landing/seats/west-f4-1200.webp',
     blur: '/images/landing/seats/west-f4-blur.webp',
@@ -76,8 +100,7 @@ export const HERO_SEAT_FRAMES: HeroSeatFrame[] = [
     sectionId: 'qfx_audi1_standard',
     row: 'B',
     number: 6,
-    labelEn: 'QFX AUDI 1 · ROW B · SEAT 6 · 10.8 m to screen · +13° angle · NPR 360',
-    labelNe: 'QFX अडी १ · पङ्क्ति B · सिट ६ · १०.८ मि. पर्दा दूरी · +१३° कोण · रू ३६०',
+    ...makeHeroLabel('QFX AUDI 1', 'QFX अडी १', 'B', 6, 360, [0, 1.55, -2.75], true),
     image: '/images/landing/seats/cinema-b6.webp',
     image1200: '/images/landing/seats/cinema-b6-1200.webp',
     blur: '/images/landing/seats/cinema-b6-blur.webp',
@@ -89,8 +112,7 @@ export const HERO_SEAT_FRAMES: HeroSeatFrame[] = [
     sectionId: 'qfx_audi1_recliner',
     row: 'K',
     number: 6,
-    labelEn: 'ROYAL RECLINER · ROW K · SEAT 6 · 20.2 m to screen · 0° level · NPR 650',
-    labelNe: 'रोयल रिक्लाइनर · पङ्क्ति K · सिट ६ · २०.२ मि. पर्दा दूरी · ०° स्तर · रू ६५०',
+    ...makeHeroLabel('ROYAL RECLINER', 'रोयल रिक्लाइनर', 'K', 6, 650, [0, 4.0, 6.7], true),
     image: '/images/landing/seats/cinema-k6.webp',
     image1200: '/images/landing/seats/cinema-k6-1200.webp',
     blur: '/images/landing/seats/cinema-k6-blur.webp',

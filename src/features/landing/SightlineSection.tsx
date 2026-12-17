@@ -1,5 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { m, useScroll, useTransform, useReducedMotion } from 'framer-motion';
+import { computeSeatSightline, STADIUM_PITCH_CENTER, CINEMA_SCREEN_CENTER } from '../../lib/sightline';
+import { toDevanagariDigits } from '../../lib/date';
 
 interface SightlineSectionProps {
   language: 'en' | 'ne';
@@ -15,42 +17,47 @@ interface SightlinePreset {
   metaNe: string;
 }
 
+const a1M = computeSeatSightline([0, 1.92, 76.2], STADIUM_PITCH_CENTER);
+const n8M = computeSeatSightline([0, 10.7, 89.2], STADIUM_PITCH_CENTER);
+const k6M = computeSeatSightline([0, 4.0, 6.7], CINEMA_SCREEN_CENTER);
+const b6M = computeSeatSightline([0, 1.55, -2.75], CINEMA_SCREEN_CENTER);
+
 const SIGHTLINE_PRESETS: SightlinePreset[] = [
   {
     id: 'a1',
     chip: 'ROW A · 1',
     venueType: 'stadium',
-    bigMetricEn: '78 m',
-    bigMetricNe: '७८ मि.',
-    metaEn: 'PAVILION LOWER · 3.2 m ELEVATION · 2.3° ANGLE · NPR 1,200',
-    metaNe: 'तल्लो प्याभिलियन · ३.२ मि. उचाइ · २.३° कोण · रू १,२००',
+    bigMetricEn: `${Math.round(a1M.distanceM)} m`,
+    bigMetricNe: `${toDevanagariDigits(Math.round(a1M.distanceM))} मि.`,
+    metaEn: `PAVILION LOWER · ${a1M.elevationM.toFixed(1)} m ELEVATION · ${Math.abs(a1M.angleDeg).toFixed(1)}° ANGLE · NPR 1,200`,
+    metaNe: `तल्लो प्याभिलियन · ${toDevanagariDigits(a1M.elevationM.toFixed(1))} मि. उचाइ · ${toDevanagariDigits(Math.abs(a1M.angleDeg).toFixed(1))}° कोण · रू १,२००`,
   },
   {
     id: 'n8',
     chip: 'ROW N · 8',
     venueType: 'stadium',
-    bigMetricEn: '90 m',
-    bigMetricNe: '९० मि.',
-    metaEn: 'PAVILION UPPER · 10.7 m ELEVATION · 6.8° ANGLE · NPR 1,500',
-    metaNe: 'माथिल्लो प्याभिलियन · १०.७ मि. उचाइ · ६.८° कोण · रू १,५००',
+    bigMetricEn: `${Math.round(n8M.distanceM)} m`,
+    bigMetricNe: `${toDevanagariDigits(Math.round(n8M.distanceM))} मि.`,
+    metaEn: `PAVILION UPPER · ${n8M.elevationM.toFixed(1)} m ELEVATION · ${Math.abs(n8M.angleDeg).toFixed(1)}° ANGLE · NPR 1,500`,
+    metaNe: `माथिल्लो प्याभिलियन · ${toDevanagariDigits(n8M.elevationM.toFixed(1))} मि. उचाइ · ${toDevanagariDigits(Math.abs(n8M.angleDeg).toFixed(1))}° कोण · रू १,५००`,
   },
   {
     id: 'k6',
     chip: 'ROW K · 6',
     venueType: 'cinema',
-    bigMetricEn: '20.2 m',
-    bigMetricNe: '२०.२ मि.',
-    metaEn: 'ROYAL RECLINER · 3.2 m RISER · 0° LEVEL · NPR 650',
-    metaNe: 'रोयल रिक्लाइनर · ३.२ मि. उचाइ · ०° स्तर · रू ६५०',
+    bigMetricEn: `${k6M.distanceM.toFixed(1)} m`,
+    bigMetricNe: `${toDevanagariDigits(k6M.distanceM.toFixed(1))} मि.`,
+    metaEn: `ROYAL RECLINER · ${k6M.elevationM.toFixed(1)} m RISER · 0° LEVEL · NPR 650`,
+    metaNe: `रोयल रिक्लाइनर · ${toDevanagariDigits(k6M.elevationM.toFixed(1))} मि. उचाइ · ०° स्तर · रू ६५०`,
   },
   {
     id: 'b6',
     chip: 'ROW B · 6',
     venueType: 'cinema',
-    bigMetricEn: '10.8 m',
-    bigMetricNe: '१०.८ मि.',
-    metaEn: 'QFX AUDI 1 · 0.4 m RISER · +13° ANGLE · NPR 360',
-    metaNe: 'QFX अडी १ · ०.४ मि. उचाइ · +१३° कोण · रू ३६०',
+    bigMetricEn: `${b6M.distanceM.toFixed(1)} m`,
+    bigMetricNe: `${toDevanagariDigits(b6M.distanceM.toFixed(1))} मि.`,
+    metaEn: `QFX AUDI 1 · ${b6M.elevationM.toFixed(1)} m RISER · +${Math.round(b6M.angleDeg)}° ANGLE · NPR 360`,
+    metaNe: `QFX अडी १ · ${toDevanagariDigits(b6M.elevationM.toFixed(1))} मि. उचाइ · +${toDevanagariDigits(Math.round(b6M.angleDeg))}° कोण · रू ३६०`,
   },
 ];
 
@@ -74,11 +81,11 @@ export const SightlineSection: React.FC<SightlineSectionProps> = ({ language }) 
       ? [
           {
             num: '01',
-            text: 'पङ्क्ति A सिट १ पिचबाट ७८ मिटर टाढा र ३.२ मिटर उचाइमा छ। पङ्क्ति N ९० मिटर र १०.७ मिटर उचाइमा छ।',
+            text: `पङ्क्ति A सिट १ पिचबाट ${toDevanagariDigits(Math.round(a1M.distanceM))} मिटर टाढा र ${toDevanagariDigits(a1M.elevationM.toFixed(1))} मिटर उचाइमा छ। पङ्क्ति N ${toDevanagariDigits(Math.round(n8M.distanceM))} मिटर र ${toDevanagariDigits(n8M.elevationM.toFixed(1))} मिटर उचाइमा छ।`,
           },
           {
             num: '02',
-            text: 'सिनेमाको पङ्क्ति K बाट २०.२ मिटर दूरीमा पूरै पर्दा ०° स्तरमा देखिन्छ। पङ्क्ति B बाट +१३° माथि हेर्नुपर्छ।',
+            text: `सिनेमाको पङ्क्ति K बाट ${toDevanagariDigits(k6M.distanceM.toFixed(1))} मिटर दूरीमा पूरै पर्दा ०° स्तरमा देखिन्छ। पङ्क्ति B बाट +${toDevanagariDigits(Math.round(b6M.angleDeg))}° माथि हेर्नुपर्छ।`,
           },
           {
             num: '03',
@@ -88,11 +95,11 @@ export const SightlineSection: React.FC<SightlineSectionProps> = ({ language }) 
       : [
           {
             num: '01',
-            text: 'Row A, seat 1 is 78 m from the wickets at 3.2 m elevation. Row N is 90 m away at 10.7 m.',
+            text: `Row A, seat 1 is ${Math.round(a1M.distanceM)} m from the wickets at ${a1M.elevationM.toFixed(1)} m elevation. Row N is ${Math.round(n8M.distanceM)} m away at ${n8M.elevationM.toFixed(1)} m.`,
           },
           {
             num: '02',
-            text: 'From cinema row K you face the screen level at 20.2 m. From row B you look up 13°.',
+            text: `From cinema row K you face the screen level at ${k6M.distanceM.toFixed(1)} m. From row B you look up ${Math.round(b6M.angleDeg)}°.`,
           },
           {
             num: '03',

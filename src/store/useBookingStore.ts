@@ -23,6 +23,8 @@ interface BookingStoreState {
   activeSeat: ActiveSeatView | null;
   selectedSeats: SelectedSeat[];
   isLiteMode: boolean;
+  autoLiteFallback: boolean;
+  qualityTier: 'high' | 'medium';
   lightingMode: 'evening' | 'day';
   toastMessage: string | null;
   bookingResult: Booking | null;
@@ -51,6 +53,8 @@ interface BookingStoreState {
   clearSeats: () => void;
   toggleLiteMode: () => void;
   setLiteMode: (enabled: boolean) => void;
+  setAutoLiteFallback: (enabled: boolean) => void;
+  setQualityTier: (tier: 'high' | 'medium') => void;
   completeBooking: (booking: Booking) => void;
   resetAll: () => void;
   getSoldSeatKeys: () => string[];
@@ -59,6 +63,9 @@ interface BookingStoreState {
 const getInitialLiteMode = (): boolean => {
   if (typeof window !== 'undefined') {
     try {
+      const sessionPref = sessionStorage.getItem('aasan_view_mode_pref');
+      if (sessionPref === '2d') return true;
+      if (sessionPref === '3d') return false;
       const saved = localStorage.getItem('aasan_view_mode_pref');
       if (saved === '2d') return true;
       if (saved === '3d') return false;
@@ -82,6 +89,8 @@ export const useBookingStore = create<BookingStoreState>((set, get) => ({
   activeSeat: null,
   selectedSeats: [],
   isLiteMode: getInitialLiteMode(),
+  autoLiteFallback: typeof window !== 'undefined' && sessionStorage.getItem('aasan_auto_lite_fallback') === 'true',
+  qualityTier: 'high',
   lightingMode: 'evening',
   toastMessage: null,
   bookingResult: null,
@@ -307,21 +316,37 @@ export const useBookingStore = create<BookingStoreState>((set, get) => ({
   toggleLiteMode: () => {
     const next = !get().isLiteMode;
     try {
+      sessionStorage.setItem('aasan_view_mode_pref', next ? '2d' : '3d');
       localStorage.setItem('aasan_view_mode_pref', next ? '2d' : '3d');
+      if (!next) sessionStorage.removeItem('aasan_auto_lite_fallback');
     } catch {
       // ignore
     }
-    set({ isLiteMode: next });
+    set({ isLiteMode: next, ...(next ? {} : { autoLiteFallback: false }) });
   },
 
   setLiteMode: (enabled) => {
     try {
+      sessionStorage.setItem('aasan_view_mode_pref', enabled ? '2d' : '3d');
       localStorage.setItem('aasan_view_mode_pref', enabled ? '2d' : '3d');
+      if (!enabled) sessionStorage.removeItem('aasan_auto_lite_fallback');
     } catch {
       // ignore
     }
-    set({ isLiteMode: enabled });
+    set({ isLiteMode: enabled, ...(enabled ? {} : { autoLiteFallback: false }) });
   },
+
+  setAutoLiteFallback: (enabled) => {
+    try {
+      if (enabled) sessionStorage.setItem('aasan_auto_lite_fallback', 'true');
+      else sessionStorage.removeItem('aasan_auto_lite_fallback');
+    } catch {
+      // ignore
+    }
+    set({ autoLiteFallback: enabled });
+  },
+
+  setQualityTier: (tier) => set({ qualityTier: tier }),
 
   completeBooking: (booking) => set({ bookingResult: booking, currentView: 'ticket' }),
 

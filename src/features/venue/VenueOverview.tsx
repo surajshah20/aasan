@@ -27,12 +27,12 @@ export const VenueOverview: React.FC = () => {
     cameraMode,
     isLiteMode,
     setLiteMode,
+    setAutoLiteFallback,
     selectSection,
     backToOverview,
     setView,
     selectedSeats,
     toggleSeat,
-    setToastMessage,
   } = useBookingStore();
 
   const [hintVisible, setHintVisible] = useState(true);
@@ -130,7 +130,7 @@ export const VenueOverview: React.FC = () => {
     if (isVeryWeakHardware) {
       sessionStorage.setItem('aasan_gpu_probed', 'true');
       setLiteMode(true);
-      setToastMessage(language === 'ne' ? 'लाइट दृश्यमा सारियो' : 'Switched to Lite view');
+      setAutoLiteFallback(true);
       return;
     }
 
@@ -150,7 +150,7 @@ export const VenueOverview: React.FC = () => {
           const fps = (frames / elapsed) * 1000;
           if (fps < 30) {
             setLiteMode(true);
-            setToastMessage(language === 'ne' ? 'लाइट दृश्यमा सारियो' : 'Switched to Lite view');
+            setAutoLiteFallback(true);
           }
           return;
         }
@@ -164,7 +164,7 @@ export const VenueOverview: React.FC = () => {
       clearTimeout(delayTimer);
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [isLiteMode, setLiteMode, setToastMessage, language]);
+  }, [isLiteMode, setLiteMode, setAutoLiteFallback]);
 
   if (!currentVenue) {
     return (

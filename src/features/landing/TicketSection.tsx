@@ -1,6 +1,10 @@
 import React, { useRef } from 'react';
 import { m, useScroll, useTransform, useReducedMotion } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
+import eventsData from '../../data/events.json';
+import { EventItem } from '../../types';
+import { formatNepaliBSDate } from '../../lib/date';
+import { computeSeatSightline, STADIUM_PITCH_CENTER } from '../../lib/sightline';
 
 interface TicketSectionProps {
   language: 'en' | 'ne';
@@ -20,6 +24,9 @@ export const TicketSection: React.FC<TicketSectionProps> = ({ language, onBookSa
   const rotateX = useTransform(scrollYProgress, [0, 1], [8, 0]);
   const rotateY = useTransform(scrollYProgress, [0, 1], [-4, 0]);
   const opacity = useTransform(scrollYProgress, [0, 0.7], [0.5, 1]);
+  const tuEvent = (eventsData as unknown as EventItem[]).find((e) => e.id === 'event_tu_cricket_1') || (eventsData as unknown as EventItem[])[0];
+  const bsDate = formatNepaliBSDate(tuEvent?.dateISO || '2026-11-28');
+  const pavilionA1 = computeSeatSightline([0, 1.92, 76.2], STADIUM_PITCH_CENTER);
 
   return (
     <section
@@ -63,7 +70,7 @@ export const TicketSection: React.FC<TicketSectionProps> = ({ language, onBookSa
                 TU INTERNATIONAL CRICKET GROUND · KIRTIPUR
               </p>
               <h3 className="font-sans text-3xl sm:text-4xl font-medium tracking-[-0.02em]">
-                Nepal vs Netherlands: T20 Final
+                {tuEvent?.title?.[language] || tuEvent?.title?.en || 'Nepal vs Netherlands: T20 Tri-Series Final'}
               </h3>
             </div>
 
@@ -74,7 +81,9 @@ export const TicketSection: React.FC<TicketSectionProps> = ({ language, onBookSa
               </div>
               <div>
                 <p className="font-mono text-[12px] text-[#15151A]/75">DISTANCE</p>
-                <p className="font-mono text-xl sm:text-2xl font-medium">78 m · 3.2 m</p>
+                <p className="font-mono text-xl sm:text-2xl font-medium">
+                  {Math.round(pavilionA1.distanceM)} m · {pavilionA1.elevationM.toFixed(1)} m
+                </p>
               </div>
               <div>
                 <p className="font-mono text-[12px] text-[#15151A]/75">PRICE</p>
@@ -91,7 +100,7 @@ export const TicketSection: React.FC<TicketSectionProps> = ({ language, onBookSa
           <div className="md:col-span-4 p-8 sm:p-11 flex flex-col items-center justify-between gap-6 bg-[#EAE8E1]">
             <div className="w-full flex items-center justify-between font-mono text-[12px] text-[#15151A]/80">
               <span>BLOCK P1</span>
-              <span>२८ मंसिर</span>
+              <span>{bsDate}</span>
             </div>
 
             <div className="p-3 bg-white rounded-[8px] border border-black/10">

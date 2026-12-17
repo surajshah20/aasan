@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { Venue } from '../../types';
 import { formatPrice } from '../../lib/money';
+import { VENUE_ID_TO_SLUG } from '../../lib/urlRouting';
 
 interface VenuesTableSectionProps {
   language: 'en' | 'ne';
@@ -88,20 +89,20 @@ export const VenuesTableSection: React.FC<VenuesTableSectionProps> = ({
                   : 'Stadium'
                 : venue.chain || 'Cinema';
 
+            const venueSlug = VENUE_ID_TO_SLUG[venue.id] || venue.id;
+            const venueHref = venue.type === 'stadium' ? `/stadium/${venueSlug}` : `/cinema/${venueSlug}`;
+
             return (
-              <div
+              <a
                 key={venue.id}
-                role="button"
-                tabIndex={0}
+                href={venueHref}
                 onMouseEnter={() => setHoveredVenue(venue)}
-                onClick={() => onSelectVenue(venue.id)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onSelectVenue(venue.id);
-                  }
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                  e.preventDefault();
+                  onSelectVenue(venue.id);
                 }}
-                className="group grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-4 items-center min-h-[56px] py-3 border-b border-white/[0.10] cursor-pointer transition-all duration-200 hover:bg-white/[0.03] px-2 -mx-2 rounded-[6px]"
+                className="group grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-4 items-center min-h-[56px] py-3 border-b border-white/[0.10] cursor-pointer transition-all duration-200 hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B335] px-2 -mx-2 rounded-[6px]"
               >
                 <div className="sm:col-span-4 text-[20px] font-medium text-[#F4F3EF] group-hover:text-[#F5B335] group-hover:translate-x-2 transition-all duration-200">
                   {title}
@@ -115,10 +116,10 @@ export const VenuesTableSection: React.FC<VenuesTableSectionProps> = ({
                     ? `${formatPrice(minPrice, language)} बाट`
                     : `from ${formatPrice(minPrice, language)}`}
                 </div>
-                <div className="hidden sm:flex sm:col-span-1 justify-end font-mono text-[12px] text-[#F5B335] opacity-0 group-hover:opacity-100 transition-opacity duration-150 whitespace-nowrap">
-                  {language === 'ne' ? 'हेर्नुहोस् →' : 'View seats'}
+                <div className="sm:col-span-1 flex justify-end font-mono text-[12px] text-[#F5B335] whitespace-nowrap mt-1 sm:mt-0">
+                  {language === 'ne' ? 'हेर्नुहोस् →' : 'View seats →'}
                 </div>
-              </div>
+              </a>
             );
           })}
         </div>

@@ -15,6 +15,8 @@ export const Header: React.FC = () => {
     isLiteMode,
     autoLiteFallback,
     setLiteMode,
+    qualityTier,
+    setQualityTier,
     selectedVenueId,
     selectedEventId,
     selectedShowtime,
@@ -211,16 +213,33 @@ export const Header: React.FC = () => {
           )}
 
           {currentView === 'venue' && (
-            <div className="flex items-center gap-2 text-xs" role="group" aria-label="View mode">
+            <div className="flex items-center gap-2 text-xs" role="group" aria-label="Render quality">
               <button
                 type="button"
-                onClick={() => setLiteMode(false)}
+                onClick={() => {
+                  setLiteMode(false);
+                  setQualityTier('high');
+                }}
                 className={cn(
                   'transition-opacity duration-150 cursor-pointer text-[#F4F3EF]',
-                  !isLiteMode ? 'opacity-100 font-medium' : 'opacity-50 hover:opacity-80'
+                  !isLiteMode && qualityTier === 'high' ? 'opacity-100 font-medium' : 'opacity-50 hover:opacity-80'
                 )}
               >
-                3D
+                High
+              </button>
+              <span className="text-white/[0.18] select-none">|</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setLiteMode(false);
+                  setQualityTier('medium');
+                }}
+                className={cn(
+                  'transition-opacity duration-150 cursor-pointer text-[#F4F3EF]',
+                  !isLiteMode && qualityTier === 'medium' ? 'opacity-100 font-medium' : 'opacity-50 hover:opacity-80'
+                )}
+              >
+                Med
               </button>
               <span className="text-white/[0.18] select-none">|</span>
               <button

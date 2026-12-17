@@ -91,7 +91,7 @@ export const useBookingStore = create<BookingStoreState>((set, get) => ({
   isLiteMode: getInitialLiteMode(),
   autoLiteFallback: typeof window !== 'undefined' && sessionStorage.getItem('aasan_auto_lite_fallback') === 'true',
   qualityTier: 'high',
-  lightingMode: 'evening',
+  lightingMode: 'day',
   toastMessage: null,
   bookingResult: null,
   selectedShowtime: null,

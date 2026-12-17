@@ -48,6 +48,10 @@ export const Footer: React.FC = () => {
               ? 'डेमो अवधारणा · कुनै पनि स्थानसँग आबद्ध छैन'
               : 'Demo concept · Not affiliated with any venue'}
           </span>
+          <span className="text-white/[0.12]">·</span>
+          <span className="text-xs text-[#9A9AA2]">
+            CC0 HDRIs by Poly Haven
+          </span>
         </div>
       </div>
     </footer>

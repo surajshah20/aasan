@@ -2020,7 +2020,7 @@ const ProceduralStadiumDetails: React.FC<{
       ctx.fillStyle = '#facc15';
       ctx.font = 'bold 64px system-ui, -apple-system, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('T20 TRI-SERIES FINAL  ·  UPCOMING MATCH', 1024, 90);
+      ctx.fillText('NEPAL vs NETHERLANDS  ·  T20 FINAL', 1024, 90);
 
       // Teams: Bold white crisp lettering
       ctx.fillStyle = '#ffffff';
@@ -2275,6 +2275,36 @@ const ProceduralStadiumDetails: React.FC<{
         <mesh position={[0, 15.2, 3.8]} rotation={[0.16, 0, 0]}>
           <boxGeometry args={[26.4, 0.18, 8.6]} />
           <meshStandardMaterial color={isEvening ? "#4a5260" : "#c6cbd2"} roughness={0.65} metalness={isEvening ? 0.3 : 0.15} />
+        </mesh>
+      </group>
+
+      {/* North & South Sightscreens (behind bowler's arm at both ends) */}
+      {[-75.8, 75.8].map((sz, idx) => (
+        <group key={`sightscreen-${idx}`} position={[0, 0, sz]} rotation={[0, sz > 0 ? Math.PI : 0, 0]}>
+          <mesh position={[0, 2.35, 0]} castShadow receiveShadow>
+            <boxGeometry args={[11.6, 4.3, 0.35]} />
+            <meshStandardMaterial color={isEvening ? '#cbd5e1' : '#f1f5f9'} roughness={0.82} metalness={0.05} />
+          </mesh>
+          <mesh position={[0, 2.35, -0.2]}>
+            <boxGeometry args={[12.0, 4.6, 0.18]} />
+            <meshStandardMaterial color="#1e293b" roughness={0.7} metalness={0.4} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* South Pavilion Building (TU Kirtipur brick & terracotta gabled roof) */}
+      <group position={[0, 0, 92]}>
+        <mesh position={[0, 5.5, 0]} castShadow receiveShadow>
+          <boxGeometry args={[32, 11.0, 10.5]} />
+          <meshStandardMaterial color={isEvening ? '#4b2c2a' : '#8b3a32'} roughness={0.85} />
+        </mesh>
+        <mesh position={[0, 5.2, -5.6]} castShadow receiveShadow>
+          <boxGeometry args={[28, 0.35, 2.8]} />
+          <meshStandardMaterial color="#cbd5e1" roughness={0.75} />
+        </mesh>
+        <mesh position={[0, 12.6, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+          <coneGeometry args={[23.5, 3.6, 4]} />
+          <meshStandardMaterial color={isEvening ? '#522224' : '#9a2f2a'} roughness={0.78} />
         </mesh>
       </group>
 
@@ -2867,10 +2897,12 @@ const CrowdSpectators: React.FC<{
     if (!mesh || soldSeats.length === 0) return;
     const dummy = new THREE.Object3D();
     const fanColors = [
-      new THREE.Color('#262830'),
-      new THREE.Color('#2d2c36'),
-      new THREE.Color('#34323b'),
-      new THREE.Color('#23252d'),
+      new THREE.Color('#991b1b'), // Nepal crimson red
+      new THREE.Color('#b91c1c'), // Match red jersey
+      new THREE.Color('#1e3a8a'), // Nepal navy blue
+      new THREE.Color('#1d4ed8'), // Royal blue jersey
+      new THREE.Color('#334155'), // Muted slate
+      new THREE.Color('#cbd5e1'), // Neutral cream/white shirt
     ];
 
     if (!mesh.instanceColor) {
@@ -4109,20 +4141,20 @@ const StadiumLighting: React.FC<{ isEvening: boolean; isLiteMode: boolean; isOve
         args={[isEvening ? '#3b4e70' : '#c2ddf5', isEvening ? '#1a2030' : '#7a7264', isEvening ? 0.95 : 1.38]}
       />
 
-      {/* Gentle Directional Sun from upper left */}
+      {/* Gentle Golden-Hour Directional Sun from upper left */}
       <directionalLight
         ref={sunRef}
-        position={[-140, 180, -100]}
-        intensity={isEvening ? 0 : 0.85}
-        color="#fffbf2"
-        castShadow={false}
+        position={[-120, 95, -80]}
+        intensity={isEvening ? 0 : 1.05}
+        color="#fff3dc"
+        castShadow={!isEvening && !_isLiteMode}
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0003}
-        shadow-radius={10.0}
-        shadow-camera-left={-130}
-        shadow-camera-right={130}
-        shadow-camera-top={130}
-        shadow-camera-bottom={-130}
+        shadow-radius={4.0}
+        shadow-camera-left={-120}
+        shadow-camera-right={120}
+        shadow-camera-top={120}
+        shadow-camera-bottom={-120}
         shadow-camera-far={350}
       />
 

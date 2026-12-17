@@ -11,6 +11,7 @@ import eventsData from '../../data/events.json';
 import { ArrowLeft, X } from 'lucide-react';
 import { Branded3DLoader, WebGLContextLostFallback, NotFoundState, OfflineBanner } from './VenueStatusFallback';
 import { Button, Panel, Pill, Row } from '../../ui';
+import { getGPUTier } from 'detect-gpu';
 
 const CinemaMap3D = lazy(() => import('./CinemaMap3D').then((m) => ({ default: m.CinemaMap3D })));
 const StadiumMap3D = lazy(() => import('./StadiumMap3D').then((m) => ({ default: m.StadiumMap3D })));
@@ -28,6 +29,7 @@ export const VenueOverview: React.FC = () => {
     isLiteMode,
     setLiteMode,
     setAutoLiteFallback,
+    setQualityTier,
     selectSection,
     backToOverview,
     setView,
@@ -136,6 +138,26 @@ export const VenueOverview: React.FC = () => {
 
     let cancelled = false;
     let rafId = 0;
+
+    // 1. Auto-detect GPU tier via detect-gpu
+    getGPUTier()
+      .then((gpu) => {
+        if (cancelled) return;
+        if (gpu.tier === 0 || gpu.type === 'BENCHMARK' && gpu.fps && gpu.fps < 20) {
+          sessionStorage.setItem('aasan_gpu_probed', 'true');
+          setLiteMode(true);
+          setAutoLiteFallback(true);
+        } else if (gpu.tier === 1) {
+          setQualityTier('medium');
+        } else {
+          setQualityTier('high');
+        }
+      })
+      .catch(() => {
+        // Fallback to FPS probe below
+      });
+
+    // 2. 1s FPS safety probe
     const delayTimer = setTimeout(() => {
       if (cancelled) return;
       let frames = 0;
@@ -164,7 +186,7 @@ export const VenueOverview: React.FC = () => {
       clearTimeout(delayTimer);
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [isLiteMode, setLiteMode, setAutoLiteFallback]);
+  }, [isLiteMode, setLiteMode, setAutoLiteFallback, setQualityTier]);
 
   if (!currentVenue) {
     return (

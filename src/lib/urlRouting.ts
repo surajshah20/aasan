@@ -417,9 +417,25 @@ export function syncStateFromUrl(): void {
         return;
       }
 
-      // Fly to cinema seat
-      const eyePos: [number, number, number] = [0, 4.2, 5.0];
-      const targetLook: [number, number, number] = [0, 4.3, -13.5];
+      // Fly to exact cinema seat eye position (matches CinemaMap3D.tsx layout)
+      const letterIndex = Math.max(0, rowLetter.charCodeAt(0) - 'A'.charCodeAt(0));
+      const rowZ = -3.80 + letterIndex * 1.05;
+      const rowY = 0.38 + letterIndex * 0.28;
+      const seatsPerRow = section.seatsPerRow || 14;
+      const halfSeats = Math.ceil(seatsPerRow / 2);
+      const tierLower = section.tier.toLowerCase();
+      const seatPitch =
+        tierLower.includes('recliner') || tierLower.includes('vip')
+          ? 1.24
+          : tierLower.includes('premium')
+          ? 0.98
+          : 0.88;
+      const sIdx = Math.max(0, Math.min(seatsPerRow - 1, seatNumber - 1));
+      const aisleOffset = sIdx >= halfSeats ? 0.90 : -0.90;
+      const seatX = (sIdx - seatsPerRow / 2 + 0.5) * seatPitch + aisleOffset;
+
+      const eyePos: [number, number, number] = [seatX, rowY + 1.15, rowZ + 0.14];
+      const targetLook: [number, number, number] = [0, 3.6, -15.2];
 
       const activeSeat: ActiveSeatView = {
         sectionId: section.id,
